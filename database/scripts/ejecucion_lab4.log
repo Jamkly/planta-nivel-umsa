@@ -1,0 +1,17 @@
+=== REGISTRO DE EJECUCION DDL - POSTGRESQL 16 ===
+Base de datos: plantanivel
+Script ejecutado: estructura_telemetria.sql
+Estado: Query returned successfully (9 tablas y 10 restricciones FK creadas sin errores)
+Successfully run. Total query runtime: 3 secs 40 msec.
+9 rows affected.
+
+Tablas verificadas en esquema public:
+1. actuadores (3 columnas)
+2. dispositivos_campo (9 columnas)
+3. establecen (6 columnas)
+4. historico_telemetria (5 columnas)
+5. manipulada (6 columnas)
+6. operadores (7 columnas)
+7. planta (3 columnas)
+8. registro_alertas (7 columnas)
+9. sensores (3 columnas)
