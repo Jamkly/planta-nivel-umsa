@@ -796,7 +796,7 @@ con la válvula abierta.
 \caption{Parámetros del modelo de estado.}
 \label{tab:param1034}
 \small
-\begin{tabular}{@{}l l l@{}}
+\begin{tabularx}{\textwidth}{@{}l l Y@{}}
 \toprule
 Parámetro & Valor & Ensayos usados \\
 \midrule
@@ -806,7 +806,7 @@ $k_f$ & $8.446\times10^{-3}$ cm/(s$\cdot$Hz) & Llenados a 20 a 40 Hz (con válvu
 $k_0$ & $-0.07084$ cm/s ($f_{min}=8.4$ Hz) & Los mismos llenados \\
 $\tau_a$ & $1.77$ s & Arranques del variador a 20 a 40 Hz \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 Al simular el modelo con la consigna registrada en los ensayos con salida abierta dentro del
@@ -1166,20 +1166,21 @@ Para garantizar la consistencia relacional entre las entidades maestras y las ta
 \setlength{\tabcolsep}{4pt}
 \caption{Resumen de restricciones de integridad referencial implementadas en \texttt{plantanivel}.}
 \label{tab:integridad_fk}
-\begin{tabularx}{\textwidth}{@{}p{3.1cm}p{3.4cm}p{2.9cm}X@{}}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{3.0cm}p{4.6cm}p{3.0cm}Y@{}}
 \toprule
 \textbf{Tabla Hija} & \textbf{Columna FK} & \textbf{Tabla Padre} & \textbf{Acciones Referenciales} \\
 \midrule
-\texttt{manipulada} & \texttt{operadores\_matricula} & \texttt{operadores} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
-\texttt{manipulada} & \texttt{planta\_id\_planta} & \texttt{planta} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
-\texttt{dispositivos\_campo} & \texttt{planta\_id\_planta} & \texttt{planta} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
-\texttt{sensores} & \texttt{dispositivos\_campo\_id\_disp} & \texttt{dispositivos\_campo} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
-\texttt{actuadores} & \texttt{dispositivos\_campo\_id\_disp} & \texttt{dispositivos\_campo} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
-\texttt{historico\_telemetria} & \texttt{dispositivos\_campo\_id\_disp} & \texttt{dispositivos\_campo} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
-\texttt{registro\_alertas} & \texttt{dispositivos\_campo\_id\_disp} & \texttt{dispositivos\_campo} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
-\texttt{registro\_alertas} & \texttt{lectura\_id\_lectura} & \texttt{historico\_telemetria} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
-\texttt{establecen} & \texttt{actuadores\_dispositivos...} & \texttt{actuadores} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
-\texttt{establecen} & \texttt{operadores\_matricula} & \texttt{operadores} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
+\texttt{manipulada} & \texttt{operadores\_matricula} & \texttt{operadores} & \texttt{ON DELETE RESTRICT} / \texttt{ON UPDATE CASCADE} \\
+\texttt{manipulada} & \texttt{planta\_id\_planta} & \texttt{planta} & \texttt{ON DELETE RESTRICT} / \texttt{ON UPDATE CASCADE} \\
+\texttt{dispositivos\_campo} & \texttt{planta\_id\_planta} & \texttt{planta} & \texttt{ON DELETE RESTRICT} / \texttt{ON UPDATE CASCADE} \\
+\texttt{sensores} & \texttt{dispositivos\_campo\_id\_disp} & \texttt{dispositivos\_campo} & \texttt{ON DELETE RESTRICT} / \texttt{ON UPDATE CASCADE} \\
+\texttt{actuadores} & \texttt{dispositivos\_campo\_id\_disp} & \texttt{dispositivos\_campo} & \texttt{ON DELETE RESTRICT} / \texttt{ON UPDATE CASCADE} \\
+\texttt{historico\_telemetria} & \texttt{dispositivos\_campo\_id\_disp} & \texttt{dispositivos\_campo} & \texttt{ON DELETE RESTRICT} / \texttt{ON UPDATE CASCADE} \\
+\texttt{registro\_alertas} & \texttt{dispositivos\_campo\_id\_disp} & \texttt{dispositivos\_campo} & \texttt{ON DELETE RESTRICT} / \texttt{ON UPDATE CASCADE} \\
+\texttt{registro\_alertas} & \texttt{lectura\_id\_lectura} & \texttt{historico\_telemetria} & \texttt{ON DELETE RESTRICT} / \texttt{ON UPDATE CASCADE} \\
+\texttt{establecen} & \texttt{actuadores\_dispositivos...} & \texttt{actuadores} & \texttt{ON DELETE RESTRICT} / \texttt{ON UPDATE CASCADE} \\
+\texttt{establecen} & \texttt{operadores\_matricula} & \texttt{operadores} & \texttt{ON DELETE RESTRICT} / \texttt{ON UPDATE CASCADE} \\
 \bottomrule
 \end{tabularx}
 \end{table}
