@@ -270,63 +270,7 @@ Se documentan diez registros de trazabilidad, de los cuales cinco tienen represe
 \section{Esquemas eléctricos industriales ETN-1034}
 \label{sec:electricos}
 
-\begin{instrucciones}
-\textbf{Cómo elaborar el esquema eléctrico} (5 etapas obligatorias).
-
-\medskip
-\textbf{ETAPA 1 -- Recopilar datos eléctricos.}
-\begin{enumerate}
-    \item Copiar de la Ficha Técnica del Lab 1 (Cuadro unificado, §3.5),
-    para cada equipo: tensión, corriente y tipo de señal.
-    \item Anotar el borne físico exacto donde se conecta (revisar planta,
-    fotografiar la bornera si hace falta).
-\end{enumerate}
-
-\textbf{ETAPA 2 -- Setup en AutoCAD Electrical.}
-\begin{enumerate}
-    \item Crear proyecto "Lab2\_electrico" con plantilla A3 horizontal y
-    cajetín formal UMSA.
-    \item Crear 4 layers separadas:
-    \begin{itemize}
-        \item \texttt{POTENCIA-LINEA} $\to$ línea gruesa, color negro.
-        \item \texttt{POTENCIA-MOTOR} $\to$ línea gruesa, color negro.
-        \item \texttt{MANDO-24VDC} $\to$ línea fina, color azul.
-        \item \texttt{SENALES-4-20mA} $\to$ línea fina, color verde.
-    \end{itemize}
-\end{enumerate}
-
-\textbf{ETAPA 3 -- Dibujar potencia} (Lámina 1/2).
-\begin{enumerate}
-    \item Línea trifásica de entrada $\to$ interruptor principal $\to$
-    fusibles.
-    \item Cableado al variador PowerFlex 4M (bornes L1/L2).
-    \item Salida trifásica (U/V/W) del variador al motor.
-    \item Circuito paralelo: 230 VAC a bobinas de electroválvulas Bürkert.
-    \item Circuito paralelo: 230 VAC $\to$ fuente 24 VDC.
-\end{enumerate}
-
-\textbf{ETAPA 4 -- Dibujar mando/control} (Lámina 2/2).
-\begin{enumerate}
-    \item Bus +24V / 0V al PLC MicroLogix 1100 y periféricos.
-    \item Cableado de sensores 4-20 mA al módulo 1762-IF2OF2 según la
-    Tabla de la §\ref{subsubsec:cableado_sensores}.
-    \item Entradas digitales al PLC: LSH, LSL, Marcha, Paro, E-Stop.
-    \item Salidas relé del PLC hacia SSR / bobinas de contactores.
-\end{enumerate}
-
-\textbf{ETAPA 5 -- Rotulación y referencias cruzadas.}
-\begin{enumerate}
-    \item Activar la rotulación automática de cables (AutoCAD Electrical
-    lo hace desde el menú "Reports" $\to$ "Wire Numbers").
-    \item Verificar que cada contactor auxiliar tenga su referencia cruzada.
-    \item Generar el reporte de borneras (\texttt{Reports $\to$ Terminal Plans}).
-\end{enumerate}
-
-\medskip
-\textbf{Producto entregable:} 2 láminas PDF + \texttt{.dwg} en Anexo A +
-reporte de borneras.\\
-\textbf{Responsable(s):} \makebox[5cm]{\hrulefill}
-\end{instrucciones}
+Los planos eléctricos se elaboraron en AutoCAD Electrical a partir del levantamiento físico del tablero. Se verificó cada conductor entre el PLC, el módulo de expansión, el variador y los instrumentos de campo. El objetivo es que el tablero pueda mantenerse sin depender de quien lo armó: cada borne tiene un origen, un destino y un tipo de señal documentados.
 
 \subsection{Marco normativo IEC 60617 / IEEE}
 
@@ -367,260 +311,265 @@ Con el propósito de optimizar la legibilidad del plano y estructurar adecuadame
     \item \textbf{Neutro y Tierra (Estilo diferenciado):} Conductores representados mediante patrones de línea específicos para su inmediata identificación. La línea de tierra se configura con un patrón discontinuo de doble raya, mientras que el conductor neutro adopta una segmentación lineal continua, diferenciándose nítidamente de las fases de potencia y mando.
 \end{itemize}
 
-\begin{instrucciones}
-\textbf{Qué escribir} (1--2 párrafos).
-\begin{enumerate}
-    \item Explicar qué es IEC 60617: familia de símbolos gráficos para
-    diagramas eléctricos (contactos, bobinas, motores, seccionadores,
-    protecciones).
-    \item Mencionar IEEE / ANSI \emph{device numbers} (49 $=$ térmico,
-    52 $=$ interruptor, etc.) como referencia complementaria.
-    \item Definir convención de trazos:
-    \begin{itemize}
-        \item Potencia: línea gruesa.
-        \item Mando: línea fina.
-        \item Neutro y tierra: estilo diferenciado (por ejemplo, tierra
-        con doble raya).
-    \end{itemize}
-\end{enumerate}
-\textbf{Responsable:} \makebox[4cm]{\hrulefill}
-\end{instrucciones}
-
 \subsection{Estructura del plano: potencia vs. mando/control}
 
-\begin{instrucciones}
-\textbf{Cómo justificar la división} (1 párrafo + lista). Reproducir la
-división obligatoria que exige la guía (Tarea 1 ETN-1034), en dos bloques
-claros:
+El juego de planos se dividió según el nivel de tensión y la función de cada circuito. Esto se hace para que quien revise el tablero pueda seguir primero la energía y después la lógica, sin mezclar conductores de 220~VAC con señales de 24~VDC o de 4--20~mA.
 
-\medskip
-\textbf{Etapa de POTENCIA:}
-\begin{itemize}
-    \item Línea trifásica / monofásica a variador, motor, electroválvulas.
-    \item Protecciones térmicas y magnéticas.
-    \item Contactores.
-\end{itemize}
+\begin{table}[H]
+\centering\small
+\caption{Organización del juego de planos eléctricos.}
+\label{tab:hojas_plano}
+\begin{tabular}{@{}l p{4.2cm} p{8.2cm}@{}}
+\toprule
+\textbf{Hoja} & \textbf{Contenido} & \textbf{Elementos} \\
+\midrule
+01 & Portada e índice & Datos del proyecto, lista de hojas y cajetín UMSA. \\
+02 & Esquema de potencia & Interruptor principal -S01, protecciones, PowerFlex 4M (-U1), motor-bomba Pentax (-M1), alimentación de la fuente -G1. \\
+03 & Esquema de mando y control & Bus 24~VDC, entradas discretas del PLC, salidas a relé, módulo 1762-IF2OF2, lazos 4--20~mA, bornes de control del variador y 900-TC. \\
+04 & Tabla de E/S del PLC & Dirección, tag ISA, señal y equipo de cada punto de E/S. \\
+05 & Lista de componentes & Tag, fabricante, catálogo y datos técnicos de cada equipo. \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\textbf{Etapa de MANDO / CONTROL:}
-\begin{itemize}
-    \item Fuente 24 VDC al PLC y a los sensores.
-    \item Lazos analógicos 4-20 mA.
-    \item Contactos auxiliares, relés, pulsadores.
-    \item Salidas del PLC hacia bobinas de contactores / SSR.
-\end{itemize}
+\textbf{Etapa de potencia.} Comprende la línea de 220~VAC monofásica desde el interruptor principal hasta el variador, la salida trifásica U/V/W hacia el motor y las protecciones de cada rama. Se dibuja con línea gruesa.
 
-\medskip
-\textbf{Responsable:} \makebox[4cm]{\hrulefill}
-\end{instrucciones}
+\textbf{Etapa de mando y control.} Comprende la fuente de 24~VDC, las entradas del PLC (interruptores de nivel y selectores), las salidas a relé (electroválvulas y pilotos), los lazos analógicos de 4--20~mA y la orden de marcha y referencia al variador. Se dibuja con línea fina.
 
 \subsection{Esquema de potencia}
 \label{subsec:esq_potencia}
 
-\subirimagen[0.90]{Plano de potencia: alimentación 220 VAC 1F al variador,
-salida trifásica al motor, alimentación 230 VAC a electroválvulas y a la
-fuente de 24 VDC.}
+\subirimagen[0.90]{Hoja 02 -- Esquema de potencia: 220 VAC al variador PowerFlex 4M, salida trifásica al motor Pentax y protecciones.}
 
-\begin{instrucciones}
-El plano de potencia se divide en 3 sub-circuitos, cada uno con su propia
-subsubsección. Documentar en cada uno: corriente nominal, calibre AWG del
-conductor y protección asociada.\\
-\textbf{Responsable:} \makebox[4cm]{\hrulefill}
-\end{instrucciones}
+La planta se alimenta con 220~VAC monofásica a través del borne -X0-1 (L) y el interruptor principal -S01 (690~V, 12~A, 50/60~Hz). Aguas abajo de -S01 se derivan cuatro ramas, cada una con su propia protección.
+
+\begin{table}[H]
+\centering\small
+\caption{Ramas de alimentación derivadas del interruptor principal -S01.}
+\label{tab:ramas_potencia}
+\begin{tabular}{@{}l l p{4.6cm} p{5.4cm}@{}}
+\toprule
+\textbf{Tag} & \textbf{Calibre} & \textbf{Carga protegida} & \textbf{Observación} \\
+\midrule
+-F1 & 2~A & PLC MicroLogix 1100 (bornes L1, L2/N) & Interruptor termomagnético, curva para cargas electrónicas. \\
+-F2 & 2~A & Fuente 1606-XL, 24~VDC / 4~A (-G1) & Alimenta todo el bus de mando de 24~VDC. \\
+-F3 & 5~A & Variador PowerFlex 4M (bornes R/L1, S/L2) & Rama de mayor consumo; ver observación sobre el disparo. \\
+-F4 & 5~A & Circuito de 220~VAC de mando & Electroválvulas, pilotos y 900-TC. \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsubsection{Alimentación al variador PowerFlex 4M}
 
-\begin{instrucciones}
-\textbf{Datos a documentar} (párrafo + tabla).
-\begin{enumerate}
-    \item Tensión de entrada: 200--240 VAC monofásica.
-    \item Elementos en serie desde la red hasta el variador:
-    interruptor principal $\to$ fusibles $\to$ bornes L1/L2.
-    \item Calibre AWG del conductor y tipo de fusible (valores comerciales).
-    \item Corriente nominal esperada (usar la corriente máxima del motor:
-    3.4 A, con margen).
-\end{enumerate}
-\textbf{Responsable:} \makebox[4cm]{\hrulefill}
-\end{instrucciones}
+El variador recibe 220~VAC monofásica en sus bornes R/L1 y S/L2 desde la protección -F3, y su borne PE se conecta a la barra de tierra del tablero. El PowerFlex 4M admite 200--240~VAC en la entrada. Con alimentación monofásica, la corriente de entrada es mayor que la corriente de salida al motor, porque el variador entrega potencia trifásica a partir de una sola fase. Por eso el conductor y la protección de esta rama se dimensionan por la corriente de entrada del variador indicada en su manual, y no por los 3,4~A del motor.
 
 \subsubsection{Circuito motor Pentax CMT-100 y protecciones}
 
-\begin{instrucciones}
-\textbf{Datos del motor} (copiar de Lab 1 §3, no recalcular): 1 HP /
-0.74 kW, 230 V ($\Delta$) / 400 V (Y), 3.4/2 A, 50 Hz, 2800 rpm, IP44.
+La salida trifásica U/T1, V/T2, W/T3 del variador va directamente al motor-bomba Pentax CMT~100/00, conectado en triángulo para 230~V. No hay contactor entre el variador y el motor: el arranque, la parada y la velocidad se gobiernan desde los bornes de control del variador. La carcasa del motor se conecta a tierra junto con el PE del variador.
 
-\medskip
-\textbf{Kaizen crítico a mencionar:} el térmico está dimensionado a 5 A,
-pero el motor arranca cerca de 4 A y a plena carga supera ese valor,
-disparando la protección. Documentar y \textbf{proponer} si se mantiene
-el térmico o se recalibra (recomendado: mantenerlo como límite operativo).
+\begin{table}[H]
+\centering\small
+\caption{Datos de placa del motor-bomba (Laboratorio 1).}
+\label{tab:motor}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Parámetro} & \textbf{Valor} \\
+\midrule
+Potencia & 1~HP (0,74~kW) \\
+Tensión & 230~V ($\Delta$) / 400~V (Y) \\
+Corriente nominal & 3,4~A ($\Delta$) / 2~A (Y) \\
+Frecuencia y velocidad & 50~Hz, 2800~rpm \\
+Protección & IP44 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\medskip
-Cableado a documentar: salida trifásica U/V/W del variador al motor con
-conductor de calibre acorde a 5 A + puesta a tierra.\\
-\textbf{Responsable:} \makebox[4cm]{\hrulefill}
-\end{instrucciones}
+\textbf{Observación Kaizen (K06).} La rama del variador está protegida con 5~A. El motor arranca cerca de 4~A y, a plena carga y con alimentación monofásica, la corriente de entrada supera ese valor, lo que dispara la protección. Se propone mantener la protección como límite operativo y limitar la frecuencia máxima del variador (parámetro P105). La protección térmica del motor se configura en el variador con el parámetro P103 igual a la corriente de placa (3,4~A), en lugar de sobredimensionar la protección de la línea.
 
-\subsubsection{Circuito de electroválvulas y auxiliares 230 VAC}
+\subsubsection{Circuito de electroválvulas y auxiliares 220 VAC}
 
-\begin{instrucciones}
-\textbf{Circuitos a dibujar:}
-\begin{enumerate}
-    \item 2 bobinas solenoide Bürkert 6211 (230 VAC 50/60 Hz).
-    \item Comando desde salidas relé del PLC a través de relé de
-    interposición (o SSR).
-    \item Alimentación 230 VAC $\to$ fuente 24 VDC (input) y salida
-    24 VDC hacia el bus de mando.
-\end{enumerate}
-\textbf{Responsable:} \makebox[4cm]{\hrulefill}
-\end{instrucciones}
+La rama protegida por -F4 alimenta las cargas de 220~VAC que el PLC conmuta con sus salidas a relé. Cada salida del MicroLogix 1100 tiene su propio común (VAC/VDC), por lo que se puede llevar la fase directamente al común y tomar la salida hacia la carga; el retorno se cierra al neutro N (-X0-2).
+
+\begin{itemize}
+    \item \textbf{-Y1 y -Y2:} bobinas de las electroválvulas Bürkert 6211 (230~VAC), comandadas por O:0/0 y O:0/1.
+    \item \textbf{-H1 (rojo) y -H2 (verde):} pilotos de falla y marcha, comandados por O:0/2 y O:0/3.
+    \item \textbf{900-TC16:} alimentación de 220~VAC del controlador de temperatura.
+\end{itemize}
+
+La fuente -G1 también toma 220~VAC (desde -F2) y entrega el bus de 24~VDC que se describe en la hoja de mando.
 
 \subsection{Esquema de mando y control}
 \label{subsec:esq_mando}
 
-\subirimagen[0.90]{Plano de mando: 24 VDC al PLC MicroLogix 1100, módulo
-1762-IF2OF2, sensores de nivel y presión en lazo 4--20 mA.}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Graficos/plano_mando_v2.pdf}
+\caption{Hoja 03 -- Esquema de mando y control (AutoCAD Electrical).}
+\label{fig:plano_mando}
+\end{figure}
+
+La Figura~\ref{fig:plano_mando} muestra el esquema de mando. En la parte superior están las protecciones y los dos buses: el de 220~VAC, que viene de -S01, y el de +24~VDC, que sale de la fuente 1606-XL. Ambos buses se dibujan separados y no se conectan entre sí. En la parte central están el PLC, el módulo de expansión 1762-IF2OF2, los bornes de control del PowerFlex 4M y el 900-TC; en la parte inferior, las cargas de 220~VAC.
 
 \subsubsection{Alimentación 24 VDC del PLC y periféricos}
 
-\begin{instrucciones}
-\textbf{Distribución del bus 24 VDC.} Documentar el reparto:
-\begin{itemize}
-    \item PLC MicroLogix 1100 (1763-L16BWA).
-    \item Módulo 1762-IF2OF2.
-    \item Vibratorios Liquiphant (rango 10--35 VDC).
-    \item Ultrasónico 873P (rango 19--30 VDC).
-    \item Cerabar T-PMC131 (2 hilos, rango 11--30 VDC).
-    \item HMI PanelView C600.
-    \item Controlador 900-TC.
-\end{itemize}
-Calcular corriente total del bus (suma de consumos típicos) y dimensionar
-la fuente en consecuencia.\\
-\textbf{Responsable:} \makebox[4cm]{\hrulefill}
-\end{instrucciones}
+La fuente 1606-XL entrega 24~VDC con capacidad de 4~A. Del bus de +24~VDC se alimentan los interruptores de nivel, los selectores, los transmisores analógicos y el común de las entradas del PLC. La Tabla~\ref{tab:consumo24} estima el consumo con valores típicos de las fichas técnicas.
+
+\begin{table}[H]
+\centering\small
+\caption{Consumo estimado del bus de 24~VDC.}
+\label{tab:consumo24}
+\begin{tabular}{@{}p{6.2cm} l r@{}}
+\toprule
+\textbf{Carga} & \textbf{Rango de alimentación} & \textbf{Consumo est.} \\
+\midrule
+Sensor ultrasónico 873P (LT-101) & 19--30~VDC & 0,10~A \\
+Transmisor Cerabar T PMC131 (PT-101), lazo de 2 hilos & 11--30~VDC & 0,02~A \\
+Interruptores Liquiphant FTL20 (LSH/LSL-101), 2 unidades & 10--35~VDC & 0,03~A \\
+Entradas discretas del PLC (10 puntos) & 24~VDC & 0,05~A \\
+Módulo 1762-IF2OF2 (lazos de salida) & 24~VDC & 0,05~A \\
+PanelView C600 (si se alimenta de este bus) & 24~VDC & 0,50~A \\
+\midrule
+\textbf{Total estimado} & & \textbf{0,75~A} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Aun incluyendo el HMI, el consumo queda por debajo del 20\,\% de la capacidad de la fuente, por lo que la 1606-XL de 4~A es suficiente y deja margen para nuevos instrumentos.
 
 \subsubsection{Cableado de sensores 4-20 mA al módulo 1762-IF2OF2}
 \label{subsubsec:cableado_sensores}
 
-\begin{instrucciones}
-\textbf{Tabla de bornes exactos.} Reproducir en el informe la siguiente
-tabla (la guía exige que aparezcan los \textbf{bornes específicos}):
+Las entradas analógicas propias del MicroLogix 1100 (IV0, IV1) solo aceptan 0--10~V, así que los transmisores de 4--20~mA se conectan al módulo de expansión 1762-IF2OF2. Ambos canales de entrada y el canal de salida se configuran en modo corriente, donde 4--20~mA corresponde a 3120--15600 cuentas.
 
-\medskip
-\begin{tabular}{@{}llll@{}}
-    \textbf{Instrumento} & \textbf{Señal} & \textbf{Borne módulo} & \textbf{Función} \\
-    LT-101 (ultrasónico) & 4--20 mA & IN0+ / IN0-   & Nivel continuo \\
-    PT-101 (Cerabar)     & 4--20 mA & IN1+ / IN1-   & Presión relativa \\
-    SC-101 (variador)    & 4--20 mA & OUT0+ / OUT0- & Comando de frecuencia \\
+\begin{table}[H]
+\centering\small
+\caption{Conexiones analógicas al módulo 1762-IF2OF2.}
+\label{tab:analogicas}
+\begin{tabular}{@{}l l l l p{3.6cm}@{}}
+\toprule
+\textbf{Tag} & \textbf{Instrumento} & \textbf{Borne módulo} & \textbf{Dirección} & \textbf{Función} \\
+\midrule
+LT-101 & Ultrasónico 873P & IN0 (+) / IN0 (--) & I:1.0 & Nivel continuo del tanque \\
+PT-101 & Cerabar T PMC131 & IN1 (+) / IN1 (--) & I:1.1 & Presión hidrostática \\
+SC-101 & PowerFlex 4M & I Out 0 / COM & O:1.0 & Referencia de velocidad (bornes 15 y 14 del variador) \\
+-- & Reserva & I Out 1 / COM & O:1.1 & Sin uso \\
+\bottomrule
 \end{tabular}
+\end{table}
 
-\medskip
-\textbf{Y adjuntar la tabla de entradas digitales:}
+El ultrasónico tiene alimentación propia en (+) y (--) y una salida de corriente (out) que va a IN0. El Cerabar es de dos hilos: se alimenta desde +24~VDC y su retorno entra en IN1, de modo que la misma corriente del lazo es la señal medida. Para que el variador siga la referencia del PLC, el parámetro P108 (\emph{Speed Reference}) debe estar en 3 (entrada 4--20~mA) y el arranque se da por el borne 02 (P106).
 
-\medskip
-\begin{tabular}{@{}ll@{}}
-    LSH-101 (vibratorio alto) & DI0 \\
-    LSL-101 (vibratorio bajo) & DI1 \\
-    Pulsador Marcha           & DI2 \\
-    Pulsador Paro             & DI3 \\
-    Paro de emergencia (NC)   & DI4 \\
+\subsubsection{Entradas y salidas discretas del PLC}
+
+\begin{table}[H]
+\centering\small
+\caption{Asignación de entradas y salidas discretas del MicroLogix 1100 (Hoja 04).}
+\label{tab:es_discretas}
+\begin{tabular}{@{}l l l p{4.4cm} l@{}}
+\toprule
+\textbf{Dirección} & \textbf{Etiqueta} & \textbf{Tag ISA} & \textbf{Descripción} & \textbf{Señal} \\
+\midrule
+I:0/0 & I-10 & LSH-101 & Interruptor de nivel alto (FTL20) & 24~VDC \\
+I:0/1 & I-11 & LSL-101 & Interruptor de nivel bajo (FTL20) & 24~VDC \\
+I:0/2 & -- & -- & Reserva & -- \\
+I:0/3 -- I:0/9 & -S13 -- -S19 & HS-101 -- HS-107 & Selectores de contacto mantenido & 24~VDC \\
+\midrule
+O:0/0 & -Y1 & XV-101 & Electroválvula 1 (Bürkert 6211) & 230~VAC \\
+O:0/1 & -Y2 & XV-102 & Electroválvula 2 (Bürkert 6211) & 230~VAC \\
+O:0/2 & -H1 & XL-101 & Piloto rojo (falla / paro) & 230~VAC \\
+O:0/3 & -H2 & XL-102 & Piloto verde (marcha) & 230~VAC \\
+O:0/4 & -- & SC-101 & Marcha del variador (bornes 01, 02 y 04) & Contacto seco \\
+O:0/5 & -- & -- & Reserva & -- \\
+\bottomrule
 \end{tabular}
+\end{table}
 
-\medskip
-\textbf{Responsable:} \makebox[4cm]{\hrulefill}
-\end{instrucciones}
+Las siete entradas I:0/3 a I:0/9 corresponden a selectores de contacto mantenido, no a pulsadores. Su función en la lógica del PLC se asignará en la etapa de programación. La entrada I:0/2 queda libre como reserva.
 
 \subsubsection{Bornera de conexión al PLC MicroLogix 1100}
 
-\begin{instrucciones}
-\textbf{Cómo armar la tabla de bornera.} Columnas obligatorias:
+La Tabla~\ref{tab:bornera} reúne en un solo lugar el recorrido de cada conductor de mando, de manera que sirva como guía de mantenimiento: a partir del borne del PLC se puede llegar al instrumento de campo sin abrir el plano.
 
-\medskip
-\begin{tabular}{@{}llll@{}}
-    \textbf{N.\textsuperscript{o} borne} & \textbf{Origen} & \textbf{Destino} & \textbf{Señal} \\
-    01    & Ultrasónico 873P (+) & Módulo 1762 IN0+ & 4--20 mA \\
-    02    & Ultrasónico 873P (-) & Módulo 1762 IN0- & 0 V \\
-    03    & Cerabar PMC131 (+)   & Módulo 1762 IN1+ & 4--20 mA \\
-    \dots & \dots & \dots & \dots \\
-\end{tabular}
-
-\medskip
-Numerar consecutivamente desde 01. Este documento sirve como
-\textbf{manual auditable de mantenimiento} (guía §3.2 Tarea 2).\\
-\textbf{Responsable:} \makebox[4cm]{\hrulefill}
-\end{instrucciones}
+\begin{longtable}{@{}r p{3.0cm} p{4.2cm} p{3.6cm} l@{}}
+\caption{Bornera de mando: origen, destino y tipo de señal.}
+\label{tab:bornera}\\
+\toprule
+\textbf{N.\textsuperscript{o}} & \textbf{Borne} & \textbf{Origen} & \textbf{Destino} & \textbf{Señal} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{N.\textsuperscript{o}} & \textbf{Borne} & \textbf{Origen} & \textbf{Destino} & \textbf{Señal} \\
+\midrule
+\endhead
+01 & L1 / L2-N (PLC) & -F1 / neutro & Alimentación PLC & 220~VAC \\
+02 & +24V / COM (-G1) & Fuente 1606-XL & Bus de mando & 24~VDC \\
+03 & DC COM (entradas) & Bus 0~V & Común de I:0/0 -- I:0/9 & 0~VDC \\
+04 & I/0 & LSH-101 (FTL20) & PLC & 24~VDC \\
+05 & I/1 & LSL-101 (FTL20) & PLC & 24~VDC \\
+06 & I/3 -- I/9 & Selectores -S13 -- -S19 & PLC & 24~VDC \\
+07 & VAC-VDC / O/0 & Fase (-F4) & -Y1 (XV-101) & 230~VAC \\
+08 & VAC-VDC / O/1 & Fase (-F4) & -Y2 (XV-102) & 230~VAC \\
+09 & VAC-VDC / O/2 & Fase (-F4) & -H1 (rojo) & 230~VAC \\
+10 & VAC-VDC / O/3 & Fase (-F4) & -H2 (verde) & 230~VAC \\
+11 & VAC-VDC / O/4 & Borne 04 del variador (común) & Bornes 01 y 02 (paro / marcha) & Contacto seco \\
+12 & IN0 (+) / IN0 (--) & Salida (out) del 873P & 1762-IF2OF2 & 4--20~mA \\
+13 & IN1 (+) / IN1 (--) & Retorno del Cerabar T & 1762-IF2OF2 & 4--20~mA \\
+14 & I Out 0 / COM & 1762-IF2OF2 & Bornes 15 / 14 del variador & 4--20~mA \\
+15 & (+) / (--) 873P & Bus +24~VDC / 0~V & Alimentación del ultrasónico & 24~VDC \\
+16 & (+) Cerabar T & Bus +24~VDC & Alimentación del lazo PT-101 & 24~VDC \\
+\bottomrule
+\end{longtable}
 
 \subsection{Referencias cruzadas y rotulación de cables}
 
-\begin{instrucciones}
-\textbf{Convención de rotulación a documentar.}
-\begin{enumerate}
-    \item \textbf{Cables de potencia:} L1, L2, L3, N, PE.
-    \item \textbf{Cables de mando:} +24V, 0V, y sufijo por circuito (C01,
-    C02, C03, \dots).
-    \item \textbf{Referencias cruzadas:} formato "página.columna".
-    Ejemplo: KM1 aparece en la página 3, columna 4 $\to$ se rotula "3.4".
-    \item Incluir una figura o tabla de ejemplo con la rotulación real del
-    plano.
-\end{enumerate}
-\textbf{Responsable:} \makebox[4cm]{\hrulefill}
-\end{instrucciones}
+Cada hoja tiene una cuadrícula de columnas 1--8 y filas A--F. Un componente se ubica con el formato \emph{hoja-columna+fila}. Por ejemplo, el interruptor -F1 de la hoja de mando está en \texttt{03-1A}, y una bobina o contacto que aparezca en otra hoja lleva escrita esa referencia para encontrar su contraparte. La rotulación de conductores sigue estas reglas:
+
+\begin{itemize}
+    \item \textbf{Potencia:} L (fase, 220~VAC), N (neutro), PE (tierra); U, V, W en la salida del variador.
+    \item \textbf{Mando:} +24V y 0V para el bus de continua; los conductores de cada circuito llevan el número del borne del equipo al que llegan (por ejemplo, 1 y 2 en las protecciones, 01 a 16 en el variador).
+    \item \textbf{Dispositivos:} prefijo de designación IEC: -S (interruptores y selectores), -F (protecciones), -Y (bobinas de válvula), -H (pilotos), -X (bornes), -G (fuente), -U (variador), -M (motor).
+\end{itemize}
+
+\subsection{Lista de componentes}
+
+\begin{longtable}{@{}l p{2.2cm} p{3.6cm} p{3.2cm} p{3.4cm} c@{}}
+\caption{Lista de componentes del tablero y del campo (Hoja 05).}
+\label{tab:bom}\\
+\toprule
+\textbf{N.\textsuperscript{o}} & \textbf{Tag} & \textbf{Descripción} & \textbf{Modelo} & \textbf{Datos técnicos} & \textbf{Cant.} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{N.\textsuperscript{o}} & \textbf{Tag} & \textbf{Descripción} & \textbf{Modelo} & \textbf{Datos técnicos} & \textbf{Cant.} \\
+\midrule
+\endhead
+1 & -A1 & PLC & Allen-Bradley 1763-L16BWA & 100--240~VAC; 10 DI 24~VDC; 6 DO relé & 1 \\
+2 & -A2 & Módulo E/S analógicas & Allen-Bradley 1762-IF2OF2 & 2 AI / 2 AO, 4--20~mA o 0--10~V & 1 \\
+3 & -U1 & Variador de frecuencia & Allen-Bradley PowerFlex 4M & Entrada 220~VAC 1F; salida 3F & 1 \\
+4 & -M1 & Motor-bomba centrífuga & Pentax CMT 100/00 & 1~HP; 230~V $\Delta$; 3,4~A & 1 \\
+5 & -G1 & Fuente de alimentación & Allen-Bradley 1606-XL & 24~VDC / 4~A & 1 \\
+6 & -A3 & Controlador de temperatura & Allen-Bradley 900-TC16 & Entrada TC/RTD; 220~VAC & 1 \\
+7 & LT-101 & Sensor ultrasónico de nivel & Allen-Bradley 873P-DCAC1S-D5 & 150--1500~mm; 4--20~mA & 1 \\
+8 & PT-101 & Transmisor de presión & E+H Cerabar T PMC131 & 4--20~mA, 2 hilos & 1 \\
+9 & LSH/LSL-101 & Interruptor de nivel vibratorio & E+H Liquiphant T FTL20 & Salida 24~VDC & 2 \\
+10 & TE-102 & Termopar & E+H Omnigrad M TC12 & -- & 1 \\
+11 & TE-102 & Termorresistencia & E+H Omnigrad M TST487 & Pt100 & 1 \\
+12 & -Y1, -Y2 & Electroválvula & Bürkert 6211 & Bobina 230~VAC & 2 \\
+13 & FI-101 & Caudalímetro (indicación local) & Bürkert 8035 & -- & 1 \\
+14 & -HMI1 & Panel de operador & Allen-Bradley PanelView C600 & Ethernet & 1 \\
+15 & -S01 & Interruptor principal & -- & 690~V, 12~A, 50/60~Hz & 1 \\
+16 & -F1, -F2 & Protección PLC y fuente & -- & 2~A & 2 \\
+17 & -F3, -F4 & Protección variador y circuito 220~VAC & -- & 5~A & 2 \\
+18 & -S13 -- -S19 & Selectores & -- & 1 NA, contacto mantenido & 7 \\
+19 & -H1, -H2 & Pilotos rojo y verde & -- & 230~VAC & 2 \\
+\bottomrule
+\end{longtable}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%   BLOQUE  ETN-1000   %%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Diseño de interfaces (Mockups) ETN-1000}
 \label{sec:mockups}
-
-\begin{instrucciones}
-\textbf{Cómo elaborar los Mockups} (5 etapas ordenadas).
-
-\medskip
-\textbf{ETAPA 1 -- Definir personas y contexto de uso.}
-\begin{enumerate}
-    \item \textbf{Persona A -- Operador de campo}: usa la HMI PanelView
-    local, táctil. Objetivo: monitorear PV y actuar rápido en caso de
-    alarma.
-    \item \textbf{Persona B -- Autoridad / científico}: usa el Dashboard
-    web desde una PC. Objetivo: analizar históricos y auditar operaciones.
-    \item Escribir 1 párrafo describiendo a cada una y sus tareas.
-\end{enumerate}
-
-\textbf{ETAPA 2 -- Wireframes} (baja fidelidad).
-\begin{enumerate}
-    \item Herramienta: Figma / Adobe XD (o papel + foto).
-    \item Dibujar cada pantalla con \textbf{cajas rectangulares y texto},
-    sin colores, sin imágenes ni tipografías finales.
-    \item Objetivo: acordar la \emph{estructura} antes de gastar tiempo en
-    estilo.
-\end{enumerate}
-
-\textbf{ETAPA 3 -- Mockups} (alta fidelidad).
-\begin{enumerate}
-    \item Definir estilo global: paleta 4--6 colores + tipografía única.
-    \item Aplicar principios ISA-101: fondos neutros; colores solo con
-    significado semántico (verde $=$ marcha, rojo $=$ alarma, amarillo
-    $=$ precaución).
-    \item Diseñar cada pantalla del wireframe aplicando el estilo.
-\end{enumerate}
-
-\textbf{ETAPA 4 -- Prototipo interactivo.}
-\begin{enumerate}
-    \item Enlazar botones entre pantallas dentro de Figma (modo Prototype).
-    \item Probar el flujo: Inicio $\to$ Operación $\to$ Alarma $\to$ Salir.
-\end{enumerate}
-
-\textbf{ETAPA 5 -- Documentación en este informe.}
-\begin{enumerate}
-    \item Exportar cada pantalla como PNG y ponerla en su \verb|\subirimagen{}|.
-    \item Compartir enlace público de Figma en Anexo B.
-    \item Llenar el cuadro de campos de BD de la §\ref{subsec:campos_bd}.
-\end{enumerate}
-
-\medskip
-\textbf{Producto entregable:} PNGs de mockups + enlace Figma + organigrama
-de vistas + tabla de campos.\\
-\textbf{Responsable(s):} \makebox[5cm]{\hrulefill}
-\end{instrucciones}
 
 \subsection{Marco metodológico UI/UX aplicado a HMI industrial}
 El diseño de interfaces hombre-máquina (HMI) para sistemas de automatización industrial varia del diseño web comercial. En la interfaz hombre-máquina (HMI) se debe buscar que el operador trabaje de forma más segura, comprenda rápidamente lo que ocurre en la planta y no se sature de información innecesaria. Metodológicamente, el proceso se divide en dos fases: los \textit{wireframes} (bocetos estructurales de baja fidelidad que definen la distribución espacial y los flujos de navegación sin distracciones estéticas) y los \textit{mockups} (prototipos de alta fidelidad que incorporan la paleta cromática definitiva, la tipografía y los estados dinámicos).
@@ -632,13 +581,6 @@ Para el desarrollo de la interfaz de la planta de nivel se han aplicado los line
 \label{subsec:hmi}
 
 La interfaz local está destinada al operador de campo a través de una pantalla táctil de 5.7 pulgadas (modelo PanelView C600). Su diseño garantiza el monitoreo en tiempo real de las variables primarias de la planta (nivel, temperatura, caudal y velocidad del motor), el ajuste de consignas (\textit{Setpoint}), la gestión de modos de operación (Manual/Automático) y el acceso rápido a la parada de emergencia y alarmas del sistema.
-
-\begin{instrucciones}
-La HMI local es táctil, para el operador de campo. La guía obliga a
-mostrar: PV, SP, botón de paro de emergencia y estados lógicos de
-actuadores (Marcha / Parada).\\
-\textbf{Responsable:} \makebox[4cm]{\hrulefill}
-\end{instrucciones}
 
 \subsubsection{Wireframes de baja fidelidad}
 A continuación se presentan los esquemas estructurales iniciales (\textit{wireframes}) desarrollados en fase de planificación para delimitar la arquitectura de la información y la distribución de componentes en las distintas pantallas de la HMI:
@@ -812,28 +754,21 @@ En esta etapa de diagramación se definieron los siguientes marcos base:
 
 \begin{figure}[H]
     \centering
-    % Se fuerza el renderizado sin saturación usando la caja de ajuste de LaTeX
-    \adjustbox{grayscale}{%
-        \includegraphics[width=1\textwidth]{Graficos/dash00.png}%
-    }
-    \caption{Wireframe esquelético Presentacion del Dashboard Web}
+    \includegraphics[width=1\textwidth]{Graficos/dash00_gris.png}
+    \caption{Wireframe esquelético de presentación del Dashboard Web}
     \label{dash00}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \adjustbox{grayscale}{%
-        \includegraphics[width=0.88\textwidth]{Graficos/dash01.png}%
-    }
+    \includegraphics[width=0.88\textwidth]{Graficos/dash01_gris.png}
     \caption{Wireframe Monitoreo de Planta}
     \label{dash01}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \adjustbox{grayscale}{%
-        \includegraphics[width=0.88\textwidth]{Graficos/dash02.png}%
-    }
+    \includegraphics[width=0.88\textwidth]{Graficos/dash02_gris.png}
     \caption{Wireframe historial de alarmas}
     \label{dash02}
 \end{figure}
@@ -871,28 +806,21 @@ Tabla de Alarmas & Data Grid & Registro y confirmación de fallas & alarmas.seve
 
 \begin{figure}[H]
     \centering
-    % Se fuerza el renderizado sin saturación usando la caja de ajuste de LaTeX
-    \adjustbox{grayscale}{%
-        \includegraphics[width=1\textwidth]{Graficos/dash10.png}%
-    }
+    \includegraphics[width=1\textwidth]{Graficos/dash10_gris.png}
     \caption{Mockup Interfaz gráfica de autenticación}
     \label{dash10}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \adjustbox{grayscale}{%
-        \includegraphics[width=0.88\textwidth]{Graficos/dash11.png}%
-    }
-    \caption{Mockuo Panel de supervisión general - Variables de proceso ($PV$) e indicadore ($KPIs$)}
+    \includegraphics[width=0.88\textwidth]{Graficos/dash11_gris.png}
+    \caption{Mockup Panel de supervisión general - Variables de proceso ($PV$) e indicadores ($KPIs$)}
     \label{dash11}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \adjustbox{grayscale}{%
-        \includegraphics[width=0.88\textwidth]{Graficos/dash12.png}%
-    }
+    \includegraphics[width=0.88\textwidth]{Graficos/dash12_gris.png}
     \caption{Mockup Módulo de gestión de eventos y registro histórico de alarmas bajo norma ISA-18.2}
     \label{dash12}
 \end{figure}
@@ -1009,66 +937,82 @@ Estos nombres de campo se coordinaron con el esquema entidad-relación definido 
 \section{Control de versiones y flujo SDLC ETN-902 / ETN-1034 / ETN-1000}
 \label{sec:sdlc}
 
-\begin{instrucciones}
-\textbf{Cómo cerrar esta sección} (vale 30\,\% de la nota).
-\begin{enumerate}
-    \item Presentar un diagrama del SDLC adoptado (por ejemplo:
-    Análisis $\to$ Diseño $\to$ Implementación $\to$ Pruebas $\to$
-    Mantenimiento).
-    \item Ubicar los cinco laboratorios del semestre en las fases
-    correspondientes (Lab 1 y 2 están en Análisis + Diseño; Labs 3-5
-    entran a Implementación).
-    \item Presentar la tabla de trazabilidad V1.0 $\to$ V2.0.
-    \item Documentar la convención adoptada para el control de versiones
-    (Git, Drive, o zip por semana).
-\end{enumerate}
-\textbf{Responsable:} \makebox[4cm]{\hrulefill}
-\end{instrucciones}
+El proyecto sigue un ciclo de vida en cascada con retroalimentación: cada laboratorio cierra una fase, pero los hallazgos de una fase posterior pueden obligar a corregir documentos de una fase anterior. Es lo que ocurrió con el P\&ID: el plano heredado (V1.0) se corrigió en este laboratorio a partir de lo observado en la auditoría física del Laboratorio~1.
 
 \subsection{Diagrama del SDLC del proyecto}
 
-\subirimagen[0.65]{Diagrama SDLC (waterfall / iterativo) con los cinco
-laboratorios ubicados en las fases correspondientes.}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    fase/.style={draw, rounded corners, fill=gray!10, minimum width=2.5cm,
+                 minimum height=1.0cm, align=center, font=\small\bfseries},
+    lab/.style={font=\footnotesize, align=center, text width=2.6cm},
+    flecha/.style={-{Latex}, thick},
+    node distance=0.55cm]
+\node[fase] (a) {Análisis};
+\node[fase, right=of a] (d) {Diseño};
+\node[fase, right=of d] (i) {Implementación};
+\node[fase, right=of i] (p) {Pruebas};
+\node[fase, right=of p] (m) {Mantenimiento};
+\draw[flecha] (a) -- (d);
+\draw[flecha] (d) -- (i);
+\draw[flecha] (i) -- (p);
+\draw[flecha] (p) -- (m);
+\draw[flecha, dashed] (m.north) -- ++(0,0.6) -| node[pos=0.25, above, font=\footnotesize]{correcciones Kaizen} (a.north);
+\node[lab, below=0.25cm of a] {Lab 1\\Auditoría física y ficha técnica};
+\node[lab, below=0.25cm of d] {Lab 2\\P\&ID, planos eléctricos y mockups};
+\node[lab, below=0.25cm of i] {Lab 3\\Base de datos y lógica del PLC};
+\node[lab, below=0.25cm of p] {Labs 4--5\\Identificación y modelado};
+\node[lab, below=0.25cm of m] {Labs 6--8\\Control e integración};
+\end{tikzpicture}
+\caption{Ciclo de vida del proyecto y ubicación de los laboratorios del semestre.}
+\label{fig:sdlc}
+\end{figure}
+
+Los laboratorios 1 y 2 cubren el análisis y el diseño: primero se levanta lo que existe en la planta y después se formaliza en planos y prototipos. A partir del Laboratorio~3 el trabajo pasa a implementación, con la base de datos y la lógica del PLC, y luego a pruebas con los ensayos de identificación del sistema.
+
+\subsection{Convención de control de versiones}
+
+Todo el material del grupo se mantiene en el repositorio Git \texttt{Jamkly/planta-nivel-umsa}. Las reglas acordadas son:
+
+\begin{itemize}
+    \item Cada laboratorio tiene su carpeta en \texttt{semestres/II 2026/Laboratorio N}, con los planos nativos (\texttt{.dwg}), sus PDF y el informe en LaTeX.
+    \item Los archivos auxiliares de compilación (\texttt{.aux}, \texttt{.log}, \texttt{.synctex.gz}) no se suben; están excluidos en \texttt{.gitignore}.
+    \item Cada cambio se registra con un mensaje en español que dice qué se modificó, de modo que el historial sirva como bitácora del proyecto.
+    \item La versión de cada entregable sube de número cuando cambia su contenido técnico (por ejemplo, P\&ID V1.0 $\rightarrow$ V2.0), no por correcciones de formato.
+\end{itemize}
 
 \subsection{Tabla de trazabilidad de versiones}
 
-\begin{instrucciones}
-\textbf{Formato de la tabla.} Cuatro columnas [Entregable] [V1.0 (Lab 1)]
-[V2.0 (Lab 2)] [Cambios]:
-
-\medskip
-\begin{tabular}{@{}p{2.8cm}p{3cm}p{3cm}p{3.5cm}@{}}
-    P\&ID              & Boceto Kaizen    & Plano ISA 5.1     & +Tags, +cajetín \\
-    Ficha hardware     & Cuadro unificado & (referencia)      & Sin cambios \\
-    Diagr.\ bloques    & Bloques causales & +Tags ISA         & Refinado \\
-    Interfaces         & No existía       & HMI + Dashboard   & Nuevo \\
-    Base de datos      & No existía       & Cuadro de campos  & Nuevo \\
+\begin{table}[H]
+\centering\small
+\caption{Evolución de los entregables entre el Laboratorio 1 y el Laboratorio 2.}
+\label{tab:versiones}
+\begin{tabular}{@{}p{2.8cm} p{3.2cm} p{3.4cm} p{4.6cm}@{}}
+\toprule
+\textbf{Entregable} & \textbf{V1.0 (Lab 1)} & \textbf{V2.0 (Lab 2)} & \textbf{Cambios} \\
+\midrule
+P\&ID & Plano heredado y boceto Kaizen & Plano ISA 5.1 en AutoCAD & Tags ISA, lazos numerados, cajetín y 10 registros Kaizen. \\
+Planos eléctricos & Plano heredado sin bornes & Hojas 01--05 en AutoCAD Electrical & Separación potencia/mando, tabla de E/S, bornera y lista de componentes. \\
+Ficha de hardware & Cuadro unificado & Referencia & Sin cambios; se usa como fuente de datos. \\
+Diagrama de bloques & Bloques causales & Bloques con tags ISA & Se agregan los tags del P\&ID. \\
+Interfaces & No existía & HMI y Dashboard & Wireframes, mockups y navegación (nuevo). \\
+Base de datos & No existía & Cuadro de campos & Campos de la interfaz asociados a tablas (nuevo). \\
+\bottomrule
 \end{tabular}
-
-\medskip
-\textbf{Responsable:} \makebox[4cm]{\hrulefill}
-\end{instrucciones}
+\end{table}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Conclusiones}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\begin{instrucciones}
-\textbf{Estructura obligatoria} (media página máx.). Una conclusión por
-asignatura, en párrafos separados:
-\begin{enumerate}
-    \item \textbf{ETN-902:} "La formalización ISA 5.1 permitió detectar y
-    documentar $N$ discrepancias respecto al plano heredado" (rellenar
-    con el número real de la Tabla Kaizen).
-    \item \textbf{ETN-1034:} "El plano IEC dividido en potencia / mando
-    entrega un manual auditable para mantenimiento" (referenciar la tabla
-    de bornera).
-    \item \textbf{ETN-1000:} "Los mockups y el cuadro de campos cierran el
-    puente entre el proceso físico y la capa de persistencia".
-    \item Cerrar con 1 frase corta sobre la continuidad hacia el Lab 3.
-\end{enumerate}
-\textbf{Responsable(s):} \makebox[5cm]{\hrulefill}
-\end{instrucciones}
+\textbf{ETN-902.} La formalización del P\&ID con la norma ANSI/ISA-S5.1-2009 permitió documentar diez discrepancias respecto al plano heredado (Tabla Kaizen). Cinco de ellas quedaron corregidas directamente en el plano V2.0 y el resto se conserva como hallazgo de campo. El plano ahora distingue el lazo cerrado de nivel de la rama de temperatura, que solo indica.
+
+\textbf{ETN-1034.} Separar el esquema eléctrico en potencia y mando hizo visible cómo está armado realmente el tablero: dos buses independientes (220~VAC y 24~VDC), cuatro ramas protegidas y los lazos de 4--20~mA hacia el módulo 1762-IF2OF2. La tabla de E/S, la bornera (Tabla~\ref{tab:bornera}) y la lista de componentes forman un manual que permite seguir cualquier conductor del PLC al instrumento sin abrir el tablero. Además, quedó documentado el disparo de la protección de 5~A del variador como un punto a corregir.
+
+\textbf{ETN-1000.} Los wireframes, los mockups y el cuadro de campos conectan lo que el operador ve en pantalla con lo que se guarda en la base de datos. Cada indicador de la interfaz tiene asignada una tabla y una columna, lo que facilita la implementación del backend.
+
+Con los planos y las interfaces definidos, el Laboratorio~3 puede pasar a la implementación de la base de datos y de la lógica de control sobre una documentación ya verificada.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Anexos}
@@ -1076,43 +1020,32 @@ asignatura, en párrafos separados:
 
 \subsection{Anexo A -- Archivos nativos de diseño (.dwg)}
 
-\begin{instrucciones}
-\textbf{Qué listar.}
+Los archivos se encuentran en el repositorio \texttt{github.com/Jamkly/planta-nivel-umsa}, carpeta \texttt{semestres/II 2026/Laboratorio 2}:
+
 \begin{itemize}
-    \item \texttt{PID\_planta\_nivel\_V2.dwg}
-    \item \texttt{electrico\_potencia\_V2.dwg}
-    \item \texttt{electrico\_mando\_V2.dwg}
+    \item \texttt{P\&ID Diagram.dwg} y su versión en PDF \texttt{DIAGRAMA\_P\&ID.pdf}.
+    \item \texttt{NIVEL\_DESCRIPCION.dwg} y \texttt{DESCRIPCION.pdf}.
+    \item Proyecto de AutoCAD Electrical del sistema de nivel (hojas 01 a 05).
 \end{itemize}
-Si se sube a repositorio, incluir el hash del commit o el enlace directo.\\
-\textbf{Responsable:} \makebox[4cm]{\hrulefill}
-\end{instrucciones}
 
 \subsection{Anexo B -- Enlaces a prototipos de Mockups}
 
-\begin{instrucciones}
-\textbf{Enlaces a incluir.}
 \begin{itemize}
-    \item Figma HMI PanelView C600: \texttt{<url>}
-    \item Figma Dashboard Web: \texttt{<url>}
+    \item Prototipo interactivo en Figma (HMI y Dashboard): \href{https://www.figma.com/proto/1bKlBmjnYLPGx0FTrDnrlJ/Sin-t\%C3\%ADtulo?node-id=8-71&starting-point-node-id=8\%3A74}{enlace al prototipo}.
 \end{itemize}
-Configurar los prototipos en modo "solo lectura" para cualquiera con el
-enlace, o compartir directamente con el docente.\\
-\textbf{Responsable:} \makebox[4cm]{\hrulefill}
-\end{instrucciones}
 
 \subsection{Anexo C -- Bibliografía y normas consultadas}
 
-\begin{instrucciones}
-\textbf{Referencias mínimas esperadas.}
 \begin{enumerate}
-    \item ANSI/ISA-S5.1-2009 \emph{Instrumentation Symbols and Identification}.
-    \item IEC 60617 \emph{Graphical symbols for diagrams}.
-    \item ISA-101.01-2015 \emph{Human Machine Interfaces for Process
-    Automation Systems}.
-    \item Manual de AutoCAD Electrical (versión utilizada).
-    \item Documentación técnica de los equipos: PowerFlex 4M, MicroLogix
-    1100, módulo 1762-IF2OF2, PanelView C600, Endress+Hauser, Bürkert.
+    \item International Society of Automation, \emph{ANSI/ISA-5.1-2009: Instrumentation Symbols and Identification}, 2009.
+    \item International Electrotechnical Commission, \emph{IEC 60617: Graphical symbols for diagrams}.
+    \item IEEE, \emph{IEEE Std C37.2: Standard for Electrical Power System Device Function Numbers}.
+    \item International Society of Automation, \emph{ANSI/ISA-101.01-2015: Human Machine Interfaces for Process Automation Systems}, 2015.
+    \item International Society of Automation, \emph{ANSI/ISA-18.2: Management of Alarm Systems for the Process Industries}.
+    \item Rockwell Automation, \emph{MicroLogix 1100 Programmable Controllers User Manual}, publicación 1763-UM001.
+    \item Rockwell Automation, \emph{PowerFlex 4M Adjustable Frequency AC Drive User Manual}, publicación 22F-UM001.
+    \item Rockwell Automation, \emph{MicroLogix 1762-IF2OF2 Analog Input/Output Module Installation Instructions}.
+    \item Rockwell Automation, \emph{Bulletin 900 Temperature Controllers User Manual}.
+    \item Endress+Hauser, fichas técnicas de Cerabar T PMC131 y Liquiphant T FTL20.
+    \item Bürkert, ficha técnica de la electroválvula Type 6211.
 \end{enumerate}
-Formatear en el estilo bibliográfico habitual de la carrera.\\
-\textbf{Responsable:} \makebox[4cm]{\hrulefill}
-\end{instrucciones}
