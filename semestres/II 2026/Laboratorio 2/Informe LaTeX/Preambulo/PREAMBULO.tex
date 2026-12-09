@@ -242,3 +242,32 @@
       boxed title style={sharp corners, boxrule=0pt, arc=2pt},
       top=14pt, left=8pt, right=8pt, bottom=6pt
   }
+
+% Portadilla de cada asignatura dentro del informe integrado.
+\newcounter{parteasig}
+\newcommand{\parteasignatura}[2]{%
+	\clearpage
+	\stepcounter{parteasig}%
+	\phantomsection
+	\addcontentsline{toc}{part}{Parte \Roman{parteasig} -- #1: #2}%
+	\begin{center}
+		\vspace*{0.5cm}
+		{\Large\bfseries PARTE \Roman{parteasig}}\\[0.35cm]
+		{\Huge\bfseries #1}\\[0.25cm]
+		{\LARGE #2}\\[0.35cm]
+		\rule{\textwidth}{1.2pt}
+	\end{center}
+	\vspace{0.5cm}%
+}
+% Encabezado de las secciones comunes a las tres asignaturas.
+\newcommand{\partecomun}[1]{%
+	\clearpage
+	\phantomsection
+	\addcontentsline{toc}{part}{#1}%
+	\begin{center}
+		\vspace*{0.5cm}
+		{\Huge\bfseries #1}\\[0.35cm]
+		\rule{\textwidth}{1.2pt}
+	\end{center}
+	\vspace{0.5cm}%
+}

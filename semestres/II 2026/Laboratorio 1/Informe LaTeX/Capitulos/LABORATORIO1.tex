@@ -1,0 +1,1669 @@
+\begin{titlepage}
+	\thispagestyle{empty}
+
+	\noindent
+	{\large\bfseries
+		Universidad Mayor de San Andrés\\
+		Facultad de Ingeniería\\
+		Ingeniería Electrónica
+	}
+
+	\vspace{0.25cm}
+	\begin{center}
+		\includegraphics[height=8.0cm]{Graficos/screenshot041}
+
+		\vspace{0.15cm}
+		{\LARGE\bfseries Informe de laboratorio N.\textsuperscript{o} 1\\[0.15cm]}
+		{\LARGE ``PLANTA DE NIVEL''}
+	\end{center}
+
+	\vspace{0.45cm}
+	\noindent
+	\begin{tabular}{@{}p{4.8cm}p{10cm}@{}}
+		\textbf{Asignaturas:} & ETN 902 -- ETN 1034 -- ETN 1000\\[0.35cm]
+		\textbf{Docente:} & Ing. Jorge Antonio Nava Amador\\[0.35cm]
+		\textbf{Auxiliares:} & Aux. Limber Ajnota Cahuaya (ETN 1034)\\
+		& Aux. Fabian Plata Vargas (ETN 902)\\
+        & Aux. Franz Choque (ETN-1000) \\[0.35cm]
+		\textbf{Integrantes:} & Ramiro NINA YUJRA\\
+		& Ady Willams QUISPE CONDORI\\
+		& Huascar Gabriel ANAVI\ LOAYZA\\
+		& Benjamin Gabriel MAMANI VILLCA\\
+		& Alejandro CHINO QUISPE\\
+        & Felix Israel MAMANI PARI\\
+        \textbf{Fecha de presentación:} & 01 -- 09 -- 26
+	\end{tabular}
+
+	\vfill
+	\begin{center}
+		\large La Paz -- Bolivia
+	\end{center}
+\end{titlepage}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\providecommand{\subirimagen}[2][0.75]{%
+	\begin{center}
+		\begin{tcolorbox}[
+			enhanced, sharp corners, boxrule=1pt, colframe=colordos,
+			colback=colordos!5, width=#1\linewidth,
+			halign=center, valign=center, height=3.2cm,
+			borderline={0.6pt}{2pt}{colordos, dashed}]
+			\Large\bfseries\color{colordos} SUBIR AQUÍ LA IMAGEN DE:\\[2pt]
+			\large\color{black} #2
+		\end{tcolorbox}
+	\end{center}%
+}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   ESTILOS PARA LOS DIAGRAMAS DE BLOQUES
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\providecolor{coloruno}{RGB}{0,114,188}
+\providecolor{colordos}{RGB}{238,16,89}
+\providecolor{colortres}{RGB}{128,0,128}
+\providecolor{mygreen}{rgb}{0,0.6,0}
+\providecolor{colorsensor}{RGB}{120,120,120}
+
+\tikzset{
+	% --- Bloques ---
+	plc/.style     = {draw, very thick, rounded corners, align=center,
+		minimum width=2.5cm, minimum height=1.35cm,
+		fill=coloruno!15, font=\small\bfseries},
+	accion/.style  = {draw, thick, align=center,
+		minimum width=2.9cm, minimum height=1.25cm,
+		fill=colortres!12, font=\footnotesize},
+	actua/.style   = {draw, thick, align=center,
+		minimum width=2.9cm, minimum height=1.25cm,
+		fill=mygreen!15, font=\footnotesize},
+	planta/.style  = {draw, very thick, rounded corners, align=center,
+		minimum width=3.0cm, minimum height=1.35cm,
+		fill=colordos!14, font=\footnotesize\bfseries},
+	sensorb/.style = {draw, align=center, fill=colorsensor!15,
+		minimum width=2.7cm, minimum height=0.95cm, font=\scriptsize},
+	comp/.style    = {draw, thick, circle, minimum size=6mm, inner sep=0pt},
+	% --- Flechas / señales ---
+	mvflow/.style   = {-{Stealth[length=2.6mm]}, thick, coloruno!80!black},
+	neumflow/.style = {-{Stealth[length=2.6mm]}, thick, dashed},
+	mecflow/.style  = {-{Stealth[length=2.6mm]}, thick, dash pattern=on 4pt off 2pt},
+	cvflow/.style   = {-{Stealth[length=2.4mm]}, semithick, dotted},
+	% --- Etiquetas de señal ---
+	sig/.style   = {font=\scriptsize, align=center, inner sep=1.5pt},
+	sigcv/.style = {font=\scriptsize\itshape, align=center, inner sep=1.5pt,
+		text=colorsensor!60!black},
+}
+
+% Comando para el titulo/encabezado de cada diagrama (linea superior)
+\providecommand{\tituloDiagrama}[1]{%
+	\par\noindent{\footnotesize\bfseries\color{coloruno} #1}\par\vspace{2pt}}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Descripción general de la planta}
+
+La planta de nivel de líquido utilizada en las asignaturas ETN-1034 y
+ETN-902 es un sistema didáctico de automatización industrial destinado a
+estudiar, analizar y controlar el nivel de un líquido dentro de un tanque.
+Integra elementos de instrumentación, potencia, control y supervisión, y
+constituye la base experimental sobre la que se desarrollan las secciones
+siguientes.
+
+\subsection{Descripción del proceso}
+
+El proceso opera con un tanque inferior de plástico que actúa como depósito
+de alimentación y un tanque superior metálico donde se supervisa el nivel.
+Una bomba centrífuga, accionada por un motor trifásico, impulsa el líquido
+desde el tanque inferior hacia el superior a través de una red hidráulica.
+La velocidad del motor se ajusta mediante un variador de frecuencia (VFD)
+que recibe una señal analógica del PLC y regula la frecuencia de
+alimentación del motor, modificando indirectamente el caudal de ingreso.
+Dos electroválvulas normalmente cerradas (NC) permiten habilitar o
+interrumpir el paso del líquido en la red.
+
+Durante el funcionamiento, el nivel del tanque superior es supervisado
+mediante un sensor ultrasónico (medición continua) y dos sensores
+vibratorios (detección puntual de nivel alto y bajo). La lógica del PLC
+utiliza estas señales para determinar las acciones de arranque, regulación
+o parada sobre la bomba, el variador y las electroválvulas, según la lógica
+de control implementada en el laboratorio.
+
+\subsection{Estructura física de la planta}
+
+La planta está construida sobre una maqueta didáctica con estructura
+metálica que integra elementos mecánicos, hidráulicos, eléctricos y
+electrónicos. Los dos tanques (superior metálico e inferior plástico) se
+comunican por tuberías de \(3/4\) y \(1/2\) de pulgada con accesorios de
+codo, tipo ``T'' y elementos de cierre. El tanque inferior almacena el
+líquido a bombear; el tanque superior es el recipiente sobre el que se
+realiza la medición y supervisión del nivel. La instalación se completa con
+un panel frontal y un gabinete de control donde se alojan los principales
+elementos eléctricos y de automatización.
+
+\subsection{Sistema de control}
+
+El control del proceso se ejecuta sobre un Controlador Lógico Programable
+(PLC) MicroLogix 1100 de Allen-Bradley. El PLC recibe las señales de los
+sensores y, según el programa cargado, genera las órdenes hacia los
+actuadores. Un módulo de expansión de entradas y salidas amplía la
+capacidad del controlador y facilita la conexión de los instrumentos
+analógicos de la planta. La programación se realiza con el software
+\textit{RSLogix~500} en lenguaje Ladder, que permite representar la lógica
+mediante contactos, bobinas, temporizadores y memorias.
+
+La caracterización detallada del hardware, sus marcas, modelos y rangos
+eléctricos se presenta en el capítulo de ingeniería inversa
+(Sección~\ref{sec:ing-inversa}).
+
+\subsection{Protección y seguridad del sistema}
+
+Al combinar energía eléctrica con un proceso hidráulico, la planta
+incorpora dispositivos de protección eléctrica: interruptores
+termomagnéticos, que actúan frente a sobrecargas y cortocircuitos, y
+fusibles que interrumpen el circuito ante corrientes superiores al valor
+permitido. La integridad hidráulica es igualmente crítica, pues fugas de
+líquido pueden comprometer los componentes eléctricos y electrónicos del
+sistema. Antes de energizar la planta debe verificarse el estado de las
+conexiones hidráulicas, sensores, actuadores, cableado y dispositivos de
+protección.
+\parteasignatura{ETN-902}{Sistemas de Control II}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Abstracción y fenomenología: identificación de variables}
+
+La abstracción de un sistema físico consiste en representar su
+funcionamiento mediante las variables más importantes que intervienen en el
+proceso. En el sistema de nivel de líquido esta abstracción permite
+analizar la planta como un sistema de control identificando sus entradas,
+salidas, variables de proceso, acciones de control y perturbaciones.
+
+La fenomenología describe los fenómenos físicos que se producen durante el
+funcionamiento de la planta. Aquí el fenómeno principal es la variación de
+la altura del agua en el tanque superior como consecuencia del caudal
+suministrado por la bomba y del caudal de salida a través de la red
+hidráulica.
+
+\subsection{Descripción fenomenológica del proceso}
+
+La planta está formada por dos tanques de almacenamiento comunicados
+mediante tuberías de \(1/2\) y \(3/4\) de pulgada, una bomba centrífuga,
+válvulas manuales y electroválvulas. El desplazamiento del agua comienza
+con el motor trifásico, que convierte energía eléctrica en energía mecánica
+de rotación; esta energía se transmite a la bomba centrífuga, que la
+transforma en energía hidráulica y produce el caudal necesario para
+impulsar el agua del tanque inferior al superior.
+
+La velocidad del motor se modifica mediante el variador de frecuencia
+PowerFlex~4M. El variador recibe una señal analógica de control y cambia la
+frecuencia aplicada al motor; como resultado varía la velocidad de rotación
+y, con ella, el caudal entregado por la bomba. El ingreso de agua eleva el
+nivel del tanque superior, mientras que las válvulas y tuberías de descarga
+producen un caudal de salida. El nivel resulta, en consecuencia, de la
+diferencia entre ambos caudales.
+
+El sensor ultrasónico instalado en la parte superior mide continuamente la
+altura del líquido y envía su lectura como señal analógica al módulo de
+expansión del PLC MicroLogix~1100. Los sensores vibratorios complementan
+esta medición continua detectando dos condiciones discretas: nivel alto y
+nivel bajo. La planta cuenta además con un sensor de presión, sensores de
+temperatura TC y RTD y un dosificador Bürkert, cuyas lecturas se emplean
+como información al usuario más que como variables activas del lazo de
+control (véase la Sección~\ref{subsec:variables_secundarias}).
+
+\subsection{Abstracción del sistema}
+
+Desde el punto de vista de control, la planta puede simplificarse mediante
+la relación:
+
+\begin{equation}
+\text{Acción de control}
+\longrightarrow
+\text{variador}
+\longrightarrow
+\text{motor-bomba}
+\longrightarrow
+\text{caudal}
+\longrightarrow
+\text{nivel}.
+\end{equation}
+
+La acción de control generada por el PLC modifica el comportamiento del
+variador, que regula la velocidad del motor y determina indirectamente el
+caudal de la bomba. El caudal produce una variación en la altura del
+líquido, medida por el sensor ultrasónico. Formalmente:
+
+\begin{equation}
+u(t)\longrightarrow f(t)\longrightarrow n(t)
+\longrightarrow q_{\mathrm{in}}(t)
+\longrightarrow h(t)
+\longrightarrow y_m(t),
+\end{equation}
+
+donde:
+
+\begin{itemize}[leftmargin=1.2cm]
+    \item \(u(t)\): señal de control enviada al variador;
+    \item \(f(t)\): frecuencia de alimentación del motor;
+    \item \(n(t)\): velocidad de giro del motor;
+    \item \(q_{\mathrm{in}}(t)\): caudal impulsado al tanque superior;
+    \item \(h(t)\): altura real del líquido;
+    \item \(y_m(t)\): señal proporcionada por el sensor ultrasónico.
+\end{itemize}
+
+\subsection{Identificación de la variable de referencia}
+
+La variable de referencia representa el nivel que se desea mantener en el
+tanque superior. Se expresa como:
+
+\begin{equation}
+r(t)=SP,
+\end{equation}
+
+donde \(SP\) es el punto de ajuste del sistema (por ejemplo,
+\(r(t)=25\ \text{cm}\)). El valor efectivo debe verificarse en el programa
+almacenado en el PLC o en la interfaz de configuración.
+
+\subsection{Identificación de la variable controlada}
+
+La variable controlada es la altura real del líquido en el tanque superior:
+
+\begin{equation}
+PV=y(t)=h(t),
+\end{equation}
+
+donde \(PV\) representa la variable de proceso, \(y(t)\) la salida física
+de la planta y \(h(t)\) la altura del líquido expresada en centímetros. El
+objetivo del sistema es que \(h(t)\approx r(t)\).
+
+\subsection{Identificación de la variable manipulada}
+
+La variable manipulada es la señal analógica que el PLC envía al variador
+de frecuencia:
+
+\begin{equation}
+MV=u(t).
+\end{equation}
+
+El variador PowerFlex~4M dispone de entradas analógicas de \(0\)-\(10\
+\text{VDC}\) y de \(4\)-\(20\ \text{mA}\); en la planta se utiliza el lazo
+de \(4\)-\(20\ \text{mA}\) para el control remoto. Esta corriente no
+modifica directamente el nivel: cambia la frecuencia del motor, la
+velocidad de rotación y el caudal de la bomba. Por tanto, la variable
+manipulada directa es la señal analógica al variador, y el caudal de
+entrada es la variable manipulada desde el punto de vista hidráulico.
+
+\subsection{Identificación de la variable medida}
+
+La variable medida corresponde a la señal generada por el sensor
+ultrasónico, que es la única que ingresa al lazo de nivel a través del
+módulo de expansión:
+
+\begin{equation}
+y_m(t)=I_{\mathrm{US}}(t).
+\end{equation}
+
+El sensor determina la distancia entre su superficie emisora y la
+superficie del agua midiendo el tiempo de vuelo del pulso ultrasónico; a
+partir de esa distancia se obtiene la altura. Sus características
+principales son:
+
+\begin{itemize}[leftmargin=1.2cm]
+    \item salida analógica de \(4\) a \(20\ \text{mA}\) (la utilizada);
+    \item salida analógica alternativa de \(0\) a \(10\ \text{V}\);
+    \item rango nominal de medición de \(150\) a \(1500\ \text{mm}\).
+\end{itemize}
+
+\subsection{Señal de error}
+
+La señal de error representa la diferencia entre el nivel deseado y el
+medido:
+
+\begin{equation}
+e(t)=r(t)-y_m(t).
+\end{equation}
+
+Un error positivo indica que debe aumentarse el llenado; al aproximarse al
+valor deseado el controlador debe ajustar la señal aplicada al variador
+para reducir la diferencia. Para efectuar la comparación las dos señales
+deben estar expresadas en la misma escala, por ejemplo en centímetros o en
+unidades internas del PLC.
+
+\subsection{Variables secundarias}
+\label{subsec:variables_secundarias}
+
+Además del nivel, la planta permite observar otras magnitudes relacionadas
+con su funcionamiento. Estas magnitudes se emplean como información al
+usuario y no forman parte activa del lazo de control de nivel.
+
+\subsubsection{Caudal y volumen}
+
+El dosificador Bürkert~8035 mide el caudal instantáneo \(q(t)\) que
+circula por la tubería y el volumen acumulado \(V(t)\). Ambas variables se
+emplean únicamente como \emph{instrumentos de medición}: el dispositivo no
+admite uso como lazo de control de caudal.
+
+\subsubsection{Presión}
+
+La presión relativa en el tanque es medida por el sensor Cerabar~T-PMC131,
+con salida analógica de \(4\)-\(20\ \text{mA}\). La lectura de presión
+puede correlacionarse con la altura del líquido tomando la posición del
+sensor como referencia, y opera como una \emph{medición redundante e
+indicativa} de la altura --- no interviene como realimentación en el lazo
+de nivel.
+
+\subsubsection{Temperatura (medición indicativa)}
+\label{subsubsec:temperatura_indicativa}
+
+El sistema dispone de dos sensores de temperatura conectados a un
+controlador dedicado (Bulletin~900-TC): la termocupla
+Omnigrad~M~TC12 y el RTD Omnigrad~T~TST487, cuyas señales son:
+
+\begin{equation}
+T_{\mathrm{TC}}(t)=\text{temperatura medida por la termocupla},
+\end{equation}
+\begin{equation}
+T_{\mathrm{RTD}}(t)=\text{temperatura medida por el sensor RTD}.
+\end{equation}
+
+En la planta heredada la salida del controlador de temperatura
+\textbf{no está cableada a ningún actuador} (calefactor o electroválvula).
+En consecuencia, la temperatura no cierra ningún lazo de control: opera
+como \emph{indicador} en el gabinete y en la HMI, y \textbf{no interviene}
+en las decisiones del lazo de nivel. Esta configuración se analiza con
+mayor detalle como caso de \emph{ruptura de causalidad} en la
+Sección~\ref{subsec:ruptura_lazo}.
+
+\subsubsection{Estados de nivel alto y bajo}
+
+Los sensores vibratorios proporcionan señales discretas:
+
+\begin{equation}
+LS_H(t)\in\{0,1\},\qquad LS_L(t)\in\{0,1\},
+\end{equation}
+
+donde \(LS_H(t)\) representa la detección de nivel alto y \(LS_L(t)\) la
+detección de nivel bajo. Estas señales no indican continuamente la altura,
+solo la superación de un umbral físico.
+
+\subsection{Clasificación general de las variables}
+
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{
+    |>{\raggedright\arraybackslash}p{3.2cm}
+    |>{\centering\arraybackslash}p{2.1cm}
+    |>{\raggedright\arraybackslash}p{3.2cm}
+    |>{\raggedright\arraybackslash}p{2.4cm}
+    |>{\raggedright\arraybackslash}p{2.6cm}|
+}
+\caption{Clasificación de las variables del sistema de nivel de líquido.}
+\label{tab:variables_nivel}\\
+\hline
+\textbf{Variable} &
+\textbf{Símbolo} &
+\textbf{Clasificación} &
+\textbf{Tipo de señal} &
+\textbf{Unidad o estado} \\ \hline
+\endfirsthead
+
+\hline
+\textbf{Variable} &
+\textbf{Símbolo} &
+\textbf{Clasificación} &
+\textbf{Tipo de señal} &
+\textbf{Unidad o estado} \\ \hline
+\endhead
+
+\multicolumn{5}{|r|}{\textit{Continúa en la siguiente página}}\\ \hline
+\endfoot
+
+\hline
+\endlastfoot
+
+Nivel deseado
+& \(r(t),\,SP\) & Referencia & Continua & cm \\ \hline
+
+Error de nivel
+& \(e(t)\) & Variable interna & Continua & cm o valor escalado \\ \hline
+
+Señal hacia el variador
+& \(u(t),\,MV\) & Manipulada & Analógica & \(4\text{--}20\ \text{mA}\) \\ \hline
+
+Frecuencia del motor
+& \(f(t)\) & Intermedia & Continua & Hz \\ \hline
+
+Velocidad del motor
+& \(n(t)\) & Intermedia & Continua & rpm \\ \hline
+
+Caudal de entrada
+& \(q_{\mathrm{in}}(t)\) & Entrada hidráulica & Continua & L/s \\ \hline
+
+Nivel real
+& \(h(t),\,PV\) & Controlada & Continua & cm \\ \hline
+
+Señal ultrasónica
+& \(y_m(t)\) & Medida (activa) & Analógica & \(4\text{--}20\ \text{mA}\) \\ \hline
+
+Nivel alto
+& \(LS_H(t)\) & Enclavamiento & Digital & 0/1 \\ \hline
+
+Nivel bajo
+& \(LS_L(t)\) & Enclavamiento & Digital & 0/1 \\ \hline
+
+Caudal medido
+& \(q_m(t)\) & Secundaria (indicativa) & Continua & L/s \\ \hline
+
+Volumen
+& \(V(t)\) & Secundaria (indicativa) & Continua & L \\ \hline
+
+Presión
+& \(p(t)\) & Secundaria (indicativa) & Analógica & mbar / \(4\text{--}20\ \text{mA}\) \\ \hline
+
+Temperatura TC
+& \(T_{\mathrm{TC}}(t)\) & Secundaria (indicativa) & Analógica & \(^\circ\text{C}\) o mV \\ \hline
+
+Temperatura RTD
+& \(T_{\mathrm{RTD}}(t)\) & Secundaria (indicativa) & Analógica & \(^\circ\text{C}\) o \(\Omega\) \\ \hline
+
+Electroválvula 1
+& \(KV_1\) & Acción secundaria & Digital & Abierta/cerrada \\ \hline
+
+Electroválvula 2
+& \(KV_2\) & Acción secundaria & Digital & Abierta/cerrada \\ \hline
+
+Caudal de salida
+& \(q_{\mathrm{out}}(t)\) & Salida hidráulica & Continua & L/s \\ \hline
+
+\end{longtable}
+\renewcommand{\arraystretch}{1}
+
+\subsection{Variables de perturbación}
+
+Las perturbaciones, representadas por \(DV\) o \(d(t)\), son factores que
+modifican el nivel sin formar parte de la acción del controlador. Su
+análisis detallado se presenta en la Sección de perturbaciones y
+mantenimiento preventivo.
+
+\subsection{Síntesis de las variables fundamentales}
+
+Para el análisis de control las cuatro variables fundamentales del lazo de
+nivel son:
+
+\begin{equation}
+\boxed{SP=r(t)=\text{nivel deseado}},\quad
+\boxed{PV=h(t)=\text{nivel real}},
+\end{equation}
+\begin{equation}
+\boxed{MV=u(t)=\text{señal al variador}},\quad
+\boxed{DV=d(t)=\text{variaciones hidráulicas}}.
+\end{equation}
+
+La cadena causal \(u(t)\!\to\! f(t)\!\to\! n(t)\!\to\! q_{\mathrm{in}}(t)
+\!\to\! h(t)\) es medida por el sensor ultrasónico y realimentada al PLC,
+constituyendo la base del diagrama de bloques de la
+Sección~\ref{sec:diagrama_bloques}.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ============================================================================
+%  §4  Diagrama de bloques fenomenológico  -- ETN 1034 / ETN 902
+%  ENTREGABLE #3 de la guía. Va DESPUÉS de la sección de ingeniería inversa
+%  (§3) y ANTES del análisis de causalidad (§5).
+%  Aprovecha los estilos TikZ ya declarados en el preámbulo:
+%    plc, accion, actua, planta, sensorb, comp, mvflow, sig
+% ============================================================================
+
+\section{Diagrama de bloques fenomenológico}
+\label{sec:diagrama_bloques}
+
+A partir de la clasificación de variables (Sección~\ref{tab:variables_nivel})
+y de la caracterización del hardware (Sección~\ref{sec:ing-inversa}), la
+planta puede representarse como un lazo de realimentación negativa con una
+única variable controlada (nivel), una única variable manipulada (señal al
+variador) y una única variable medida activa (corriente del sensor
+ultrasónico). El resto del hardware --- sensores de presión, temperatura y
+dosificador --- opera en paralelo como instrumentación indicativa y se
+representa fuera del lazo.
+
+\subsection{Estructura causal del lazo de nivel}
+
+La causalidad del proceso, en unidades de ingeniería y con los tags de
+identificación ISA~5.1 asociados a cada instrumento, se muestra en la
+Figura~\ref{fig:bloques_nivel}. El comparador \(\Sigma\) recibe la
+referencia \(r(t)=SP\) y la lectura escalada del ultrasónico \(y_m(t)\), y
+produce el error \(e(t)\); a partir de éste, el algoritmo del PLC genera la
+acción \(u(t)\) en \(4\)-\(20\ \text{mA}\), que ingresa al variador
+(tag~SC), regula la frecuencia \(f(t)\) y la tensión aplicada al motor,
+determina la velocidad de la bomba (tags~P/M) y con ello el caudal
+\(q_{\mathrm{in}}(t)\) que ingresa al tanque. La altura \(h(t)\) resulta
+del balance entre \(q_{\mathrm{in}}(t)\) y el caudal de salida
+\(q_{\mathrm{out}}(t)\), y es medida por el sensor ultrasónico (tag~LT), que
+devuelve \(y_m(t)\) al comparador.
+
+\newcommand{\escalaDiagramaNivel}{0.88}
+\begin{figure}[H]
+\centering
+\resizebox{\escalaDiagramaNivel\textwidth}{!}{%
+\begin{tikzpicture}[node distance=1.05cm and 1.2cm]
+    % ---- Interior del PLC: comparador + algoritmo ----
+    \node[comp] (sum) {\(\Sigma\)};
+    \node[accion, right=0.9cm of sum,
+          minimum width=2.4cm, minimum height=1.05cm] (algo)
+          {Algoritmo\\ de control};
+
+    % ---- Contenedor visual del PLC (requiere librería fit) ----
+    \node[draw=coloruno, very thick, dashed, rounded corners,
+          fit=(sum)(algo), inner sep=10pt, fill=none,
+          label={[font=\small\bfseries\color{coloruno}]above:%
+                 PLC MicroLogix 1100}] (plc) {};
+
+    % ---- Referencia (valor interno del PLC, entra por SP o HMI) ----
+    \node[left=1.3cm of plc, font=\small, align=center] (rt)
+        {\(r(t)=SP\)\\ \scriptsize (memoria PLC / HMI)};
+    \draw[mvflow] (rt.east) -- (sum.west);
+
+    % ---- Cadena directa después del PLC ----
+    \node[accion, right=1.5cm of plc] (vfd)
+        {Variador\\ PowerFlex 4M\\ \scriptsize (SC)};
+    \node[actua,  right=1.2cm of vfd] (mot)
+        {Motor--Bomba\\ Pentax CMT 100\\ \scriptsize (P/M)};
+    \node[planta, right=1.2cm of mot] (tank)
+        {Tanque\\ superior};
+
+    % ---- Perturbación ----
+    \node[above=0.9cm of tank, font=\scriptsize, align=center] (dv)
+        {\(d(t)\)\\ (fugas, \(q_{\mathrm{out}}\), obstrucciones)};
+    \draw[mvflow, densely dashed] (dv) -- (tank);
+
+    % ---- Salida ----
+    \node[right=1.2cm of tank] (yout) {\(h(t)\)};
+    \draw[mvflow] (tank) -- (yout);
+
+    % ---- Interior del PLC: Σ -> Algoritmo ----
+    \draw[mvflow] (sum) -- node[sig,above]{\(e(t)\)} (algo);
+
+    % ---- Flechas cadena directa fuera del PLC ----
+    \draw[mvflow] (algo.east) -- ++(0.55,0) --
+        node[sig,above,pos=0.55]{\(u(t)\)\\ \scriptsize 4--20 mA}
+        (vfd.west);
+    \draw[mvflow] (vfd) -- node[sig,above]{\(f(t)\)\\ \scriptsize Hz, VAC} (mot);
+    \draw[mvflow] (mot) -- node[sig,above]{\(q_{\mathrm{in}}(t)\)} (tank);
+
+    % ---- Realimentación ----
+    \node[sensorb, below=1.2cm of mot] (us)
+        {Sensor ultrasónico\\ 873P-DCAC1S-D5\\ \scriptsize (LT)};
+    \draw[mvflow] (yout.east) -- ++(0.5,0) |- (us.east);
+    \draw[mvflow] (us.west) -| node[sig,pos=0.25,below,align=center]
+        {\(y_m(t)\)\\ \scriptsize 4--20 mA} (sum.south);
+
+    % ---- Signos del comparador ----
+    \node[font=\scriptsize] at ($(sum.west)+(0.14,0.14)$) {\(+\)};
+    \node[font=\scriptsize] at ($(sum.south)+(0.14,0.20)$) {\(-\)};
+\end{tikzpicture}
+}
+\caption{Diagrama de bloques fenomenológico del lazo de nivel. El PLC
+MicroLogix~1100 (rectángulo punteado) contiene el comparador y el
+algoritmo de control; la referencia \(r(t)=SP\) reside en su memoria (o
+llega desde la HMI). Tags ISA~5.1: LT (transmisor de nivel), SC
+(controlador de velocidad), P/M (bomba/motor).}
+\label{fig:bloques_nivel}
+\end{figure}
+
+\subsection{Instrumentación indicativa (fuera del lazo)}
+
+El resto del hardware presente en la planta cumple una función únicamente
+informativa. El sensor de presión (tag~PT), el dosificador (tag~FT), la
+termocupla y el RTD (tags~TE/TT) llegan al PLC o al controlador de
+temperatura, pero sus lecturas no son utilizadas por el algoritmo para
+generar la acción \(u(t)\). La Figura~\ref{fig:bloques_indicativos} resume
+esta arquitectura paralela.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.7cm and 1.4cm]
+    \node[planta] (proc) {Proceso\\ físico};
+
+    \node[sensorb, above right=0.1cm and 1.5cm of proc] (pt)
+        {Sensor de presión\\ Cerabar T-PMC131\\ \scriptsize (PT)};
+    \node[sensorb, right=1.5cm of proc]                  (ft)
+        {Dosificador\\ Bürkert 8035\\ \scriptsize (FT)};
+    \node[sensorb, below right=0.1cm and 1.5cm of proc]  (tt)
+        {Termocupla + RTD\\ TC12 / TST487\\ \scriptsize (TE/TT)};
+
+    \node[accion, right=1.6cm of ft] (ind) {Indicación\\ HMI\\ Controlador\\ 900-TC};
+
+    \draw[mvflow] (proc.east) -- ++(0.6,0.9) -| (pt.west);
+    \draw[mvflow] (proc.east) -- (ft.west);
+    \draw[mvflow] (proc.east) -- ++(0.6,-0.9) -| (tt.west);
+
+    \draw[mvflow, dotted] (pt.east) -- (ind.north west);
+    \draw[mvflow, dotted] (ft.east) -- (ind.west);
+    \draw[mvflow, dotted] (tt.east) -- (ind.south west);
+\end{tikzpicture}
+\caption{Instrumentación indicativa. Las líneas punteadas señalan que las
+lecturas se muestran al operador (HMI, controlador 900-TC), pero no cierran
+lazo con ningún actuador.}
+\label{fig:bloques_indicativos}
+\end{figure}
+
+Esta separación explícita entre lazo activo (nivel) e instrumentación
+indicativa (presión, temperatura, caudal) es el punto de partida del
+análisis de causalidad, y evita el error frecuente de suponer que todo
+sensor conectado a un instrumento cierra un lazo de control.
+\parteasignatura{ETN-1034}{Aplicación de Técnicas de Control}
+
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%% RAMIRO %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% TAREAS:
+% 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\input{Capitulos/seccion_ingenieria_inversa.tex}
+
+
+
+
+%La infraestructura local del laboratorio es \textbf{plenamente viable} para el despliegue de un backend de telemetría. La PC industrial cuenta con los recursos de cómputo necesarios y la red Ethernet/IP ofrece una latencia suficientemente baja para garantizar una adquisición de datos confiable. Se recomienda:
+
+%\begin{enumerate}
+%    \item Utilizar la PC industrial como servidor de base de datos, instalando PostgreSQL y un OPC Server (RSLinx o similar) para la comunicación con el PLC.
+%    \item Configurar un buffer de datos en el middleware para evitar pérdidas en caso de sobrecarga de la base de datos.
+%    \item Monitorear el uso de CPU y memoria durante la operación para detectar posibles cuellos de botella en el futuro.
+%\end{enumerate}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ============================================================================
+%  §5  Análisis de causalidad y ruptura de lazo  -- ETN 1034 / ETN 902
+%  Reemplaza a la §6 anterior. Cambios:
+%   - ELIMINA los Cuadros 7 y 8 (se pisaban con la Ficha unificada §3.5)
+%   - ELIMINA la justificación "lazo cerrado" en temperatura (no existe)
+%   - RESPONDE a la Tarea 2 de ETN-1034: fundamentar matemáticamente la
+%     Ruptura de Causalidad en el estado FÍSICO REAL de la planta.
+% ============================================================================
+
+\section{Análisis de causalidad y ruptura de lazo}
+\label{sec:causalidad}
+
+En control automático la integridad de un lazo cerrado depende de la
+continuidad bidireccional de las señales: el controlador debe poder actuar
+sobre el proceso a través de un actuador, y el proceso debe informar sus
+cambios al controlador a través de un sensor. La interrupción de cualquiera
+de estos caminos rompe la causalidad y degrada el sistema a un lazo abierto
+ciego. Esta sección analiza cuál de los subsistemas de la planta cumple
+efectivamente con esa continuidad y cuál opera en ruptura de causalidad.
+
+\subsection{Determinación de la topología real de los lazos}
+\label{subsec:topologia_lazos}
+
+A partir de la auditoría física (Sección~\ref{sec:ing-inversa}) y del
+diagrama de bloques (Sección~\ref{sec:diagrama_bloques}), la planta presenta
+dos subsistemas con topologías distintas.
+
+\paragraph{Subsistema de nivel: lazo cerrado.}
+El nivel del tanque superior dispone de un lazo cerrado completo. El sensor
+ultrasónico (tag~LT) mide la altura del líquido y entrega su lectura al
+módulo de expansión 1762-IF2OF2 en \(4\)-\(20\ \text{mA}\); el PLC genera
+la acción de control \(u(t)\), también en \(4\)-\(20\ \text{mA}\), que
+ingresa al variador PowerFlex~4M (tag~SC) por su entrada analógica de
+corriente. El variador modula la frecuencia aplicada al motor y, con ella,
+el caudal de la bomba (tags~P/M). Existe, por tanto, una cadena causal
+cerrada:
+
+\begin{equation}
+r(t)\;\to\;e(t)\;\to\;u(t)\;\to\;f(t)\;\to\;q_{\mathrm{in}}(t)\;\to\;h(t)\;\to\;y_m(t)\;\to\;e(t).
+\end{equation}
+
+Este lazo justifica una arquitectura de control realimentado por dos
+razones prácticas: el caudal de salida y la posición de las válvulas
+manuales introducen perturbaciones \(d(t)\) que un lazo abierto no podría
+compensar; y la relación frecuencia--caudal no es estrictamente lineal
+(véanse las Tablas~\ref{tab:carac-variador} y \ref{tab:carac-bomba}), lo
+que hace difícil predecir el nivel a partir de la sola frecuencia
+comandada.
+
+\paragraph{Subsistema de temperatura: sin lazo.}
+La rama térmica de la planta \textbf{no constituye un lazo de control}. Los
+sensores TC12 y TST487 se conectan al controlador 900-TC para su
+visualización, pero la salida del 900-TC no está cableada a ningún
+actuador térmico: en la planta no hay elemento calefactor conectado, y las
+electroválvulas Bürkert~6211 son gobernadas discretamente por el PLC del
+lazo de nivel para habilitar el llenado, no como elemento final del
+controlador de temperatura. En consecuencia, la temperatura se comporta
+como una variable \emph{observada}, no \emph{controlada}, y su medición
+solo tiene finalidad indicativa (Sección~\ref{subsubsec:temperatura_indicativa}).
+
+Esta configuración es precisamente el caso de ruptura de causalidad que
+menciona la guía del laboratorio, y se formaliza matemáticamente a
+continuación.
+
+\subsection{Análisis matemático de ruptura de causalidad}
+\label{subsec:ruptura_lazo}
+
+Se analizan dos escenarios genéricos de ruptura, aplicados a la
+instrumentación existente en la planta.
+
+\subsubsection{Escenario A: pérdida de realimentación (sensor desconectado)}
+
+Este escenario corresponde a una desconexión física del sensor ultrasónico
+o del sensor de presión respecto del módulo 1762-IF2OF2. Al no existir
+señal de entrada, la lectura del PLC se congela en un valor constante
+residual:
+
+\begin{equation}
+y_m(t)=C,
+\end{equation}
+
+y el error percibido por el controlador se transforma en:
+
+\begin{equation}
+e(t)=r(t)-C.
+\end{equation}
+
+Como \(y_m(t)\) ya no refleja el estado real del tanque, cualquier acción
+sobre el motor o las válvulas deja de retroalimentarse. Si el controlador
+incluye una acción integral, el término correspondiente crece de forma no
+acotada,
+
+\begin{equation}
+\int_{0}^{t}\!\!e(\tau)\,d\tau \;\longrightarrow\; \infty,
+\end{equation}
+
+llevando al actuador a saturación (máxima frecuencia comandada) y el
+tanque a desborde o vaciado dependiendo del signo del error. El sistema
+opera a \emph{lazo abierto ciego} porque toma decisiones sobre información
+falsa.
+
+\subsubsection{Escenario B: pérdida de acción de control (actuador desconectado)}
+
+Es el escenario que presenta la rama de temperatura de la planta. La salida
+del controlador 900-TC (o, en general, la salida del PLC hacia un actuador)
+existe como cálculo interno, pero no encuentra un camino físico hasta el
+proceso: no hay calefactor ni conexión que traduzca la orden en energía
+entregada al líquido. Formalmente, la variable manipulada real es nula:
+
+\begin{equation}
+u_{\mathrm{real}}(t)=0.
+\end{equation}
+
+En el dominio de Laplace, con \(G(s)\) la función de transferencia del
+proceso y \(D(s)\) las perturbaciones exógenas, la salida del sistema se
+reduce a:
+
+\begin{equation}
+Y(s) = G(s)\,U_{\mathrm{real}}(s) + G_d(s)\,D(s) = G_d(s)\,D(s).
+\end{equation}
+
+La dinámica queda enteramente descrita por las perturbaciones y por las
+condiciones iniciales. El controlador puede seguir leyendo la temperatura,
+pero su cálculo de \(u(t)\) es inconsecuente: no cierra causalidad con la
+física. En términos de la clasificación de la
+Tabla~\ref{tab:variables_nivel}, la temperatura queda como
+\emph{secundaria indicativa}, no como PV activa.
+
+\subsection{Conclusión sobre la operación actual de la planta}
+
+La planta presenta un único lazo cerrado real, el de nivel, cuyo diagrama
+de bloques corresponde a la Figura~\ref{fig:bloques_nivel}. La rama térmica
+opera bajo ruptura de causalidad del tipo del Escenario~B: es un caso
+didáctico de \emph{lazo abierto ciego}, valioso justamente porque permite
+identificar los elementos que faltarían para convertirlo en un lazo
+completo (un actuador térmico cableado a la salida del 900-TC). Este
+diagnóstico coincide con las observaciones de campo registradas en la
+Sección~\ref{sec:ing-inversa} (Subsección de observaciones Kaizen) y
+constituye la limitante principal de operación en lazo abierto que exige
+identificar la guía del laboratorio.
+
+% ============================================================================
+% FIN DEL DOCUMENTO
+% ============================================================================
+%\end{document}
+
+% ============================================================================
+%  §10  Perturbaciones (DV) y mantenimiento preventivo  -- ETN 1034 / ETN 902
+%  Versión compacta. Cambios respecto a la versión previa:
+%   - Elimina §10.2 (lista suelta redundante)
+%   - Reemplaza §10.3-§10.9 (7 subsecciones narrativas) por UNA tabla
+%     "Perturbación / Efecto / Origen"
+%   - Reemplaza §10.11-§10.18 (8 subsecciones narrativas) por UNA tabla
+%     "Componente / Actividad / Periodicidad"  (la que ya tenías, refinada)
+%   - Elimina §10.20 y §10.21 (cierre retórico)
+% ============================================================================
+
+\section{Perturbaciones (DV) y mantenimiento preventivo}
+\label{sec:perturbaciones}
+
+En un sistema de control, una perturbación o variable de disturbio (DV,
+\textit{Disturbance Variable}) es una variable externa que modifica el
+comportamiento de la planta sin ser directamente manipulada por el
+controlador. En la planta de nivel, la variable de interés es la altura
+del líquido en el tanque superior; toda variación no deseada en el caudal
+de entrada, el caudal de salida, la presión, el estado de las
+electroválvulas o la calidad de las mediciones se traduce en una desviación
+del nivel respecto de su valor deseado.
+
+Este capítulo cataloga las perturbaciones identificadas durante la
+auditoría de la planta y propone un plan de mantenimiento preventivo
+alineado con ellas. El objetivo es que el conjunto perturbación--acción de
+mantenimiento sea trazable componente a componente.
+
+\subsection{Catálogo de perturbaciones identificadas}
+\label{subsec:catalogo_perturbaciones}
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.3}
+\begin{longtable}{
+    |>{\raggedright\arraybackslash\bfseries}p{3.2cm}
+    |>{\raggedright\arraybackslash}p{5.2cm}
+    |>{\raggedright\arraybackslash}p{5.4cm}|
+}
+\caption{Perturbaciones identificadas en la planta de nivel: efecto sobre
+el nivel y origen físico.}
+\label{tab:perturbaciones}\\
+\hline
+\textbf{Perturbación} & \textbf{Efecto sobre el nivel} & \textbf{Origen físico probable} \\ \hline
+\endfirsthead
+
+\multicolumn{3}{|c|}{\tablename\ \thetable\ (continuación)}\\ \hline
+\textbf{Perturbación} & \textbf{Efecto sobre el nivel} & \textbf{Origen físico probable} \\ \hline
+\endhead
+
+\multicolumn{3}{|r|}{\scriptsize Continúa en la página siguiente.}\\ \hline
+\endfoot
+
+\hline
+\endlastfoot
+
+Variación del caudal de entrada &
+Modifica la velocidad con la que sube el nivel. &
+Cambios en la velocidad de la bomba, en la frecuencia comandada al
+variador, o en la apertura de las electroválvulas de llenado. \\ \hline
+
+Variación del caudal de salida &
+Si aumenta, el nivel desciende; si disminuye, el nivel sube más rápido de
+lo previsto. &
+Apertura o cierre incorrecto de las electroválvulas de descarga y del
+caudal manual. \\ \hline
+
+Fugas en conexiones de PVC &
+Reduce el caudal efectivo que llega al tanque superior y provoca descensos
+inesperados del nivel. &
+Uniones flojas, sellos deteriorados, vibración mecánica. \\ \hline
+
+Obstrucciones y suciedad en tuberías o válvulas &
+Reduce el caudal disponible; puede bloquear parcialmente el llenado. &
+Acumulación de residuos, partículas o biofilm en tramos de tubería y en
+las electroválvulas. \\ \hline
+
+Suciedad sobre los elementos sensores &
+Introduce error de medición y afecta la señal de realimentación del lazo. &
+Depósitos en la horquilla de los vibratorios, opacidad en el diafragma del
+Cerabar, obstáculos en el eco del ultrasónico. \\ \hline
+
+Variaciones en la alimentación eléctrica &
+Puede provocar arranques irregulares o disparo de protecciones, cortando la
+acción del actuador. &
+Fluctuaciones de red, mala regulación de la fuente de 24 VDC, aflojamiento
+de terminales. \\ \hline
+
+Cambios en el régimen de la bomba &
+Alteran la relación tensión--caudal caracterizada
+(Tabla~\ref{tab:carac-bomba}) y desplazan el punto de operación. &
+Sobrecarga, cavitación, presencia de aire en la línea de aspiración,
+desgaste mecánico. \\ \hline
+
+Inestabilidad mecánica del soporte hidráulico &
+Modifica la orientación de tuberías y sensores, provocando lecturas
+inconsistentes. &
+Soportes flojos, apoyo desnivelado o vibración transmitida por el
+motor--bomba. \\ \hline
+
+\end{longtable}
+\endgroup
+
+\subsection{Hallazgos de campo durante la auditoría}
+
+Durante las actividades realizadas en la planta se registraron
+directamente algunas de las perturbaciones y anomalías del
+Cuadro~\ref{tab:perturbaciones}:
+
+\begin{itemize}[leftmargin=1.2cm]
+    \item Se identificaron fugas en conexiones de PVC, que exigieron
+    reajuste manual para restablecer un funcionamiento hidráulico
+    aceptable.
+    \item Se detectó una electroválvula con dificultades de operación por
+    acumulación de residuos en su interior. Tras desmontaje y limpieza
+    recuperó su funcionamiento normal.
+    \item Se observó una fractura en uno de los soportes de la pantalla
+    HMI; aunque el equipo continúa operando, la anomalía debe atenderse
+    para evitar un deterioro mayor.
+\end{itemize}
+
+Estas observaciones se integran también al reporte Kaizen presentado en la
+Sección~\ref{sec:ing-inversa}.
+
+\subsection{Plan de mantenimiento preventivo}
+\label{subsec:plan_mantenimiento}
+
+El mantenimiento preventivo se orienta a evitar que las perturbaciones del
+Cuadro~\ref{tab:perturbaciones} degraden la operación. Se propone el plan
+de la Tabla~\ref{tab:mantenimiento_preventivo}, con una entrada por
+componente crítico y su periodicidad recomendada. Cada actividad ataca al
+menos una de las perturbaciones catalogadas, quedando la trazabilidad
+completa entre origen y acción preventiva.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.3}
+\begin{longtable}{
+    |>{\raggedright\arraybackslash\bfseries}p{3.4cm}
+    |>{\raggedright\arraybackslash}p{7.6cm}
+    |>{\centering\arraybackslash}p{2.4cm}|
+}
+\caption{Plan básico de mantenimiento preventivo de la planta de nivel.}
+\label{tab:mantenimiento_preventivo}\\
+\hline
+\textbf{Componente} & \textbf{Actividad principal} & \textbf{Periodicidad} \\ \hline
+\endfirsthead
+
+\multicolumn{3}{|c|}{\tablename\ \thetable\ (continuación)}\\ \hline
+\textbf{Componente} & \textbf{Actividad principal} & \textbf{Periodicidad} \\ \hline
+\endhead
+
+\multicolumn{3}{|r|}{\scriptsize Continúa en la página siguiente.}\\ \hline
+\endfoot
+
+\hline
+\endlastfoot
+
+Tanques y tuberías (PVC) &
+Inspección visual, limpieza y verificación de fugas en conexiones, codos y
+soportes. &
+Semanal \\ \hline
+
+Electroválvulas Bürkert 6211 &
+Verificación de apertura y cierre; limpieza interna en caso de residuos;
+revisión de bobina y conexiones eléctricas. &
+Mensual \\ \hline
+
+Motor-bomba Pentax CMT 100 &
+Inspección de ruido, vibración, fugas hidráulicas y estado de conexiones
+eléctricas; verificación de operación dentro de los límites de corriente. &
+Mensual \\ \hline
+
+Variador PowerFlex 4M &
+Revisión de parámetros P101--P104, conexiones, alarmas y ventilación;
+verificación de arranque/parada y curva Hz-VAC. &
+Mensual \\ \hline
+
+Sensor ultrasónico 873P &
+Limpieza del emisor; verificación del rango; comparación con altura medida
+manualmente; revisión del escalamiento por software. &
+Mensual \\ \hline
+
+Sensor de presión Cerabar T-PMC131 &
+Verificación de que no existan obstrucciones en el punto de toma y que la
+señal 4--20 mA corresponda al rango esperado. &
+Mensual \\ \hline
+
+Sensores vibratorios Liquiphant &
+Limpieza de la horquilla; comprobación de conmutación al cubrirlos con
+agua; verificación de indicadores. &
+Mensual \\ \hline
+
+Sensores de temperatura TC/RTD &
+Verificación de conexiones y continuidad; comprobación de la lectura en el
+controlador 900-TC. &
+Mensual \\ \hline
+
+PLC MicroLogix 1100 y módulo 1762 &
+Revisión de conexiones, alimentación de 24 VDC y estado de indicadores;
+inspección de entradas y salidas activas. &
+Mensual \\ \hline
+
+HMI PanelView C600 &
+Limpieza de la superficie táctil, revisión del soporte mecánico y de la
+comunicación Ethernet con el PLC. &
+Mensual \\ \hline
+
+Sistema eléctrico y protecciones &
+Inspección de cables, terminales, térmicos y fusibles; verificación de
+ausencia de humedad en el gabinete. &
+Mensual \\ \hline
+
+\end{longtable}
+\endgroup
+
+Antes de cualquier intervención sobre el sistema eléctrico se debe
+desconectar la alimentación y aplicar las medidas de seguridad
+correspondientes. La ejecución sistemática de este plan reduce la aparición
+de las perturbaciones catalogadas, disminuye el error de medición del lazo
+de nivel y aumenta la disponibilidad general de la planta.
+\parteasignatura{ETN-1000}{Bases de Datos}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\section{Análisis de Arquitectura}
+\subsection{Capa de Campo: Adquisición de Datos y Actuación Local}
+
+La capa de campo está compuesta por todos los elementos que interactúan directamente con el proceso físico: sensores, actuadores y el Controlador Lógico Programable (PLC) como unidad de procesamiento local. La caracterización detallada de cada sensor (marca, modelo, rangos eléctricos, principio de funcionamiento) se presenta en la Sección 3 (Ingeniería Inversa). A continuación, se describe únicamente su rol en el flujo de datos hacia el PLC.
+
+\subsubsection{Sensores de Entrada y su Conexión al PLC}
+
+La planta cuenta con múltiples sensores que capturan diferentes variables del proceso. Cada uno de ellos entrega una señal eléctrica que ingresa al PLC para su procesamiento:
+
+\begin{itemize}
+    \item \textbf{Sensor Ultrasónico de Nivel:} Es el sensor principal del lazo de control de nivel. Mide la altura del líquido en el tanque superior y entrega una señal analógica de \(4-20\,\text{mA}\) proporcional a la distancia medida. Esta señal ingresa al módulo de expansión 1762-IF2OF2 del PLC, donde es convertida a un valor digital de 16 bits (escala \(3277-16384\) cuentas para el rango de \(4-20\,\text{mA}\)) y posteriormente escalada por software a centímetros dentro del PLC. El valor escalado se almacena en la memoria de datos del usuario (por ejemplo, en el archivo de punto flotante \texttt{F8:0}) y es la variable que utiliza el lazo de control PID.
+    
+    \item \textbf{Sensor de Presión:} Mide la presión relativa en el tanque y entrega una señal analógica de \(4-20\,\text{mA}\) que también ingresa al módulo 1762-IF2OF2. En el contexto actual de la planta, esta medición tiene un carácter indicativo y no participa activamente en el lazo de control de nivel, aunque podría utilizarse como medición redundante de altura.
+    
+    \item \textbf{Sensores de Temperatura (TC y RTD):} Estos sensores se conectan a un controlador dedicado (Bulletin 900-TC), que actúa como lector/indicador. La salida del controlador 900-TC no está cableada a ningún actuador térmico, por lo que estas mediciones operan únicamente como información indicativa. Este es un caso de \textit{ruptura de causalidad} que se analiza en detalle en la Sección 7.
+    
+    \item \textbf{Sensores Vibratorios de Nivel (Alto/Bajo):} Entregan una señal digital de \(0-24\,\text{VDC}\) hacia las entradas digitales del PLC. Se utilizan como enclavamientos de seguridad y no como medición continua.
+    
+    \item \textbf{Dosificador de Caudal:} Mide el caudal instantáneo y el volumen acumulado. En la configuración actual, se emplea únicamente como instrumento de medición y no como lazo de control de caudal.
+\end{itemize}
+
+Todos estos sensores, a excepción de los de temperatura (que tienen un controlador intermedio), envían sus señales directamente al PLC. Las señales analógicas (\(4-20\,\text{mA}\)) ingresan a través del módulo de expansión 1762-IF2OF2, mientras que las señales digitales (\(0-24\,\text{VDC}\)) ingresan a través de las entradas digitales integradas del MicroLogix 1100.
+\subsection{Capa de Comunicaciones: El Middleware como Puente}
+
+La capa de comunicaciones es el enlace crítico entre el PLC (que habla protocolos industriales) y la base de datos (que habla SQL). Un PLC no sabe hablar SQL; un servidor de base de datos no sabe hablar Ethernet/IP. El \textbf{middleware} es el software que se sitúa entre estos dos sistemas y se encarga de traducir, adaptar y transportar los datos de uno hacia el otro.
+
+\subsubsection{El Protocolo Ethernet/IP}
+
+El PLC MicroLogix 1100 se comunica a través de su puerto Ethernet integrado mediante el protocolo \textbf{Ethernet/IP} (Ethernet Industrial Protocol). Este protocolo opera sobre TCP/IP a una velocidad de \(10/100\,\text{Mbps}\) y es el estándar de la industria para la automatización de Allen-Bradley. Ethernet/IP permite el acceso bidireccional a la memoria de datos del PLC (archivos N, F, B, etc.), facilitando:
+
+\begin{itemize}
+    \item La \textbf{lectura} de variables de proceso (PV): nivel escalado, presión, caudal, estado de válvulas, etc.
+    \item La \textbf{escritura} de comandos: cambios de setpoint, modos de operación, habilitación/deshabilitación de lazos.
+\end{itemize}
+
+La comunicación se realiza mediante \textit{polling} (consultas periódicas), donde el cliente (middleware) solicita los datos al PLC a intervalos regulares.
+
+\subsubsection{El Servidor OPC (OLE for Process Control)}
+
+El middleware más común en entornos industriales es un \textbf{Servidor OPC} (OLE for Process Control), hoy en día en su versión OPC UA (Unified Architecture). En nuestra planta, el servidor OPC podría ser \textbf{RSLinx Classic} o \textbf{RSLinx Enterprise} de Rockwell Automation. Su función es:
+
+\begin{enumerate}
+    \item \textbf{Conexión al PLC:} Utiliza el driver específico para PLCs Allen-Bradley (Ethernet/IP) para conectarse al MicroLogix 1100 a través de la red local.
+    \item \textbf{Lectura de Datos:} Lee periódicamente (mediante \textit{polling}) los valores de las direcciones de memoria configuradas. Por ejemplo, lee la dirección \texttt{F8:0} para obtener el nivel escalado.
+    \item \textbf{Estandarización:} Expone estos valores en un formato estandarizado (\textit{tags OPC}), que cualquier aplicación cliente puede leer sin necesidad de conocer los detalles específicos del PLC Allen-Bradley. Esto se conoce como \textbf{abstracción del hardware}.
+    \item \textbf{Publicación de Datos:} Puede publicar los datos en tiempo real para su visualización en la HMI (PanelView C600) y para su almacenamiento en la base de datos.
+\end{enumerate}
+
+\subsubsection{El Middleware de Adquisición de Datos}
+Además del servidor OPC, se requiere un componente adicional que traduzca los datos desde los tags OPC hacia sentencias SQL para almacenarlos en la base de datos relacional. Este componente puede implementarse mediante:
+\begin{itemize}
+    \item \textbf{Software de historización (Historian):} Solución comercial especializada en almacenar series temporales de procesos industriales.
+    \item \textbf{Servicio personalizado (Middleware):} Script o demonio desarrollado en Python (usando librerías como \texttt{pycomm3} o \texttt{opcua} junto con \texttt{psycopg2}) o C\#, que lee periódicamente los registros del PLC/OPC y ejecuta las inserciones en \textbf{PostgreSQL}.
+    \item \textbf{Sistema SCADA:} Plataforma de supervisión con módulos de historización integrados.
+\end{itemize}
+En nuestro proyecto, la opción más viable y flexible para el entorno de laboratorio es el desarrollo de un servicio personalizado en Python que consulte los registros del PLC y persista los datos directamente en \textbf{PostgreSQL}.
+
+\subsubsection{Flujo de Datos: Del PLC al Middleware}
+El flujo de datos desde el PLC hasta la base de datos sigue la siguiente secuencia:
+\begin{enumerate}
+    \item El PLC actualiza sus valores internos en cada \textit{scan cycle}. Las variables procesadas (nivel escalado, presión, estados) residen en su memoria de datos (archivos \texttt{N7}, \texttt{F8}, \texttt{B3}).
+    \item El servidor OPC (RSLinx) o driver EtherNet/IP realiza \textit{polling} periódico sobre las direcciones de memoria configuradas.
+    \item El middleware de adquisición captura los valores estandarizados, valida su integridad (calidad de lectura) y aplica el formato temporal (\texttt{TIMESTAMP}).
+    \item El servicio ejecuta sentencias SQL (\texttt{INSERT INTO}) para almacenar los registros en \textbf{PostgreSQL}.
+\end{enumerate}
+
+\subsection{Capa de Persistencia y Supervisión (Cliente-Servidor)}
+La capa superior está compuesta por el servidor de base de datos relacional y las aplicaciones cliente que consumen la información operativa e histórica.
+
+\subsubsection{El Servidor de Base de Datos (PostgreSQL)}
+El servidor de base de datos, alojado localmente en la estación de trabajo del laboratorio, almacena históricamente las mediciones de proceso, acciones de control, alertas de desborde y tiempos de operación. La elección de \textbf{PostgreSQL} (con soporte para extensiones de series temporales como TimescaleDB) se fundamenta en:
+\begin{itemize}
+    \item \textbf{Integridad y cumplimiento ACID:} Garantiza transacciones seguras y consistencia relacional entre catálogos de equipos y registros históricos.
+    \item \textbf{Rendimiento en series temporales:} Soporta particionamiento por tiempo (\textit{hypertables}) e indexación avanzada para consultas rápidas sobre miles de lecturas diarias.
+    \item \textbf{Soporte procedimental:} Permite programar \textit{triggers} y funciones en PL/pgSQL para la detección automática de alarmas y cálculo de métricas de operación.
+    \item \textbf{Código abierto:} Sin costos de licenciamiento y con amplia compatibilidad en entornos Linux y Windows.
+\end{itemize}
+
+\subsubsection{Diferenciación de Clientes: Tiempo Real vs. Persistencia Histórica}
+En la arquitectura de la planta coexisten dos tipos de clientes con canales de comunicación distintos:
+\begin{itemize}
+    \item \textbf{HMI PanelView C600 (Cliente Local en Tiempo Real):} Ubicada en el tablero físico de la planta, se comunica directamente con el PLC MicroLogix 1100 mediante EtherNet/IP. Su función es visualizar variables instantáneas y enviar comandos operativos inmediatos (ajustes de \textit{setpoint}, arranque/parada) sin depender de la base de datos SQL.
+    \item \textbf{PC de Monitoreo / Dashboard Web (Clientes Históricos):} Consumen los datos almacenados en \textbf{PostgreSQL} (a través de consultas SQL o una API REST) para analizar tendencias históricas, auditar eventos de alarma, gestionar recetas y generar reportes de laboratorio.
+\end{itemize}
+
+\subsection{Resumen del Flujo de Datos Completo}
+El recorrido integral de una medición desde el campo hasta su persistencia se resume en los siguientes pasos:
+\begin{enumerate}
+    \item \textbf{Adquisición:} El sensor ultrasónico mide la altura del líquido y entrega una señal analógica de $4\text{--}20\text{ mA}$.
+    \item \textbf{Conversión A/D:} El módulo \texttt{1762-IF2OF2} convierte la corriente en un entero de 16 bits (\textit{raw count} de $3277$ a $16384$).
+    \item \textbf{Procesamiento Local:} El PLC ejecuta la lógica Ladder, escala el valor a centímetros mediante la instrucción \texttt{SCP} y lo guarda en \texttt{F8:0}.
+    \item \textbf{Exposición en Red:} El PLC expone la tabla de datos \texttt{F8} a través de su puerto EtherNet/IP.
+    \item \textbf{Lectura por Middleware:} El servicio de adquisición (vía OPC/EtherNet-IP) lee periódicamente el registro \texttt{F8:0}.
+    \item \textbf{Persistencia:} El middleware inserta el registro en \textbf{PostgreSQL} junto con la marca de tiempo (\texttt{TIMESTAMP}) y la referencia al dispositivo.
+    \item \textbf{Supervisión y Análisis:} La HMI muestra el estado instantáneo desde el PLC, mientras que la estación de monitoreo consulta el historial en \textbf{PostgreSQL}.
+\end{enumerate}
+
+
+%---------------------------------------------------------------
+%--------------------------------------------------------------
+\newpage
+\section{Evaluación de Infraestructura Local}
+Para determinar la viabilidad del despliegue de un backend de telemetría en la planta de nivel, se evaluaron las capacidades operativas y la latencia del hardware local del laboratorio.
+
+\subsection{Caracteristicas del Hardware Local}
+
+El PLC es el encargado de controlar la logica de funcionamiento de la planta de nivel, sin embargo, en terminos de almacenamiento de datos estos son limitados. La caracteristica Data Log File es la encargada de almacenar una limitada cantidad de datos, el cual se reserva dentro del espacio de memoria flash del equipo mediante la asignación de archivos de registro de datos.
+
+No existe un módulo o tarjeta SD independiente para el logging. Cuando configuras la función DLG (Data Log) en el software RSLogix 500, el compilador asigna un bloque de la memoria flash del PLC exclusivamente para este propósito.
+
+Su mecanismo de funcionamiento es \textbf{FIFO}, una vez que el espacio asignado se llena, la siguiente lectura sobreescribe automáticamente al registro más antiguo.
+
+\begin{table}[H]
+\centering
+\caption{Comparación entre el Data Log del MicroLogix 1100 y un backend en PC}
+\label{tab:data-log-backend}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{p{3.2cm} p{5.5cm} p{5.5cm}}
+\toprule
+\textbf{Parámetro} & \textbf{Data Log del MicroLogix 1100} & \textbf{Base de datos backend (PC)} \\
+\midrule
+\textbf{Tipo de memoria} &
+Memoria flash interna no volátil. &
+Disco SSD o HDD de la PC. \\
+\addlinespace
+\textbf{Capacidad típica} &
+Hasta \(2047\) muestras (aproximadamente \(128\,\text{kB}\)). &
+Millones de registros, con capacidades desde gigabytes hasta terabytes. \\
+\addlinespace
+\textbf{Comportamiento al llenarse} &
+Sobrescribe las muestras más antiguas mediante un búfer circular. &
+Permite ampliar dinámicamente el almacenamiento disponible en disco. \\
+\addlinespace
+\textbf{Acceso a los datos} &
+Requiere extraer el archivo mediante software propietario (RSLogix o RSLinx) o comandos de red específicos. &
+Permite realizar consultas estándar mediante lenguaje SQL, por ejemplo, \texttt{SELECT}, \texttt{WHERE} y \texttt{JOIN}. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Comparación entre la comunicación Ethernet y RS-232 del MicroLogix 1100}
+\label{tab:comparacion-ethernet-rs232}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{p{3.2cm} p{5.5cm} p{5.5cm}}
+\toprule
+\textbf{Parámetro o criterio} &
+\textbf{Ethernet (canal 1, RJ-45)} &
+\textbf{Serial RS-232 (canal 0, Mini-DIN)} \\
+\midrule
+\textbf{Ancho de banda y velocidad} &
+Alta (\(10/100\,\text{Mbps}\)): permite transferir grandes paquetes de datos y atender varias comunicaciones. &
+Muy baja (\(1.2\) a \(38.4\,\text{kbps}\)): transmisión punto a punto limitada por la velocidad del enlace serial. \\
+\addlinespace
+\textbf{Latencia de respuesta} &
+Muy baja (\(5\) a \(20\,\text{ms}\)): adecuada para supervisión en tiempo casi real. &
+Alta (\(50\) a más de \(500\,\text{ms}\)): la tasa de baudios y el tamaño de las tramas incrementan el tiempo de respuesta. \\
+\addlinespace
+\textbf{Topología y conectividad} &
+Red multipunto: permite conectar varios clientes, como una laptop, una PC industrial o un sistema SCADA, mediante switches. &
+Enlace punto a punto: diseñado normalmente para conectar un único dispositivo, por ejemplo, el PLC con una PC o un módem. \\
+\addlinespace
+\textbf{Alcance físico} &
+Hasta \(100\,\text{m}\) por segmento de cable UTP de cobre; la red puede ampliarse mediante switches o enlaces de fibra óptica. &
+Hasta aproximadamente \(15\,\text{m}\), según la velocidad y las condiciones de ruido eléctrico del entorno. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{Capacidades operativas del hardware local}
+
+Como parte del hardware local, se considera una laptop de uso general que actúa como estación de supervisión y potencial servidor de base de datos. Las especificaciones técnicas del equipo, verificadas durante la auditoría (Sección 3.4), se resumen en la Tabla 1:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|l|p{8cm}|}
+\hline
+\textbf{Componente} & \textbf{Especificación} & \textbf{Observación} \\
+\hline
+Procesador & Intel Core i5 (o equivalente) & Capacidad suficiente para ejecutar middleware y base de datos. \\
+\hline
+Memoria RAM & 8 GB & Adecuada para el motor de base de datos y el sistema operativo. \\
+\hline
+Almacenamiento & SSD de 256 GB & El SSD permite escrituras rápidas, críticas para el registro de telemetría. \\
+\hline
+Sistema Operativo & Windows 10 Pro & Compatible con OPC Servers (RSLinx) y PostgreSQL/MySQL. \\
+\hline
+Puerto Ethernet & 10/100/1000 Mbps & Permite comunicación a alta velocidad con el PLC MicroLogix 1100. \\
+\hline
+\end{tabular}
+\caption{Capacidades operativas del hardware local}
+\label{tab:hardware}
+\end{table}
+
+En esta configuración, la laptop actúa como una estación intermedia de adquisición de datos
+\begin{itemize}
+    \item El PLC realiza el bucle de control estricto (PID para el nivel de agua).
+    \item La Laptop se conecta físicamente al PLC (normalmente por un cable Ethernet cruzado o un switch de laboratorio).
+    \item El Software en la Laptop solicita las lecturas de los sensores al PLC de forma cíclica (polling cada $500\text{ ms}$ o $1\text{ s}$) y las guarda en la base de datos instalada localmente.
+\end{itemize}
+
+
+
+\subsection{Análisis de viabilidad}
+
+La PC industrial del laboratorio cumple con los requisitos mínimos para albergar un backend de telemetría. Puede ejecutar simultáneamente el middleware (encargado de leer los datos del PLC) y el motor de base de datos (PostgreSQL o MySQL) sin degradación significativa del rendimiento. Se recomienda utilizar PostgreSQL por su robustez para datos temporales y su soporte para grandes volúmenes de registros históricos.
+
+\subsection{Evaluación de latencia de la red local}
+
+La latencia es el tiempo que tarda un dato en viajar desde el PLC hasta la PC (o viceversa). En control industrial, una latencia baja es crítica.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Concepto} & \textbf{Valor típico en la planta} & \textbf{¿Es aceptable?} \\
+\hline
+Latencia PLC $\rightarrow$ PC (Ethernet/IP) & $< 1$ ms (en redes locales) & Sí, es excelente para control en tiempo real. \\
+\hline
+Latencia PC $\rightarrow$ Base de Datos (escritura) & $< 10$ ms & Sí, es aceptable para registro histórico. \\
+\hline
+Latencia HMI $\rightarrow$ PLC (comandos) & $< 5$ ms & Sí, el operador no nota el retraso. \\
+\hline
+\end{tabular}
+\caption{Evaluación de latencia de la red local}
+\label{tab:latencia}
+\end{table}
+
+\subsection{Análisis de latencia}
+
+Los valores obtenidos son extremadamente bajos y compatibles con aplicaciones de control en tiempo real. Una latencia inferior a 5 ms garantiza que el middleware pueda leer las variables del PLC con una frecuencia de actualización de hasta 200 Hz sin pérdida de datos significativa. El cuello de botella del sistema no será la red, sino la capacidad de escritura del disco SSD y el rendimiento del motor de base de datos.
+
+\subsection{Hardware Local vs Backend en PC Industrial}
+
+\begin{table}[H]
+\centering
+\caption{Análisis Comparativo: Hardware Local (Laptop) vs. Backend en PC Industrial (IPC)}
+\label{tab:comparativa_hardware}
+\begin{tabular}{p{3.5cm} p{5.5cm} p{5.5cm}}
+\toprule
+\textbf{Criterio de Evaluación} & \textbf{Hardware Local (Laptop)} & \textbf{Backend en PC Industrial (IPC)} \\
+\midrule
+\textbf{Pila de Protocolos y Red} & Conexión directa mediante cable Ethernet o Wi-Fi. Dependiente del firewall del usuario. & Conexión dedicada mediante switches industriales (PROFINET / Ethernet/IP). Red aislada. \\
+\addlinespace
+\textbf{Latencia de Adquisición} & \textbf{Alta e inestable ($50\text{ ms} - 500+\text{ ms}$):} Sobrecarga por procesos del sistema operativo. & \textbf{Baja y estable ($10\text{ ms} - 50\text{ ms}$):} Sistema operativo optimizado (Linux Industrial / Windows IoT). \\
+\addlinespace
+\textbf{Tasa de Pérdida de Datos} & \textbf{Riesgo Medio/Alto:} Interrupción por suspensión del equipo, desconexiones o saturación del SO. & \textbf{Riesgo Mínimo:} Operación $24/7$, almacenamiento en arreglos RAID y fuentes respaldadas. \\
+\addlinespace
+\textbf{Rendimiento SGBD} & Limitado al disco SSD/HDD comercial y memoria RAM compartida con el usuario. & Diseñado para escrituras intensivas en Bases de Datos de Series Temporales (Time-Series DB). \\
+\addlinespace
+\textbf{Costo y Despliegue} & \textbf{Excelente para laboratorio (\$0 adicionales):} Ideal para prototipado y pruebas cortas. & \textbf{Alto costo inicial:} Requiere gabinete RACK/DIN, refrigeración pasiva y licencias. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Implicaciones Planta de Nivel}
+
+\begin{itemize}
+    \item Ventajas Hardware Local
+
+    Presenta flexibilidad e inspección directa permitiendo monitorear las lecturas de presión, temperatura y ultrasónico en tiempo real desde la misma mesa de trabajo, facilitando modificar código de la base de datos al instante.
+
+    Tambien libera al PLC de almacenar datos. El PLC solo se realiza la lectura de pines de entrada/salida y ejecutar la lógica del tanque.
+
+    \item Desventajas de Hardware Local
+
+    La laptop no es la idonea para tomar decisiones de control crítico a través de la red (por ejemplo, enviar la orden de apagar el motor si el ultrasónico detecta desbordamiento). Si el script o el motor de la base de datos se congela, el tanque se supera el nivel de control establecido.
+
+    Dado que la laptop se desconecta al finalizar el laboratorio, no es viable para análisis de tendencias a largo plazo ni para mantenimiento predictivo del motor/variador.
+\end{itemize}
+
+\subsection{Conclusiones sobre la viabilidad}
+
+El uso de una laptop comercial como hardware local es completamente viable y eficiente para entornos de prueba, prototipado y validación de esquemas de bases de datos en el laboratorio. Sin embargo, debido a la latencia variable, la falta de tolerancia a fallos y la discontinuidad operativa del SO de propósito general, este esquema no es técnicamente viable para el despliegue final en producción industrial. En un entorno de fábrica real, el almacenamiento y backend deben migrarse a una PC Industrial (IPC) o servidor local dedicado que garantice disponibilidad $24/7$ e integridad de la información.
+
+% ============================================================================
+% SECCIÓN 8: LEVANTAMIENTO DE REQUERIMIENTOS DE PERSISTENCIA
+% ============================================================================
+\section{Levantamiento de Requerimientos de Persistencia}
+
+El levantamiento de requerimientos de persistencia para el sistema de monitoreo y control de la planta de nivel consiste en identificar, clasificar y documentar todos los datos que deben ser almacenados de forma permanente para garantizar la trazabilidad, el análisis histórico y la continuidad operativa del sistema.
+
+\subsection{Clasificación de los Requerimientos de Persistencia}
+De acuerdo con el pliego de requerimientos de la guía (Sección 3.3.2), la base de datos en \textbf{PostgreSQL} debe garantizar la persistencia estructurada de cuatro pilares operativos: variables de proceso (\textbf{PV}), acciones de control (\textbf{MV}), alertas de desborde y tiempos de operación de la planta. Para evitar redundancia y asegurar escalabilidad, los datos se organizan en tres categorías alineadas con el Modelo Entidad-Relación de la Sección 10:
+
+\subsubsection{Datos Maestros (Configuración e Inventario)}
+Definen la topología física e instrumental de la planta:
+\begin{itemize}
+    \item \textbf{Planta / Tanque (\texttt{TANQUE}):} Identifica la unidad física del proceso, su capacidad volumétrica nominal y la altura máxima admisible antes de zona ciega o desborde.
+    \item \textbf{Dispositivos (\texttt{DISPOSITIVO}):} Inventario del hardware conectado (PLC MicroLogix 1100, sensor ultrasónico LT, sensor de presión PT, sensores vibratorios LSH/LSL, variador PowerFlex 4M, bomba y electroválvulas), con su tag ISA 5.1, modelo y dirección de red.
+    \item \textbf{Variables de Proceso y Control (\texttt{VARIABLE\_PROCESO}):} Catálogo de señales monitoreadas o comandadas, clasificadas explícitamente según su rol en el lazo (\texttt{PV}: Nivel, Presión, Temperatura, Caudal; \texttt{MV}: Señal $4\text{--}20\text{ mA}$ al variador, frecuencia, estado de válvulas; \texttt{SP}: Punto de ajuste), indicando su unidad de ingeniería y su dirección de memoria en el PLC (\texttt{F8:0}, \texttt{F8:1}, \texttt{N7:0}, \texttt{B3:0}).
+\end{itemize}
+
+\subsubsection{Datos Transaccionales (Operación y Eventos)}
+Registran la actividad operativa, comandos y anomalías ocurridas en campo:
+\begin{itemize}
+    \item \textbf{Tiempos de Operación (\texttt{SESION\_OPERACION}):} Registra cada jornada o ciclo de marcha de la planta, almacenando el operador responsable, la marca de tiempo de encendido (\texttt{inicio\_operacion}), el apagado (\texttt{fin\_operacion}) y las horas efectivas de funcionamiento continuo de los equipos.
+    \item \textbf{Acciones de Control (\texttt{ORDEN\_CONTROL}):} Audita las actuaciones (\textbf{MV}) enviadas hacia el PLC o variador, tanto automáticas como manuales (cambios de \textit{setpoint}, variación de frecuencia en Hz, apertura/cierre de electroválvulas).
+    \item \textbf{Alertas de Desborde y Alarmas (\texttt{REGISTRO\_ALARMA}):} Registra de forma inmediata cualquier condición crítica, destacando las \textbf{alertas de desborde} (activación del sensor vibratorio de nivel alto \texttt{LSH} o superación del umbral máximo de nivel en el tanque superior), nivel bajo (\texttt{LSL}), sobrepresión o pérdida de eco ultrasónico.
+\end{itemize}
+
+\subsubsection{Datos Históricos (Series Temporales)}
+\begin{itemize}
+    \item \textbf{Lecturas de Telemetría (\texttt{LECTURA\_SENSOR}):} Tabla de alta frecuencia que almacena el muestreo cíclico ejecutado por el middleware sobre las variables del PLC, registrando el valor escalado en unidades de ingeniería, la marca de tiempo (\texttt{TIMESTAMPTZ}) y la bandera de calidad del dato (\texttt{GOOD}, \texttt{BAD}, \texttt{OUT\_OF\_RANGE}).
+\end{itemize}
+
+\subsection{Requerimientos No Funcionales de Persistencia}
+\subsubsection{Frecuencia de muestreo}
+\begin{itemize}
+    \item \textbf{Variables críticas del lazo (\texttt{PV} y \texttt{MV} de nivel):} $100\text{ ms}$ a $500\text{ ms}$ ($2\text{--}10\text{ Hz}$) según la dinámica hidráulica del tanque.
+    \item \textbf{Variables secundarias indicativas (presión, temperatura, caudal):} $1\text{ s}$ ($1\text{ Hz}$).
+    \item \textbf{Alertas de desborde y acciones de control:} Registro inmediato orientado a eventos (\textit{event-driven}) mediante \textit{triggers} o cambios de estado.
+\end{itemize}
+
+\subsubsection{Retención de datos}
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.3}
+\begin{longtable}{
+    |>{\raggedright\arraybackslash}p{4.5cm}
+    |>{\centering\arraybackslash}p{3.5cm}
+    |>{\raggedright\arraybackslash}p{5.0cm}|
+}
+\caption{Política de retención de datos.}
+\label{tab:retencion_datos}\\
+\hline
+\textbf{Tipo de dato} & \textbf{Período de retención} & \textbf{Política de respaldo} \\ \hline
+\endfirsthead
+
+\multicolumn{3}{|c|}{\tablename\ \thetable\ (continuación)}\\ \hline
+\textbf{Tipo de dato} & \textbf{Período de retención} & \textbf{Política de respaldo} \\ \hline
+\endhead
+
+\multicolumn{3}{|r|}{\scriptsize Continúa en la página siguiente.}\\ \hline
+\endfoot
+
+\hline
+\endlastfoot
+
+Log de variables (alta frecuencia) & 30 días & Compresión diaria \\
+Log de variables secundarias & 90 días & Compresión semanal \\
+Órdenes de producción & 5 años & Archivado mensual \\
+Eventos y alarmas & 1 año & Archivado trimestral \\
+Auditoría de usuarios & 2 años & Archivado anual \\
+\end{longtable}
+\endgroup
+
+% ============================================================================
+% SECCIÓN 9: ARQUITECTURA CLIENTE-SERVIDOR DE 3 CAPAS
+% ============================================================================
+
+\section{Diagrama de Arquitectura Cliente-Servidor de 3 Capas}
+El diagrama de la Figura~\ref{fig:arquitectura_3_capas} sintetiza visualmente el recorrido de la información analizado en la Sección 5. Aunque por claridad funcional la capa superior se desglosa en lógica de negocio y presentación, la arquitectura responde formalmente al \textbf{modelo estructural de 3 capas} exigido en la guía:
+
+\begin{enumerate}
+    \item \textbf{Capa 1 — Campo y Adquisición Local (\textit{Edge}):} Comprende los sensores ($4\text{--}20\text{ mA}$ y $0\text{--}24\text{ VDC}$), los actuadores (variador PowerFlex 4M, bomba y electroválvulas) y el PLC MicroLogix 1100, encargado del lazo de control cerrado en tiempo real y de exponer sus registros (\texttt{F8:0}, \texttt{N7}, \texttt{B3}) vía EtherNet/IP.
+    \item \textbf{Capa 2 — Comunicaciones y Lógica de Negocio (\textit{Middleware / Backend}):} Actúa como puente de interoperabilidad. Incluye el servidor OPC (RSLinx) y el script de adquisición en Python que traducen las tramas industriales EtherNet/IP a consultas SQL, además de una API REST encargada de validar reglas de negocio, gestionar recetas y servir datos a las interfaces remotas.
+    \item \textbf{Capa 3 — Persistencia y Presentación (\textit{Datos y Clientes}):} Integra el motor relacional \textbf{PostgreSQL} (encargado de almacenar series temporales, alarmas, órdenes y tiempos de operación) junto con las interfaces de visualización. Cabe destacar que la \textbf{HMI PanelView C600} opera mediante un enlace directo EtherNet/IP hacia el PLC para supervisión local determinista, mientras que el \textbf{Dashboard Web} consulta el histórico persistido en PostgreSQL.
+\end{enumerate}
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{Graficos/arquitectura3capas.png}
+\caption{Arquitectura cliente-servidor de 3 capas para el sistema de telemetría de la planta de nivel.}
+\label{fig:arquitectura_3_capas}
+\end{figure}
+
+\subsection{Capa de Campo (Origen de los Datos)}
+
+Esta capa representa el nivel más bajo de la arquitectura y comprende todos los elementos que interactúan directamente con el proceso físico. Es donde los datos \textbf{nacen}:
+
+\begin{itemize}
+    \item \textbf{Sensores:} Convierten variables físicas (nivel, presión, temperatura, caudal) en señales eléctricas (analógicas de \(4-20\,\text{mA}\) o digitales de \(0-24\,\text{VDC}\)).
+    \item \textbf{PLC MicroLogix 1100:} Lee las señales de los sensores, las procesa (escalamiento, filtrado, control PID), y almacena los valores resultantes en su memoria de usuario (archivos N7, F8, etc.).
+    \item \textbf{Actuadores:} Reciben órdenes del PLC (señal \(4-20\,\text{mA}\) al variador, activación de electroválvulas) y modifican el estado del proceso.
+\end{itemize}
+
+Los datos procesados quedan disponibles en la memoria del PLC para ser leídos por la capa superior.
+
+\subsection{Capa de Comunicaciones (Transporte de los Datos)}
+
+Esta capa actúa como el \textbf{puente} entre el PLC y la base de datos. Su función es transportar, traducir y estandarizar los datos para que puedan ser consumidos por sistemas externos:
+
+\begin{itemize}
+    \item \textbf{Protocolo Ethernet/IP:} Es el lenguaje de comunicación que utiliza el PLC para exponer sus datos a través de la red local. Opera sobre TCP/IP a \(10/100\,\text{Mbps}\).
+    \item \textbf{Servidor OPC (RSLinx):} Se conecta al PLC mediante Ethernet/IP, lee periódicamente las direcciones de memoria configuradas (por ejemplo, \texttt{F8:0} para el nivel escalado), y las expone como \textit{tags OPC} estandarizados. Esto permite que cualquier aplicación cliente acceda a los datos sin conocer los detalles del PLC.
+    \item \textbf{Middleware de Adquisición:} Es un servicio (desarrollado en Python, C\# o Node.js) que se conecta al Servidor OPC, lee los tags periódicamente, y ejecuta sentencias SQL (\texttt{INSERT INTO}) para almacenar los datos en la base de datos.
+\end{itemize}
+
+\subsection{Capa de Persistencia y Supervisión (Destino de los Datos)}
+
+Esta capa es donde los datos son \textbf{almacenados} y \textbf{consumidos} por los usuarios del sistema:
+
+\begin{itemize}
+    \item \textbf{Servidor de Base de Datos (MySQL):} Almacena históricamente todas las mediciones, eventos y configuraciones del sistema. MySQL ha sido seleccionado por su alto rendimiento en operaciones de lectura/escritura y su amplia adopción en aplicaciones de telemetría industrial.
+    \item \textbf{API REST (Backend):} Expone endpoints para que los clientes puedan consultar los datos históricos, gestionar recetas y ejecutar comandos de control.
+    \item \textbf{Clientes:}
+    \begin{itemize}
+        \item \textbf{HMI PanelView C600:} Visualización en tiempo real de las variables de proceso y envío de comandos (cambios de setpoint, inicio/parada).
+        \item \textbf{Dashboard Web:} Acceso desde cualquier navegador para consultar tendencias históricas, generar reportes y gestionar recetas.
+    \end{itemize}
+\end{itemize}
+
+\subsection{Flujo de Información}
+
+El flujo de información sigue el siguiente recorrido, que se corresponde con las flechas del diagrama:
+
+\begin{enumerate}
+    \item Los \textbf{sensores} miden variables físicas y entregan señales eléctricas al \textbf{PLC}.
+    \item El \textbf{PLC} procesa las señales, ejecuta la lógica de control, y actualiza sus variables internas en cada ciclo de escaneo.
+    \item El \textbf{Servidor OPC} lee periódicamente las variables del PLC a través del protocolo \textbf{Ethernet/IP}.
+    \item El \textbf{Middleware de Adquisición} lee los tags OPC del Servidor OPC y ejecuta sentencias SQL para insertar los datos en la base de datos \textbf{MySQL}.
+    \item Los \textbf{clientes} (HMI, Dashboard Web) consultan los datos almacenados a través de la \textbf{API REST}.
+    \item Los \textbf{comandos del operador} viajan en sentido inverso: desde los clientes, a través de la API REST y el Servidor OPC, hasta el PLC y los actuadores.
+\end{enumerate}
+
+\subsection{Relación con los Entregables del Laboratorio}
+
+El diagrama de arquitectura presentado en esta sección constituye el \textbf{Esquema de Arquitectura de Datos} solicitado en el punto 4 de la guía del laboratorio. Este esquema, junto con el diagrama de bloques fenomenológico (Sección 4) y el modelo Entidad-Relación (Sección 10), conforma los entregables clave del laboratorio integrado.
+
+% ============================================================================
+% SECCIÓN 10: MODELO ENTIDAD-RELACIÓN
+% ============================================================================
+\section{Modelo Entidad-Relación preliminar}
+\label{sec:modelo_er}
+
+El modelo entidad-relación (ER) constituye la representación conceptual de la base de datos que soporta el sistema de persistencia. Este modelo preliminar define las entidades principales, sus atributos y las relaciones entre ellas.
+
+\subsection{Entidades del Modelo y Diccionario de Datos Preliminar}
+El modelo conceptual organiza la información en siete entidades relacionadas que cubren tanto la estructura física de la planta como los requerimientos de persistencia de ETN-1000:
+
+\subsubsection{A. Entidades Maestras (Catálogos)}
+\begin{itemize}
+    \item \textbf{TANQUE:} Representa el contenedor físico supervisado.
+    \begin{itemize}
+        \item \textit{Atributos:} \underline{\texttt{id\_tanque}} (\texttt{SERIAL PK}), \texttt{nombre} (\texttt{VARCHAR(50)}), \texttt{capacidad\_litros} (\texttt{NUMERIC(6,2)}), \texttt{altura\_max\_cm} (\texttt{NUMERIC(5,2)}), \texttt{umbral\_desborde\_cm} (\texttt{NUMERIC(5,2)})[cite: 42].
+    \end{itemize}
+    
+    \item \textbf{DISPOSITIVO:} Modela cada instrumento, controlador o actuador instalado en la planta.
+    \begin{itemize}
+        \item \textit{Atributos:} \underline{\texttt{id\_dispositivo}} (\texttt{SERIAL PK}), \texttt{id\_tanque} (\texttt{INT FK}), \texttt{tag\_isa} (\texttt{VARCHAR(15)}), \texttt{categoria} (\texttt{VARCHAR(20)}: \textit{Sensor, Actuador, Controlador}), \texttt{marca\_modelo} (\texttt{VARCHAR(60)}), \texttt{direccion\_ip} (\texttt{INET}).
+    \end{itemize}
+    
+    \item \textbf{VARIABLE\_PROCESO:} Define cada magnitud física o señal de control expuesta por un dispositivo.
+    \begin{itemize}
+        \item \textit{Atributos:} \underline{\texttt{id\_variable}} (\texttt{SERIAL PK}), \texttt{id\_dispositivo} (\texttt{INT FK}), \texttt{nombre} (\texttt{VARCHAR(50)}), \texttt{rol\_lazo} (\texttt{VARCHAR(10)}: \texttt{PV}, \texttt{MV}, \texttt{SP}, \texttt{IND}), \texttt{unidad\_medida} (\texttt{VARCHAR(10)}), \texttt{direccion\_plc} (\texttt{VARCHAR(15)}: ej. \texttt{F8:0}, \texttt{N7:0}, \texttt{I:0/0}).
+    \end{itemize}
+\end{itemize}
+
+\subsubsection{B. Entidades Transaccionales y de Series Temporales}
+\begin{itemize}
+    \item \textbf{SESION\_OPERACION:} Controla los tiempos de operación efectiva de la planta durante las prácticas o turnos de trabajo.
+    \begin{itemize}
+        \item \textit{Atributos:} \underline{\texttt{id\_sesion}} (\texttt{SERIAL PK}), \texttt{id\_tanque} (\texttt{INT FK}), \texttt{operador} (\texttt{VARCHAR(60)}), \texttt{inicio\_operacion} (\texttt{TIMESTAMPTZ}), \texttt{fin\_operacion} (\texttt{TIMESTAMPTZ}), \texttt{duracion\_seg} (\texttt{INT}), \texttt{estado\_sesion} (\texttt{VARCHAR(20)}: \textit{Activa, Finalizada, Abortada}).
+    \end{itemize}
+
+    \item \textbf{LECTURA\_SENSOR (Series Temporales):} Almacena el historial continuo de variables de proceso (\texttt{PV}) y señales manipuladas (\texttt{MV}) capturadas por el middleware.
+    \begin{itemize}
+        \item \textit{Atributos:} \underline{\texttt{id\_lectura}} (\texttt{BIGSERIAL PK}), \texttt{id\_variable} (\texttt{INT FK}), \texttt{id\_sesion} (\texttt{INT FK}), \texttt{valor\_medido} (\texttt{DOUBLE PRECISION}), \texttt{fecha\_hora} (\texttt{TIMESTAMPTZ}), \texttt{calidad\_dato} (\texttt{VARCHAR(15)}: \textit{GOOD, BAD, BLIND\_ZONE}).
+    \end{itemize}
+
+    \item \textbf{ORDEN\_CONTROL (Actuación / MV):} Registra los comandos enviados al PLC/variador para modificar el estado del proceso.
+    \begin{itemize}
+        \item \textit{Atributos:} \underline{\texttt{id\_orden}} (\texttt{SERIAL PK}), \texttt{id\_dispositivo} (\texttt{INT FK}), \texttt{id\_sesion} (\texttt{INT FK}), \texttt{tipo\_accion} (\texttt{VARCHAR(40)}: ej. \textit{Cambio Setpoint, Frecuencia VFD, Apertura XV}), \texttt{valor\_comandado} (\texttt{NUMERIC(8,3)}), \texttt{fecha\_hora} (\texttt{TIMESTAMPTZ}).
+    \end{itemize}
+
+    \item \textbf{REGISTRO\_ALARMA (Alertas de Desborde y Fallos):} Audita los eventos críticos disparados automáticamente por umbrales o sensores discretos.
+    \begin{itemize}
+        \item \textit{Atributos:} \underline{\texttt{id\_alarma}} (\texttt{SERIAL PK}), \texttt{id\_variable} (\texttt{INT FK}), \texttt{id\_sesion} (\texttt{INT FK}), \texttt{tipo\_alarma} (\texttt{VARCHAR(30)}: \textit{Alerta Desborde, Nivel Bajo, Sobrepresion, Falla Eco}), \texttt{valor\_disparo} (\texttt{DOUBLE PRECISION}), \texttt{fecha\_inicio} (\texttt{TIMESTAMPTZ}), \texttt{reconocida} (\texttt{BOOLEAN}).
+    \end{itemize}
+\end{itemize}
+
+\subsection{Relaciones entre entidades}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    entidad/.style={rectangle, draw=coloruno, very thick,
+        minimum width=3.2cm, minimum height=0.85cm,
+        align=center, font=\small\bfseries, fill=coloruno!10},
+    transaccion/.style={rectangle, draw=colordos, very thick,
+        minimum width=3.6cm, minimum height=0.85cm,
+        align=center, font=\small\bfseries, fill=colordos!10},
+    relacion/.style={diamond, draw=colortres, very thick,
+        aspect=2.1, minimum width=2.7cm, minimum height=0.9cm,
+        align=center, font=\scriptsize\bfseries, fill=colortres!9},
+    atributo/.style={ellipse, draw=colorsensor, thick,
+        minimum width=2.6cm, minimum height=0.72cm,
+        align=center, font=\scriptsize, fill=colorsensor!5},
+    enlace/.style={thick},
+    cardinalidad/.style={font=\small\bfseries, fill=white, inner sep=1.5pt}
+]
+    % Entidades y relaciones principales
+    \node[entidad] (tanque) at (0,8.2) {TANQUE};
+    \node[relacion] (alberga) at (0,6.8) {ALBERGA};
+    \node[entidad] (dispositivo) at (0,5.4) {DISPOSITIVO};
+    \node[relacion] (expone) at (0,4.0) {EXPONE};
+    \node[entidad] (variable) at (0,2.6) {VARIABLE\_PROCESO};
+
+    % Rama izquierda superior: Tiempos de operación (SESION_OPERACION)
+    \node[relacion] (opera) at (-5.0,8.2) {OPERA\_EN};
+    \node[transaccion] (sesion) at (-9.0,8.2) {SESION\_OPERACION};
+
+    % Rama derecha superior: Acciones de control (ORDEN_CONTROL)
+    \node[relacion] (ejecuta) at (5.0,5.4) {EJECUTA};
+    \node[transaccion] (orden) at (9.0,5.4) {ORDEN\_CONTROL};
+
+    % Ramas inferiores: Series temporales y alarmas
+    \node[relacion] (registra) at (-4.0,1.0) {REGISTRA};
+    \node[transaccion] (lectura) at (-4.0,-0.5) {LECTURA\_SENSOR};
+    \node[relacion] (dispara) at (4.0,1.0) {DISPARA};
+    \node[transaccion] (alarma) at (4.0,-0.5) {REGISTRO\_ALARMA};
+
+    % Atributos de TANQUE
+    \node[atributo] (capacidad) at (-3.4,9.6) {capacidad\_litros};
+    \node[atributo] (idtanque) at (0,9.8) {\underline{id\_tanque}};
+    \node[atributo] (nombre) at (3.4,9.6) {nombre};
+    \draw[enlace] (capacidad) -- (tanque);
+    \draw[enlace] (idtanque) -- (tanque);
+    \draw[enlace] (nombre) -- (tanque);
+
+    % Atributos de SESION_OPERACION
+    \node[atributo] (idsesion) at (-9.0,9.8) {\underline{id\_sesion}};
+    \node[atributo] (inicioop) at (-11.3,6.8) {inicio\_operacion};
+    \node[atributo] (duracionop) at (-7.2,6.8) {duracion\_seg};
+    \draw[enlace] (idsesion) -- (sesion);
+    \draw[enlace] (inicioop) -- (sesion);
+    \draw[enlace] (duracionop) -- (sesion);
+
+    % Atributos de DISPOSITIVO
+    \node[atributo] (iddispositivo) at (-4.0,6.0) {\underline{id\_dispositivo}};
+    \node[atributo] (tag) at (-4.0,4.8) {tag\_isa};
+    \node[atributo] (ip) at (3.5,6.1) {direccion\_ip};
+    \draw[enlace] (iddispositivo) -- (dispositivo);
+    \draw[enlace] (tag) -- (dispositivo);
+    \draw[enlace] (ip) -- (dispositivo);
+
+    % Atributos de VARIABLE_PROCESO
+    \node[atributo] (idvariable) at (-3.5,3.1) {\underline{id\_variable}};
+    \node[atributo] (direccion) at (3.5,3.1) {direccion\_plc};
+    \draw[enlace] (idvariable) -- (variable);
+    \draw[enlace] (direccion) -- (variable);
+
+    % Atributos de ORDEN_CONTROL
+    \node[atributo] (idorden) at (9.0,4.0) {\underline{id\_orden}};
+    \node[atributo] (tipoaccion) at (9.0,6.8) {tipo\_accion};
+    \draw[enlace] (idorden) -- (orden);
+    \draw[enlace] (tipoaccion) -- (orden);
+
+    % Atributos de LECTURA_SENSOR
+    \node[atributo] (idlectura) at (-7.1,-1.7) {\underline{id\_lectura}};
+    \node[atributo] (valor) at (-4.0,-2.0) {valor\_medido};
+    \node[atributo] (tiempolectura) at (-1.5,-1.7) {fecha\_hora};
+    \draw[enlace] (idlectura) -- (lectura);
+    \draw[enlace] (valor) -- (lectura);
+    \draw[enlace] (tiempolectura) -- (lectura);
+
+    % Atributos de REGISTRO_ALARMA
+    \node[atributo] (idalarma) at (1.5,-1.7) {\underline{id\_alarma}};
+    \node[atributo] (tipoalarma) at (4.2,-2.0) {tipo\_alarma};
+    \node[atributo] (fechaalarma) at (7.4,-1.7) {fecha\_inicio};
+    \draw[enlace] (idalarma) -- (alarma);
+    \draw[enlace] (tipoalarma) -- (alarma);
+    \draw[enlace] (fechaalarma) -- (alarma);
+
+    % Relaciones y cardinalidades
+    \draw[enlace] (tanque) -- node[cardinalidad, above] {1} (opera);
+    \draw[enlace] (opera) -- node[cardinalidad, above] {N} (sesion);
+
+    \draw[enlace] (tanque) -- node[cardinalidad, right] {1} (alberga);
+    \draw[enlace] (alberga) -- node[cardinalidad, right] {N} (dispositivo);
+    \draw[enlace] (dispositivo) -- node[cardinalidad, right] {1} (expone);
+    \draw[enlace] (expone) -- node[cardinalidad, right] {N} (variable);
+
+    \draw[enlace] (dispositivo) -- node[cardinalidad, above] {1} (ejecuta);
+    \draw[enlace] (ejecuta) -- node[cardinalidad, above] {N} (orden);
+
+    \draw[enlace] (variable) -- node[cardinalidad, above left] {1} (registra);
+    \draw[enlace] (registra) -- node[cardinalidad, right] {N} (lectura);
+    \draw[enlace] (variable) -- node[cardinalidad, above right] {1} (dispara);
+    \draw[enlace] (dispara) -- node[cardinalidad, left] {N} (alarma);
+
+    \node[font=\scriptsize, align=left] at (9.0,-0.4)
+        {Clave primaria: atributo subrayado\\Cardinalidad de las relaciones: 1:N};
+\end{tikzpicture}
+}
+\caption{Modelo entidad--relación de la planta de nivel mediante notación Chen.}
+\label{fig:relaciones_er}
+\end{figure}
+
+\subsection{Consideraciones de Implementación en PostgreSQL}
+Para soportar la inserción continua de telemetría sin degradar el rendimiento de las consultas analíticas, se proponen las siguientes estrategias en \textbf{PostgreSQL}:
+
+\subsubsection{Particionamiento Temporal y Retención}
+Utilizando particionamiento declarativo nativo de PostgreSQL o la extensión \texttt{TimescaleDB} sobre la tabla de telemetría \texttt{lectura\_sensor}:
+\begin{verbatim}
+-- Conversión a hypertable particionada por intervalos de 1 día
+SELECT create_hypertable('lectura_sensor', 'fecha_hora',
+       chunk_time_interval => INTERVAL '1 day');
+
+-- Política de retención automática a 30 días para datos crudos
+SELECT add_retention_policy('lectura_sensor', INTERVAL '30 days');
+\end{verbatim}
+
+\subsubsection{Índices y Trigger de Alerta de Desborde}
+Los índices se alinean exactamente con las entidades del modelo ER para acelerar las consultas por rango de tiempo y sesión operativa:
+\begin{verbatim}
+CREATE INDEX idx_lectura_var_tiempo ON lectura_sensor (id_variable, fecha_hora DESC);
+CREATE INDEX idx_lectura_sesion ON lectura_sensor (id_sesion);
+CREATE INDEX idx_alarma_tiempo ON registro_alarma (fecha_inicio DESC);
+CREATE INDEX idx_sesion_operacion ON sesion_operacion (inicio_operacion DESC);
+\end{verbatim}

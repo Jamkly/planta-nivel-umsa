@@ -83,7 +83,8 @@ El desarrollo de los planos eléctricos abarca la elaboración en AutoCAD de los
 
 
 
-\section{Levantamiento P\&ID de la planta ETN-902}
+\parteasignatura{ETN-902}{Sistemas de Control II}
+\section{Levantamiento P\&ID de la planta}
 
 
 \label{sec:pid}
@@ -267,7 +268,8 @@ K10 & Mantenimiento de electroválvula y reajuste de uniones. & Acciones de camp
 \end{table}
 Se documentan diez registros de trazabilidad, de los cuales cinco tienen representación gráfica directa (K01, K02, K03, K07 y K09); K05 tiene evidencia gráfica parcial. Los restantes corresponden a hallazgos o acciones de campo que deben conservarse en la documentación complementaria. No se dispone aquí de una comparación directa con el archivo DWG histórico.
 
-\section{Esquemas eléctricos industriales ETN-1034}
+\parteasignatura{ETN-1034}{Aplicación de Técnicas de Control}
+\section{Esquemas eléctricos industriales}
 \label{sec:electricos}
 
 Los planos eléctricos se elaboraron en AutoCAD Electrical a partir del levantamiento físico del tablero. Se verificó cada conductor entre el PLC, el módulo de expansión, el variador y los instrumentos de campo. El objetivo es que el tablero pueda mantenerse sin depender de quien lo armó: cada borne tiene un origen, un destino y un tipo de señal documentados.
@@ -568,7 +570,8 @@ Cada hoja tiene una cuadrícula de columnas 1--8 y filas A--F. Un componente se 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%   BLOQUE  ETN-1000   %%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Diseño de interfaces (Mockups) ETN-1000}
+\parteasignatura{ETN-1000}{Bases de Datos}
+\section{Diseño de interfaces (Mockups)}
 \label{sec:mockups}
 
 \subsection{Marco metodológico UI/UX aplicado a HMI industrial}
@@ -903,7 +906,7 @@ Timestamp & DATETIME & UTC & tbl\_lecturas & ts \\
 \caption{Catálogo de campos UI y su correspondencia con el esquema de persistencia.}
 \end{table}
 
-Estos nombres de campo se coordinaron con el esquema entidad-relación definido por el subgrupo de ETN-1000, de modo que la nomenclatura de la interfaz coincida exactamente con las columnas del backend en las etapas de implementación del ciclo SDLC (Sección~5).
+Estos nombres de campo se coordinaron con el esquema entidad-relación definido por el subgrupo de ETN-1000, de modo que la nomenclatura de la interfaz coincida exactamente con las columnas del backend en las etapas de implementación del ciclo SDLC (Sección~\ref{sec:sdlc}).
 
 
 
@@ -934,7 +937,8 @@ Estos nombres de campo se coordinaron con el esquema entidad-relación definido 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%   CIERRE COMÚN   %%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Control de versiones y flujo SDLC ETN-902 / ETN-1034 / ETN-1000}
+\partecomun{Integración de las tres asignaturas}
+\section{Control de versiones y flujo SDLC}
 \label{sec:sdlc}
 
 El proyecto sigue un ciclo de vida en cascada con retroalimentación: cada laboratorio cierra una fase, pero los hallazgos de una fase posterior pueden obligar a corregir documentos de una fase anterior. Es lo que ocurrió con el P\&ID: el plano heredado (V1.0) se corrigió en este laboratorio a partir de lo observado en la auditoría física del Laboratorio~1.

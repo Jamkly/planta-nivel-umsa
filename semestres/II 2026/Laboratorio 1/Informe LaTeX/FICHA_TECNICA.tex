@@ -1,0 +1,122 @@
+\documentclass[letterpaper,12pt]{article}
+\input{Preambulo/PREAMBULO.tex}
+\begin{document}
+
+\begin{titlepage}
+	\thispagestyle{empty}
+
+	\noindent
+	{\large\bfseries
+		Universidad Mayor de San Andrés\\
+		Facultad de Ingeniería\\
+		Ingeniería Electrónica
+	}
+
+	\vspace{0.25cm}
+	\begin{center}
+		\includegraphics[height=8.0cm]{Graficos/screenshot041}
+
+		\vspace{0.15cm}
+		{\LARGE\bfseries Informe de laboratorio N.\textsuperscript{o} 1\\[0.15cm]}
+		{\LARGE ``PLANTA DE NIVEL''}\\[0.2cm]
+		{\large Ficha técnica unificada del hardware}
+	\end{center}
+
+	\vspace{0.45cm}
+	\noindent
+	\begin{tabular}{@{}p{4.8cm}p{10cm}@{}}
+		\textbf{Asignaturas:} & ETN 902 -- ETN 1034 -- ETN 1000\\[0.35cm]
+		\textbf{Docente:} & Ing. Jorge Antonio Nava Amador\\[0.35cm]
+		\textbf{Auxiliares:} & Aux. Limber Ajnota Cahuaya (ETN 1034)\\
+		& Aux. Fabian Plata Vargas (ETN 902)\\
+        & Aux. Franz Choque (ETN-1000) \\[0.35cm]
+		\textbf{Integrantes:} & Ramiro NINA YUJRA\\
+		& Ady Willams QUISPE CONDORI\\
+		& Huascar Gabriel ANAVI\ LOAYZA\\
+		& Benjamin Gabriel MAMANI VILLCA\\
+		& Alejandro CHINO QUISPE\\
+        & Felix Israel MAMANI PARI\\
+        \textbf{Fecha de presentación:} & 01 -- 09 -- 26
+	\end{tabular}
+
+	\vfill
+	\begin{center}
+		\large La Paz -- Bolivia
+	\end{center}
+\end{titlepage}
+
+\newpage
+% ===========================================================================
+\section{Ficha técnica unificada del hardware}
+\label{sec:ficha-unificada}
+% ===========================================================================
+
+La Tabla~\ref{tab:ficha-unificada} consolida el hardware de la planta con marca/modelo,
+función, tipo de señal (analógica/digital) y rango eléctrico de operación. La última columna
+propone la identificación ISA~5.1 por letras; la numeración de lazo debe asignarse conforme al
+P\&ID heredado.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{table}[H]
+    \centering
+    \caption{Ficha técnica unificada del hardware de la planta de nivel.}
+    \label{tab:ficha-unificada}
+    \begin{adjustbox}{max width=\textwidth,max totalheight=0.82\textheight,keepaspectratio}
+    \begin{tabular}{|p{2.4cm}|p{2.9cm}|p{2.8cm}|p{1.2cm}|p{3.1cm}|p{1.2cm}|}
+        \hline
+        \textbf{Componente} & \textbf{Marca / Modelo} & \textbf{Función} &
+        \textbf{Señal} & \textbf{Rango eléctrico / operación} & \textbf{Tag ISA} \\ \hline
+        \multicolumn{6}{|l|}{\textbf{SENSORES}} \\ \hline
+        Sensores vibratorios de nivel (x2) & Endress+Hauser Liquiphant T FTL20-0024 &
+        Detección puntual de nivel alto / bajo & Digital &
+        Alim. 10--35 VDC; salida 0/24 VDC & LSH / LSL \\ \hline
+        Sensor ultrasónico & Allen-Bradley 873P-DCAC1S-D5 &
+        Medición continua de nivel (altura) & Analóg. &
+        Alim. 19--30 VDC; 4--20 mA (150--1500 mm) & LT \\ \hline
+        Sensor de presión & Endress+Hauser Cerabar T-PMC131 &
+        Presión relativa / nivel por presión & Analóg. &
+        Alim. 11--30 VDC; 4--20 mA (0--200 mbar) & PT \\ \hline
+        Termocupla (TC) & Endress+Hauser Omnigrad M TC12 (tipo J) &
+        Medición de temperatura & Analóg. &
+        Salida mV; $-40$ a $750\,^{\circ}$C & TE/TT \\ \hline
+        RTD & Endress+Hauser Omnigrad T TST487 (Pt100) &
+        Medición de temperatura & Analóg. &
+        Resistivo 4 hilos; $I_{exc}$ 0,1--2 mA; $-50$ a $300\,^{\circ}$C & TE/TT \\ \hline
+        Flujómetro (dosificador) & Burkert 8035 &
+        Medición de caudal/volumen (solo instrumento) & Digital &
+        Display; alim. 24 VDC & FT/FI \\ \hline
+        \multicolumn{6}{|l|}{\textbf{ACTUADORES}} \\ \hline
+        Variador de frecuencia & Allen-Bradley PowerFlex 4M &
+        Regula la velocidad del motor-bomba & An./Dig. &
+        Ent. 200--240 VAC 1F; sal. 0--240 VAC 3F; 5 DI, AI 0--10 V, AI 4--20 mA, DO relé & SC \\ \hline
+        Motor-bomba centrífuga & Pentax CMT 100/00 &
+        Bombea agua tanque inferior $\to$ superior & Carga 3F &
+        230 V ($\Delta$)/400 V (Y); 1 HP; 3,4/2 A; 50 Hz; 2800 rpm; IP44 & P / M \\ \hline
+        Electroválvulas (x2) & Burkert Type 6211 (2/2 NC) &
+        Paso de líquido para llenado & Digital &
+        Solenoide 230 VAC 50/60 Hz; 0,5--10 bar & XV \\ \hline
+        \multicolumn{6}{|l|}{\textbf{PROCESAMIENTO Y PERIFÉRICOS}} \\ \hline
+        PLC & Allen-Bradley MicroLogix 1100 (1763-L16BWA) &
+        Controlador del lazo de nivel & --- &
+        10 DI 24 VDC, 6 sal. relé; Ethernet/IP, RS-232/485; alim. 24 VDC & UC \\ \hline
+        Módulo de expansión & Allen-Bradley 1762-IF2OF2 &
+        2 entradas + 2 salidas analógicas & Analóg. &
+        0--10 VDC / 4--20 mA; salida 20 mA & --- \\ \hline
+        HMI & Allen-Bradley PanelView C600 &
+        Interfaz de operador (táctil 6") & --- &
+        Ethernet/IP; alim. 24 VDC & --- \\ \hline
+        Controlador de temperatura & Allen-Bradley Bulletin 900-TC &
+        Lectura/indicación de TC y RTD & --- &
+        Entrada TC/RTD; alim. 24 VDC & TIC \\ \hline
+        Fuente de alimentación & Fuente 24 VDC &
+        Alimentación de instrumentación de campo & --- &
+        Salida 24 VDC & --- \\ \hline
+    \end{tabular}
+    \end{adjustbox}
+\end{table}
+\endgroup
+
+\end{document}

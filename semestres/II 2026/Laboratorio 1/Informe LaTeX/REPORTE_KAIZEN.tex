@@ -1,0 +1,163 @@
+\documentclass[letterpaper,12pt]{article}
+\input{Preambulo/PREAMBULO.tex}
+\begin{document}
+
+\begin{titlepage}
+	\thispagestyle{empty}
+
+	\noindent
+	{\large\bfseries
+		Universidad Mayor de San Andrés\\
+		Facultad de Ingeniería\\
+		Ingeniería Electrónica
+	}
+
+	\vspace{0.25cm}
+	\begin{center}
+		\includegraphics[height=8.0cm]{Graficos/screenshot041}
+
+		\vspace{0.15cm}
+		{\LARGE\bfseries Informe de laboratorio N.\textsuperscript{o} 1\\[0.15cm]}
+		{\LARGE ``PLANTA DE NIVEL''}\\[0.2cm]
+		{\large Reporte de discrepancias Kaizen}
+	\end{center}
+
+	\vspace{0.45cm}
+	\noindent
+	\begin{tabular}{@{}p{4.8cm}p{10cm}@{}}
+		\textbf{Asignaturas:} & ETN 902 -- ETN 1034 -- ETN 1000\\[0.35cm]
+		\textbf{Docente:} & Ing. Jorge Antonio Nava Amador\\[0.35cm]
+		\textbf{Auxiliares:} & Aux. Limber Ajnota Cahuaya (ETN 1034)\\
+		& Aux. Fabian Plata Vargas (ETN 902)\\
+        & Aux. Franz Choque (ETN-1000) \\[0.35cm]
+		\textbf{Integrantes:} & Ramiro NINA YUJRA\\
+		& Ady Willams QUISPE CONDORI\\
+		& Huascar Gabriel ANAVI\ LOAYZA\\
+		& Benjamin Gabriel MAMANI VILLCA\\
+		& Alejandro CHINO QUISPE\\
+        & Felix Israel MAMANI PARI\\
+        \textbf{Fecha de presentación:} & 01 -- 09 -- 26
+	\end{tabular}
+
+	\vfill
+	\begin{center}
+		\large La Paz -- Bolivia
+	\end{center}
+\end{titlepage}
+
+\newpage
+% ===========================================================================
+\section{Reporte de discrepancias Kaizen}
+\label{sec:kaizen}
+
+\subsection{Observaciones de campo}
+% ===========================================================================
+
+Durante la auditoría física se registraron los siguientes hallazgos, que alimentan el reporte
+de discrepancias y el análisis de causalidad de la planta:
+
+\begin{enumerate}
+    \item Los sensores de temperatura (TC y RTD) se encontraron \textbf{desconectados} del
+    controlador de temperatura; hubo que conectarlos para obtener lectura. La rama de
+    temperatura opera como indicación, no como control.
+    \item Las \textbf{salidas discretas P1/P2} del sensor ultrasónico y del sensor de presión
+    no están cableadas: solo se utiliza la salida analógica de 4--20~mA.
+    \item En la protección del motor debe distinguirse la \textbf{sobrecarga térmica} de la
+    protección contra cortocircuito ubicada aguas arriba del variador. Para el motor Pentax
+    conectado en triángulo a 230~V, la placa indica una corriente nominal de 3,4~A; por tanto,
+    el parámetro P103 \emph{Motor OL Current} del PowerFlex~4M debe ajustarse inicialmente como
+    \[
+        I_{\mathrm{OL}}=I_{\mathrm{N,motor}}=3{,}4~\mathrm{A}.
+    \]
+    Con este ajuste, la protección electrónica clase~10 del variador actúa si se mantiene el
+    150\,\% de dicha corriente durante 60~s o el 200\,\% durante 3~s, equivalentes a 5,1~A y
+    6,8~A, respectivamente. Un dispositivo marcado en 5~A no puede validarse únicamente por
+    ese valor: si corresponde al ajuste de sobrecarga del motor resulta elevado respecto a
+    3,4~A; si protege la entrada del variador, debe seleccionarse según el número de catálogo
+    exacto del PowerFlex y la tabla de fusibles o interruptores recomendada por el fabricante.
+    \item El sensor ultrasónico 873P-DCAC1S-D5 posee un rango nominal de \textbf{150 a
+    1500~mm}, salida analógica de 4--20~mA, dos salidas PNP programables y un ángulo de haz de
+    aproximadamente $8^{\circ}$. La zona comprendida entre la cara del sensor y los primeros
+    150~mm es una \textbf{zona ciega}, por lo que no debe utilizarse para medir el nivel. Si
+    $H$ es la distancia fija entre el sensor y el fondo del tanque, la altura se obtiene como
+    \[
+        h(t)=H-d(t),
+    \]
+    donde $d(t)$ es la distancia medida. El programa del PLC debe declarar la lectura como no
+    válida cuando $d<150$~mm o $d>1500$~mm y debe verificar la presencia de eco antes de usar
+    el dato. También conviene mantener el sensor perpendicular a la superficie y alejado de
+    paredes, espuma o turbulencia, pues estas condiciones pueden desviar o absorber el eco.
+    \footnote{Rockwell Automation, catálogo \emph{Ultrasonic Proximity Sensors}, Bulletin
+    873P.}
+    \item El dosificador \textbf{Bürkert Type 8035} podría utilizarse como realimentación de
+    un lazo de control de caudal si la variante instalada dispone de una salida analógica de
+    4--20~mA proporcional al caudal. Esta señal se conectaría a una entrada analógica del PLC;
+    el controlador PID compararía el caudal medido con la referencia y modificaría la velocidad
+    de la bomba mediante la salida analógica dirigida al variador de frecuencia. El escalamiento
+    general de la señal puede expresarse como
+    \[
+        Q=Q_{4}+\frac{I-4}{16}\left(Q_{20}-Q_{4}\right),
+    \]
+    donde $Q_{4}$ y $Q_{20}$ son los caudales configurados para 4 y 20~mA, respectivamente.
+    Antes de implementar el lazo debe verificarse en la placa, el número de artículo y los
+    terminales del equipo que corresponda a la versión transmisora, ya que el Type~8035 también
+    se ofrece en configuraciones de dosificación con salidas discretas.
+    \footnote{Bürkert Fluid Control Systems, documentación técnica del \emph{Type 8035 Inline
+    Flowmeter or Batch Controller}.}
+    \item La mayoría de los sensores \textbf{requieren adaptación/escalamiento de señal por
+    software} en el PLC para entregar unidades que sirvan de información para el control.
+\end{enumerate}
+\begin{table}[htbp]
+\centering
+\caption{Reporte de Discrepancias Kaizen: Comparativa entre documentación histórica/nominal y estado físico real de la planta.}
+\label{tab:kaizen}
+\renewcommand{\arraystretch}{1.35}
+\small
+\begin{tabularx}{\textwidth}{|p{2.6cm}|X|X|X|}
+\hline
+\textbf{Componente / Tag ISA} & \textbf{Estado en Plano Histórico / Esperado} & \textbf{Estado Real Encontrado en Campo} & \textbf{Impacto / Acción Correctiva} \\ \hline
+
+\textbf{Sensores de Temperatura} \newline (TC12 / TST487) \newline \textit{Tags: TE/TT} & 
+Conectados al controlador Bulletin 900-TC formando parte de la instrumentación de proceso. & 
+Se encontraron físicamente desconectados del controlador; además, la salida del 900-TC no está cableada a ningún actuador térmico. & 
+Ruptura de causalidad (lazo abierto ciego). Se reconectaron al 900-TC únicamente para monitoreo indicativo en gabinete/HMI. \\ \hline
+
+\textbf{Sensor Ultrasónico y Presión} \newline (873P / PMC131) \newline \textit{Tags: LT / PT} & 
+Disponibilidad de salidas analógicas (4--20 mA) y salidas discretas programables (P1/P2). & 
+Salidas discretas P1 y P2 sin cablear; únicamente se utiliza el lazo analógico de 4--20 mA hacia el módulo 1762-IF2OF2. & 
+Las alarmas puntuales dependen exclusivamente de los sensores vibratorios (LSH/LSL) y del escalamiento por software en el PLC. \\ \hline
+
+\textbf{Sensor Ultrasónico (Zona Ciega)} \newline (873P-DCAC1S-D5) \newline \textit{Tag: LT} & 
+Medición lineal continua de nivel en toda la altura del tanque superior. & 
+Presenta una zona ciega de $150\text{ mm}$ desde la cara del emisor donde la lectura no es fiable. & 
+Limitar el Setpoint máximo debajo de la zona ciega y validar en Ladder ($150\text{ mm} \le d \le 1500\text{ mm}$) antes de calcular $h(t)=H-d(t)$. \\ \hline
+
+\textbf{Protección Térmica Motor} \newline (Pentax CMT 100 / PowerFlex 4M) & 
+Protección térmica dimensionada a $5\text{ A}$ según el tablero histórico. & 
+La placa del motor en triángulo ($230\text{ V}$) indica una corriente nominal de $3,4\text{ A}$. Un ajuste de $5\text{ A}$ resulta elevado para sobrecarga. & 
+Configurar el parámetro \texttt{P103} (\textit{Motor OL Current}) del variador en $3,4\text{ A}$ y verificar la coordinación con el disyuntor aguas arriba. \\ \hline
+
+\textbf{Electroválvulas Solenoide} \newline (Bürkert 6211) \newline \textit{Tags: XV-1 / XV-2} & 
+Apertura y cierre limpio al energizar/desenergizar la bobina a $230\text{ VAC}$. & 
+Una de las electroválvulas presentaba trabas mecánicas por acumulación de residuos internos. & 
+Se realizó desmontaje y limpieza interna (mantenimiento correctivo), restableciendo su conmutación normal. \\ \hline
+
+\textbf{Red Hidráulica} \newline (Tuberías PVC $1/2''$ y $3/4''$) & 
+Circuito cerrado estanco entre el tanque inferior y el superior. & 
+Presencia de fugas de agua en uniones y accesorios de PVC. & 
+Se ejecutó reajuste mecánico de uniones para eliminar perturbaciones no modeladas ($q_{\text{fuga}}$) en el balance de caudal. \\ \hline
+
+\textbf{Flujómetro / Dosificador} \newline (Bürkert 8035) \newline \textit{Tag: FT/FI} & 
+Posible integración como transmisor de caudal en lazo cerrado. & 
+Opera únicamente como indicador local; no está confirmado si la variante instalada posee módulo transmisor 4--20 mA cableado al PLC. & 
+Mantener como instrumentación indicativa fuera del lazo hasta verificar placa/terminales y escalar $Q = Q_4 + \frac{I-4}{16}(Q_{20}-Q_4)$. \\ \hline
+
+\textbf{Interfaz de Operador} \newline (PanelView C600) \newline \textit{Tag: HMI} & 
+Montaje firme en el panel frontal del gabinete de control. & 
+Fractura física en uno de los soportes mecánicos de sujeción de la pantalla. & 
+El equipo opera eléctricamente, pero se registra en el plan de mantenimiento preventivo para reparación estructural. \\ \hline
+
+\end{tabularx}
+\end{table}
+
+\end{document}

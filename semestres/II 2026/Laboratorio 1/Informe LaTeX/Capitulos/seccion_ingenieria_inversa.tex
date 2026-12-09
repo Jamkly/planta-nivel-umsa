@@ -1,0 +1,643 @@
+
+\section{Ingeniería inversa: caracterización física del hardware}
+\label{sec:ing-inversa}
+
+Esta sección identifica y caracteriza los sensores, actuadores y la unidad de procesamiento
+de la planta de nivel mediante inspección visual y mediciones pasivas. Sus principios de
+funcionamiento y rangos eléctricos se resumen en una \emph{ficha técnica unificada}.
+
+% ---------------------------------------------------------------------------
+\subsection{Panorama y ubicación física de los componentes}
+% ---------------------------------------------------------------------------
+
+La planta está montada sobre una estructura metálica con dos tanques (uno inferior de plástico como depósito de alimentación y uno superior metálico de proceso), tablero de control y tuberías de $1/2$ y $3/4$ de pulgada. En términos funcionales
+el sistema realiza un único lazo de control de nivel: el nivel se mide con los sensores del
+tanque superior y se acciona el motor-bomba a través del variador de frecuencia;
+adicionalmente el sistema se aprovecha para medir presión, temperatura y caudal como
+información al usuario.
+
+% Modificar este valor para cambiar simultáneamente la escala de ambas imágenes.
+\newcommand{\escalaVistasPlanta}{1.0}
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\escalaVistasPlanta\linewidth]{Graficos/nivel_vista_frontal.png}
+        \caption{Vista frontal de la planta de nivel con la ubicación de sus componentes.}
+        \label{fig:nivel-frontal}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\escalaVistasPlanta\linewidth]{Graficos/nivel_vista_posterior.png}
+        \caption{Vista posterior e inferior: motor-bomba y sensores de nivel.}
+        \label{fig:nivel-posterior}
+    \end{minipage}
+\end{figure}
+
+% ===========================================================================
+\subsection{Sensores (principio de funcionamiento)}
+% ===========================================================================
+\subsubsection{Sensores vibratorios de nivel (nivel alto / nivel bajo)}
+
+Son interruptores de nivel puntuales (Endress+Hauser Liquiphant T FTL20-0024) que detectan la
+presencia o ausencia de líquido en una altura predefinida. La horquilla vibra a su frecuencia
+de resonancia; al entrar en contacto con el agua, la vibración se amortigua y el instrumento
+conmuta su estado, señalizado por indicadores luminosos (verde/rojo). El sensor entrega una
+\textbf{salida digital} de 0 a 24~VDC hacia el PLC y se alimenta en el rango 10--35~VDC. En la
+planta se emplean dos unidades para marcar nivel alto y nivel bajo del tanque superior.
+
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=0.50\textwidth]{Graficos/sensor_vibratorio.jpg}
+            \caption{Sensor vibratorio de nivel Endress+Hauser Liquiphant T FTL20-0024.}
+            \label{fig:sensor-vibratorio}
+        \end{figure}
+
+\subsubsection{Sensor ultrasónico de nivel}
+
+El sensor ultrasónico (Allen-Bradley 873P-DCAC1S-D5) mide de forma continua la altura del
+líquido por tiempo de vuelo del eco. Su rango es de 150 a 1500~mm y presenta una
+\emph{zona ciega} de aproximadamente los primeros 15~cm, dentro de la cual las lecturas no son
+fiables. Se alimenta con 19--30~VDC y entrega una \textbf{señal analógica de 4 a 20~mA}
+proporcional a la distancia; sus salidas discretas P1 y P2 no se emplean en esta planta. La
+señal se escala por software en el PLC para leerse en centímetros.
+
+La caracterización pasiva (altura medida con cinta métrica frente a la corriente medida con
+multímetro) confirma un comportamiento aproximadamente lineal:
+
+            \begin{figure}[H]
+                \centering
+                \begin{minipage}[b]{0.43\textwidth}
+                    \centering
+                    \begin{tabular}{|c|c|}
+                        \hline
+                        \textbf{Altura [cm]} & \textbf{Corriente [mA]} \\ \hline
+                        0    & 3,8  \\ \hline
+                        5    & 5,4  \\ \hline
+                        10   & 7,3  \\ \hline
+                        15   & 9,2  \\ \hline
+                        20   & 11,1 \\ \hline
+                        25   & 13,3 \\ \hline
+                        30   & 15,4 \\ \hline
+                        35   & 17,3 \\ \hline
+                        36,5 & 17,9 \\ \hline
+                    \end{tabular}
+                    \captionof{table}{Caracterización del sensor ultrasónico: altura vs. corriente.}
+                    \label{tab:carac-ultrasonico}
+                \end{minipage}
+                \hfill
+                \begin{minipage}[b]{0.53\textwidth}
+                    \centering
+                    \includegraphics[width=0.95\linewidth]{Graficos/sensor_inductivo.jpg}
+                    \captionof{figure}{Sensor ultrasónico Allen-Bradley 873P-DCAC1S-D5.}
+                    \label{fig:sensor-ultrasonico}
+                \end{minipage}
+            \end{figure}
+
+            % Modificar este valor para cambiar uniformemente el tamaño de la gráfica.
+            \newcommand{\escalaGraficaUltrasonico}{0.65}
+            \begin{figure}[H]
+                \centering
+                % >>> GRÁFICA [G1]: generada con pgfplots a partir de la Tabla \ref{tab:carac-ultrasonico}
+                \resizebox{\escalaGraficaUltrasonico\textwidth}{!}{%
+                \begin{tikzpicture}
+                \begin{axis}[
+                    width=0.78\textwidth, height=6.2cm,
+                    xlabel={Altura [cm]}, ylabel={Corriente [mA]},
+                    xmin=0, xmax=40, ymin=0, ymax=20,
+                    grid=both, minor tick num=1,
+                    legend pos=north west, legend cell align=left,
+                ]
+                    \addplot[only marks, mark=*, mark size=1.6pt]
+                        coordinates {(0,3.8)(5,5.4)(10,7.3)(15,9.2)(20,11.1)(25,13.3)(30,15.4)(35,17.3)(36.5,17.9)};
+                    \addlegendentry{Datos medidos}
+                    \addplot[thick, domain=0:40] {0.3928*x + 3.485};
+                    \addlegendentry{Ajuste: $I \approx 0{,}393\,h + 3{,}49$}
+                \end{axis}
+                \end{tikzpicture}
+                }
+                \caption{Respuesta lineal del sensor ultrasónico (altura vs. corriente).}
+                \label{fig:graf-ultrasonico}
+            \end{figure}
+
+\subsubsection{Sensor de presión}
+
+El sensor de presión (Endress+Hauser Cerabar T-PMC131) es un transductor capacitivo cerámico
+que mide la deformación de un diafragma. Se usa para medir presión relativa en el tanque y,
+tomando su posición como referencia, también permite estimar la altura del líquido. Tiene un
+rango de medición de 0 a 200~mbar (presión relativa), soporta hasta 3,3~bar como presión
+máxima de trabajo y protección IP65. Es un instrumento de 2 hilos: se alimenta con 24~VDC
+(rango 11--30~VDC) y devuelve por el mismo conductor una \textbf{corriente de 4 a 20~mA}.
+
+            \begin{figure}[H]
+                \centering
+                \begin{minipage}[b]{0.55\textwidth}
+                    \centering
+                    \resizebox{\linewidth}{!}{%
+                    \begin{tabular}{|c|c|c|}
+                        \hline
+                        \textbf{Altura [cm]} & \textbf{Corriente [mA]} & \textbf{Presión [mbar]} \\ \hline
+                        0    & 3,90 & 0,00  \\ \hline
+                        5    & 4,00 & 0,00  \\ \hline
+                        10   & 4,43 & 4,89  \\ \hline
+                        15   & 4,81 & 9,78  \\ \hline
+                        20   & 5,19 & 14,66 \\ \hline
+                        25   & 5,57 & 19,55 \\ \hline
+                        30   & 5,97 & 24,44 \\ \hline
+                        35   & 6,38 & 29,33 \\ \hline
+                        36,5 & 6,49 & 30,79 \\ \hline
+                    \end{tabular}%
+                    }
+                    \captionof{table}{Caracterización del sensor de presión: altura, corriente y presión relativa.}
+                    \label{tab:carac-presion}
+                \end{minipage}
+                \hfill
+                \begin{minipage}[b]{0.41\textwidth}
+                    \centering
+                    \includegraphics[width=0.95\linewidth]{Graficos/sensor_presion.jpg}
+                    \captionof{figure}{Sensor de presión Endress+Hauser Cerabar T-PMC131.}
+                    \label{fig:sensor-presion}
+                \end{minipage}
+            \end{figure}
+
+            % Modificar este valor para cambiar uniformemente el tamaño de la gráfica.
+            \newcommand{\escalaGraficaPresion}{0.65}
+            \begin{figure}[H]
+                \centering
+                % >>> GRÁFICA [G2]: generada con pgfplots a partir de la Tabla \ref{tab:carac-presion}
+                \resizebox{\escalaGraficaPresion\textwidth}{!}{%
+                \begin{tikzpicture}
+                \begin{axis}[
+                    width=0.78\textwidth, height=6.2cm,
+                    xlabel={Altura [cm]}, ylabel={Corriente [mA]},
+                    xmin=0, xmax=40, ymin=3.5, ymax=7,
+                    grid=both, minor tick num=1,
+                    legend pos=north west, legend cell align=left,
+                ]
+                    \addplot[only marks, mark=*, mark size=1.6pt]
+                        coordinates {(0,3.90)(5,4.00)(10,4.43)(15,4.81)(20,5.19)(25,5.57)(30,5.97)(35,6.38)(36.5,6.49)};
+                    \addlegendentry{Datos medidos}
+                    \addplot[thick, domain=0:40] {0.07452*x + 3.732};
+                    \addlegendentry{Ajuste: $I \approx 0{,}0745\,h + 3{,}73$}
+                \end{axis}
+                \end{tikzpicture}
+                }
+                \caption{Respuesta lineal del sensor de presión (altura vs. corriente).}
+                \label{fig:graf-presion}
+            \end{figure}
+
+\subsubsection{Sensores de temperatura: termocupla (TC) y RTD}
+
+El sistema incorpora dos sensores de temperatura de tecnología distinta, cuyas lecturas se
+gestionan a través del controlador de temperatura:
+
+\begin{itemize}
+    \item \textbf{Termocupla (TC).} Endress+Hauser Omnigrad M TC12, de tipo J
+    (hierro--constantán). Basada en el efecto Seebeck (generación de una diferencia de
+    potencial cuando la unión de dos metales distintos se encuentra sometida a una diferencia
+    de temperatura entre el punto de medición y la unión de referencia), genera una tensión del orden de los
+    milivoltios proporcional al gradiente de temperatura. Rango de $-40$ a $750\,^{\circ}$C y
+    presión máxima de proceso de 40~bar. Ofrece mayor alcance de medición que el RTD.
+    \item \textbf{RTD.} Endress+Hauser Omnigrad T TST487, tipo Pt100 (100~$\Omega$ a
+    $0\,^{\circ}$C), con conexión a 4 hilos para mayor precisión y estabilidad. Rango de $-50$
+    a $+300\,^{\circ}$C. Requiere una corriente de excitación de 0,1 a 2~mA suministrada por el
+    instrumento lector; su salida es \textbf{resistiva} ($\Omega$).
+\end{itemize}
+
+            \begin{figure}[H]
+                \centering
+                \includegraphics[width=0.70\textwidth]{Graficos/sensor_temperatura.jpg}
+                \caption{Sensores de temperatura: termocupla (TC) y RTD.}
+                \label{fig:sensores-temperatura}
+            \end{figure}
+
+% ===========================================================================
+\subsection{Actuadores (principio de funcionamiento)}
+% ===========================================================================
+
+        \subsubsection{Variador de frecuencia}
+
+        El variador (Allen-Bradley PowerFlex 4M) regula la velocidad del motor-bomba ajustando la
+        frecuencia y tensión entregadas. La conexión en planta es alimentación monofásica de
+        200--240~VAC y salida trifásica de 0--240~VAC hacia el motor. Dispone de 5 entradas digitales
+        (dos programables), 1 entrada analógica 0--10~VDC, 1 entrada analógica 4--20~mA y 1 salida
+        digital tipo relé. En esta planta se realiza un control a 2 hilos mediante la entrada de
+        4--20~mA proveniente del PLC. Los parámetros configurados al motor son 230~V (P101), 50~Hz
+        (P102) y corriente máxima 3,4~A (P104).
+
+        La relación frecuencia--tensión de salida, tomada de la propia visualización del variador, es
+        prácticamente lineal:
+
+        \begin{figure}[H]
+            \centering
+            \begin{minipage}[b]{0.48\textwidth}
+                \centering
+                \begin{tabular}{|c|c|}
+                    \hline
+                    \textbf{Frecuencia [Hz]} & \textbf{Voltaje [VAC]} \\ \hline
+                    0,3 & 3,0   \\ \hline
+                    3   & 28,6  \\ \hline
+                    6   & 42,1  \\ \hline
+                    9   & 53,3  \\ \hline
+                    20  & 98,4  \\ \hline
+                    25  & 120,9 \\ \hline
+                    30  & 147,1 \\ \hline
+                    35  & 173,0 \\ \hline
+                    40  & 199,6 \\ \hline
+                \end{tabular}
+                \captionof{table}{Caracterización del variador/motor: frecuencia vs. voltaje de salida (AC).}
+                \label{tab:carac-variador}
+            \end{minipage}
+            \hfill
+            \begin{minipage}[b]{0.48\textwidth}
+                \centering
+                \includegraphics[height=5.7cm]{Graficos/variador_frecuencia.png}
+                \captionof{figure}{Variador de frecuencia Allen-Bradley PowerFlex 4M.}
+                \label{fig:variador-frecuencia}
+            \end{minipage}
+        \end{figure}
+
+        % Modificar este valor para cambiar uniformemente el tamaño de la gráfica.
+        \newcommand{\escalaGraficaVariador}{0.50}
+        \begin{figure}[H]
+            \centering
+            % >>> GRÁFICA [G3]: generada con pgfplots a partir de la Tabla \ref{tab:carac-variador}
+            \resizebox{\escalaGraficaVariador\textwidth}{!}{%
+            \begin{tikzpicture}
+            \begin{axis}[
+                width=0.78\textwidth, height=6.2cm,
+                xlabel={Frecuencia [Hz]}, ylabel={Voltaje [VAC]},
+                xmin=0, xmax=52, ymin=0, ymax=250,
+                grid=both, minor tick num=1,
+                legend pos=north west, legend cell align=left,
+            ]
+                \addplot[only marks, mark=*, mark size=1.6pt]
+                    coordinates {(0.3,3)(3,28.6)(6,42.1)(9,53.3)(20,98.4)(25,120.9)(30,147.1)(35,173)(40,199.6)};
+                \addlegendentry{Datos medidos}
+                \addplot[thick, domain=0:50] {4.666*x + 8.96};
+                \addlegendentry{Ajuste: $V \approx 4{,}67\,f + 8{,}96$}
+            \end{axis}
+            \end{tikzpicture}
+            }
+            \caption{Relación lineal frecuencia--tensión del variador de frecuencia.}
+            \label{fig:graf-variador}
+        \end{figure}
+        El punto extremo teórico (50~Hz $\to$ 230~VAC) no se registra en campo: a plena capacidad el
+        motor consume una corriente cercana a los 5~A, valor para el que están dimensionados los
+        térmicos de protección, por lo que estos saltan y desenergizan el sistema. Esta es una
+        limitante de operación en lazo abierto que obliga a no trabajar a la máxima capacidad del
+        variador.
+\subsubsection{Motor-bomba centrífuga}
+
+El actuador principal es una bomba centrífuga trifásica (Pentax CMT 100/00) que transforma
+energía eléctrica en energía mecánica rotacional para elevar el agua del tanque inferior al
+superior y realimentar la planta. Es un motor de inducción de 2 polos: 1~HP (0,74~kW), tensión
+230~V ($\Delta$) / 400~V (Y), corriente 3,4~/~2~A, 50~Hz, 2800~rpm, protección IP44 y
+funcionamiento continuo. Los caudales y alturas nominales son $Q = 20/90$~L/min y
+$H = 32{,}5/25$~m.
+
+Usando el dosificador como instrumento de caudal y variando la tensión del motor mediante el
+variador, se obtiene la relación tensión--caudal de la bomba:
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[b]{0.48\textwidth}
+        \centering
+        \begin{tabular}{|c|c|}
+            \hline
+            \textbf{Voltaje [V]} & \textbf{Caudal [L/s]} \\ \hline
+            99,7  & 0,118 \\ \hline
+            110,0 & 0,184 \\ \hline
+            120,7 & 0,220 \\ \hline
+            140,2 & 0,290 \\ \hline
+            149,8 & 0,322 \\ \hline
+            160,3 & 0,352 \\ \hline
+            170,2 & 0,383 \\ \hline
+            180,2 & 0,420 \\ \hline
+        \end{tabular}
+        \captionof{table}{Caracterización de la bomba: voltaje aplicado vs. caudal entregado.}
+        \label{tab:carac-bomba}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=0.95\linewidth]{Graficos/bomba.jpg}
+        \captionof{figure}{Placa de características de la bomba centrífuga Pentax CMT 100/00.}
+        \label{fig:bomba-centrifuga}
+    \end{minipage}
+\end{figure}
+
+% Modificar este valor para cambiar uniformemente el tamaño de la gráfica.
+\newcommand{\escalaGraficaBomba}{0.65}
+\begin{figure}[H]
+    \centering
+    % >>> GRÁFICA [G4]: generada con pgfplots a partir de la Tabla \ref{tab:carac-bomba}
+    \resizebox{\escalaGraficaBomba\textwidth}{!}{%
+    \begin{tikzpicture}
+    \begin{axis}[
+        width=0.78\textwidth, height=6.2cm,
+        xlabel={Voltaje [V]}, ylabel={Caudal [L/s]},
+        xmin=95, xmax=185, ymin=0, ymax=0.5,
+        grid=both, minor tick num=1,
+        legend pos=north west, legend cell align=left,
+    ]
+        \addplot[only marks, mark=*, mark size=1.6pt]
+            coordinates {(99.7,0.118)(110,0.184)(120.7,0.220)(140.2,0.290)(149.8,0.322)(160.3,0.352)(170.2,0.383)(180.2,0.420)};
+        \addlegendentry{Datos medidos}
+        \addplot[thick, domain=95:185] {0.003566*x - 0.218};
+        \addlegendentry{Ajuste: $Q \approx 0{,}00357\,V - 0{,}218$}
+    \end{axis}
+    \end{tikzpicture}
+    }
+    \caption{Relación aproximadamente lineal voltaje--caudal de la bomba.}
+    \label{fig:graf-bomba}
+\end{figure}
+
+\subsubsection{Electroválvulas}
+
+La planta cuenta con dos electroválvulas de tipo solenoide (Burkert Type 6211), de 2/2 vías y
+normalmente cerradas: se abren al energizarse (el campo magnético contrae el émbolo) y se
+cierran al retirar la energía. Habilitan el paso de líquido para el llenado del tanque
+superior. Su activación se realiza con \textbf{tensión alterna de 230~VAC} a 50 o 60~Hz y
+toleran presiones de 0,5 a 10~bar. Funcionan como actuadores de acción discreta
+(apertura/cierre).
+
+% ===========================================================================
+\subsection{Procesamiento y periféricos}
+% ===========================================================================
+
+La inteligencia del sistema reside en un PLC \textbf{Allen-Bradley MicroLogix 1100}
+(1763-L16BWA): 10 entradas digitales de 24~VDC, 6 salidas a relé, puerto Ethernet/IP y
+RS-232/485, alimentación de 24~VDC, memoria de programa de 64~KB y de datos de 1~MB, y una
+velocidad de procesamiento de $\approx 1{,}5\,\mu$s por instrucción. Se programa con RSLogix
+500 y admite hasta cuatro módulos de expansión de la familia 1762.
+
+El controlador se complementa con un módulo de expansión \textbf{1762-IF2OF2}, analógico de
+voltaje/corriente, con 2 canales de entrada y 2 de salida. Los dos canales de entrada se
+utilizan para las lecturas del sensor ultrasónico y del sensor de presión, y un canal de
+salida (en corriente) realiza el control a 2 hilos del variador. Las entradas analógicas
+convierten las señales en valores binarios de 16 bits: por ejemplo, el rango 4--20~mA se
+mapea a 3277--16384 cuentas en configuración para PID.
+
+Como periféricos de operación e indicación se identificaron: una interfaz de operador
+\textbf{HMI PanelView C600} (táctil de 6", Ethernet/IP), un \textbf{controlador de
+temperatura} (Bulletin 900-TC) que actúa como lector/indicador de la termocupla y el RTD, una
+\textbf{fuente de alimentación de 24~VDC} y elementos de señalización (baliza luminosa y luces
+piloto). El \textbf{dosificador Burkert 8035} se emplea únicamente como instrumento de medición
+de caudal/volumen, no como lazo de control de flujo.
+
+\begin{figure}[H]
+    \centering
+    % >>> IMAGEN [F3]: Interior del tablero de control mostrando el PLC MicroLogix 1100
+    %     y el módulo de expansión 1762-IF2OF2. Fotografía tomada en laboratorio.
+    \includegraphics[width=0.40\textwidth]{Graficos/nivel_vista_interior.png}
+    \caption{Interior del tablero: PLC MicroLogix 1100 y módulo de expansión 1762-IF2OF2.}
+    \label{fig:nivel-plc}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,height=3.6cm,keepaspectratio]{Graficos/plc.jpg}
+        \caption{PLC MicroLogix 1100.}
+        \label{fig:plc-micrologix}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,height=3.6cm,keepaspectratio]{Graficos/modulo_extension.jpg}
+        \caption{Módulo 1762-IF2OF2.}
+        \label{fig:modulo-extension}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,height=3.6cm,keepaspectratio]{Graficos/hmi.jpg}
+        \caption{HMI PanelView C600.}
+        \label{fig:hmi-panelview}
+    \end{subfigure}
+    \caption{Elementos principales de procesamiento y operación de la planta.}
+    \label{fig:procesamiento-perifericos}
+\end{figure}
+
+\subsubsection*{El PLC como Núcleo del Sistema de Adquisición de Datos}
+
+Si bien ya se describió los componentes del hardware del sistema de procesamiento, resulta fundamental comprender el funcionamiento interno del Controlador Lógico Programable (PLC), ya que este dispositivo constituye el primer y más crítico eslabón en la cadena de adquisición de datos que culmina en nuestra base de datos relacional. Sin un entendimiento claro de cómo el PLC procesa, almacena y expone los datos, no sería posible diseñar una arquitectura de telemetría robusta y eficiente.
+
+\subsubsection*{El Ciclo de Escaneo (Scan Cycle): El "Latido" del PLC}
+
+El PLC no ejecuta su programa de forma continua, sino que lo hace mediante un proceso cíclico y repetitivo conocido como \textbf{ciclo de escaneo} o \emph{scan cycle}. Este ciclo es la base de su operación y determina la frecuencia con la que los datos del proceso están disponibles para ser leídos desde el exterior. El tiempo que tarda en completar un ciclo completo se denomina scan time. Para el MicroLogix 1100, este tiempo depende de la complejidad del programa. Dado que la velocidad de procesamiento es de aproximadamente $1.5\,\mu\mathrm{s}$ por instrucción básica, y nuestro programa de control de nivel es relativamente sencillo, el scan time típico se encuentra en el orden de los milisegundos El ciclo de escaneo se compone de cuatro fases secuenciales:
+
+\begin{enumerate}
+    \item \textbf{Lectura de Entradas (Input Scan):} En esta fase, el PLC lee el estado físico de todas sus entradas. Para las entradas digitales, simplemente registra si hay \(24\,\text{VDC}\) o no en el terminal correspondiente. Para las entradas analógicas, como las del módulo de expansión 1762-IF2OF2, el PLC realiza una conversión analógico-digital (ADC) y almacena el valor numérico resultante (el \emph{raw count} o valor crudo) en una ubicación específica de su memoria de entrada. Es importante destacar que el PLC lee todas las entradas \emph{al mismo tiempo} al inicio del ciclo, tomando una "foto" del estado del proceso en ese instante preciso.
+    
+    \item \textbf{Ejecución del Programa (Program Scan):} Una vez que los valores de las entradas están disponibles en la memoria, el PLC ejecuta el programa de usuario. Este programa, escrito en lenguaje Ladder (RSLogix 500), contiene la lógica de control que define el comportamiento de la planta. Durante esta fase, el PLC realiza operaciones aritméticas (como el escalamiento de las señales analógicas), comparaciones, y ejecuta instrucciones de control como temporizadores, contadores y lazos PID. Todo el procesamiento se realiza utilizando los datos que fueron "capturados" en la fase de lectura de entradas.
+    
+    \item \textbf{Actualización de Salidas (Output Scan):} Finalizadas las operaciones del programa, el PLC actualiza el estado de sus salidas físicas basándose en los resultados obtenidos. Para las salidas digitales (relés), esto significa abrir o cerrar un contacto. Para las salidas analógicas, como la señal de \(4-20\,\text{mA}\) que se envía al variador de frecuencia, el PLC convierte un valor numérico (generado por el programa) en una señal de corriente proporcional.
+    
+    \item \textbf{Tareas de Comunicación y Mantenimiento (Housekeeping):} En la última fase del ciclo, el PLC atiende las tareas de comunicación interna. Esto incluye gestionar el puerto Ethernet/IP, responder a solicitudes de lectura/escritura de datos provenientes de otros dispositivos (como la HMI o el middleware), actualizar el reloj en tiempo real y realizar autodiagnósticos. Esta fase es la que permite que el PLC actúe como un \textbf{servidor de datos} al que nosotros, como clientes, podemos conectarnos para leer las variables del proceso.
+\end{enumerate}
+
+\subsubsection*{La Memoria del PLC}
+
+Para los estudiantes de Bases de Datos, la memoria del PLC es el punto de interés más relevante, ya que es de donde extraemos los datos que posteriormente persistimos en nuestra base de datos relacional. La memoria del MicroLogix 1100 no es un bloque único; está organizada en diferentes áreas, cada una con una función específica:
+
+\begin{itemize}
+    \item \textbf{Memoria de Programa (\(4\,\text{KB}\)):} Almacena el programa Ladder que define la lógica de control. Esta memoria es de solo lectura durante la operación normal y solo se modifica cuando se descarga un nuevo programa desde RSLogix 500.
+    
+    \item \textbf{Memoria de Datos del Usuario (\(4\,\text{KB}\)):} \textbf{Esta es la memoria que nos interesa fundamentalmente}. Es aquí donde el PLC almacena las variables que utiliza durante la ejecución del programa. Se organiza en diferentes archivos (o tablas) que pueden ser accedidos por el programa y, a través de la red, por dispositivos externos. Los archivos más relevantes para nosotros son:
+    \begin{itemize}
+        \item \textbf{Archivos de Enteros (N7, N10, etc.):} Almacenan valores numéricos enteros de 16 bits. Por ejemplo, el \emph{raw count} de una entrada analógica o el estado de un conjunto de bits.
+        \item \textbf{Archivos de Punto Flotante (F8):} Almacenan valores numéricos en coma flotante (decimales) de 32 bits. Es aquí donde el programa almacena el nivel del agua en centímetros después del escalamiento, o la frecuencia del variador.
+        \item \textbf{Archivos de Bits (B3):} Almacenan estados lógicos (verdadero/falso). Por ejemplo, si una alarma está activa o si una electroválvula está abierta.
+        \item \textbf{Archivos de Entradas (I:1) y Salidas (O:0):} Estos archivos son especiales y se actualizan automáticamente al inicio y al final del ciclo de escaneo. Contienen los valores crudos de las entradas físicas y los valores que se enviarán a las salidas, respectivamente.
+    \end{itemize}
+    Cuando el middleware se conecta al PLC a través de EtherNet/IP y solicita el valor de la dirección \texttt{F8:0}, está accediendo directamente a un dato almacenado en esta memoria de usuario. Es importante entender que este dato es el resultado de todo el procesamiento interno del PLC.
+
+    \item \textbf{Memoria de Registro de Datos (Data Logging) y Recetas (hasta \(128\,\text{KB}\)):} Esta es una memoria adicional, respaldada por batería, que el PLC puede utilizar para almacenar datos históricos de forma interna (Data Logging) o para guardar conjuntos de parámetros de operación (Recetas). \textbf{En el contexto de este proyecto, esta memoria no se utilizará}, ya que nuestro sistema está diseñado para almacenar los datos históricos en una base de datos externa que ofrece mayor capacidad, flexibilidad y rendimiento para consultas complejas.
+\end{itemize}
+
+% ===========================================================================
+\subsection{Ficha técnica unificada}
+% ===========================================================================
+
+La Tabla~\ref{tab:ficha-unificada} consolida el hardware de la planta con marca/modelo,
+función, tipo de señal (analógica/digital) y rango eléctrico de operación. La última columna
+propone la identificación ISA~5.1 por letras; la numeración de lazo debe asignarse conforme al
+P\&ID heredado.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{table}[H]
+    \centering
+    \caption{Ficha técnica unificada del hardware de la planta de nivel.}
+    \label{tab:ficha-unificada}
+    \begin{adjustbox}{max width=\textwidth,max totalheight=0.82\textheight,keepaspectratio}
+    \begin{tabular}{|p{2.4cm}|p{2.9cm}|p{2.8cm}|p{1.2cm}|p{3.1cm}|p{1.2cm}|}
+        \hline
+        \textbf{Componente} & \textbf{Marca / Modelo} & \textbf{Función} &
+        \textbf{Señal} & \textbf{Rango eléctrico / operación} & \textbf{Tag ISA} \\ \hline
+        \multicolumn{6}{|l|}{\textbf{SENSORES}} \\ \hline
+        Sensores vibratorios de nivel (x2) & Endress+Hauser Liquiphant T FTL20-0024 &
+        Detección puntual de nivel alto / bajo & Digital &
+        Alim. 10--35 VDC; salida 0/24 VDC & LSH / LSL \\ \hline
+        Sensor ultrasónico & Allen-Bradley 873P-DCAC1S-D5 &
+        Medición continua de nivel (altura) & Analóg. &
+        Alim. 19--30 VDC; 4--20 mA (150--1500 mm) & LT \\ \hline
+        Sensor de presión & Endress+Hauser Cerabar T-PMC131 &
+        Presión relativa / nivel por presión & Analóg. &
+        Alim. 11--30 VDC; 4--20 mA (0--200 mbar) & PT \\ \hline
+        Termocupla (TC) & Endress+Hauser Omnigrad M TC12 (tipo J) &
+        Medición de temperatura & Analóg. &
+        Salida mV; $-40$ a $750\,^{\circ}$C & TE/TT \\ \hline
+        RTD & Endress+Hauser Omnigrad T TST487 (Pt100) &
+        Medición de temperatura & Analóg. &
+        Resistivo 4 hilos; $I_{exc}$ 0,1--2 mA; $-50$ a $300\,^{\circ}$C & TE/TT \\ \hline
+        Flujómetro (dosificador) & Burkert 8035 &
+        Medición de caudal/volumen (solo instrumento) & Digital &
+        Display; alim. 24 VDC & FT/FI \\ \hline
+        \multicolumn{6}{|l|}{\textbf{ACTUADORES}} \\ \hline
+        Variador de frecuencia & Allen-Bradley PowerFlex 4M &
+        Regula la velocidad del motor-bomba & An./Dig. &
+        Ent. 200--240 VAC 1F; sal. 0--240 VAC 3F; 5 DI, AI 0--10 V, AI 4--20 mA, DO relé & SC \\ \hline
+        Motor-bomba centrífuga & Pentax CMT 100/00 &
+        Bombea agua tanque inferior $\to$ superior & Carga 3F &
+        230 V ($\Delta$)/400 V (Y); 1 HP; 3,4/2 A; 50 Hz; 2800 rpm; IP44 & P / M \\ \hline
+        Electroválvulas (x2) & Burkert Type 6211 (2/2 NC) &
+        Paso de líquido para llenado & Digital &
+        Solenoide 230 VAC 50/60 Hz; 0,5--10 bar & XV \\ \hline
+        \multicolumn{6}{|l|}{\textbf{PROCESAMIENTO Y PERIFÉRICOS}} \\ \hline
+        PLC & Allen-Bradley MicroLogix 1100 (1763-L16BWA) &
+        Controlador del lazo de nivel & --- &
+        10 DI 24 VDC, 6 sal. relé; Ethernet/IP, RS-232/485; alim. 24 VDC & UC \\ \hline
+        Módulo de expansión & Allen-Bradley 1762-IF2OF2 &
+        2 entradas + 2 salidas analógicas & Analóg. &
+        0--10 VDC / 4--20 mA; salida 20 mA & --- \\ \hline
+        HMI & Allen-Bradley PanelView C600 &
+        Interfaz de operador (táctil 6") & --- &
+        Ethernet/IP; alim. 24 VDC & --- \\ \hline
+        Controlador de temperatura & Allen-Bradley Bulletin 900-TC &
+        Lectura/indicación de TC y RTD & --- &
+        Entrada TC/RTD; alim. 24 VDC & TIC \\ \hline
+        Fuente de alimentación & Fuente 24 VDC &
+        Alimentación de instrumentación de campo & --- &
+        Salida 24 VDC & --- \\ \hline
+    \end{tabular}
+    \end{adjustbox}
+\end{table}
+\endgroup
+
+% ===========================================================================
+\subsection{Observaciones de campo (insumo para el reporte de discrepancias Kaizen)}
+% ===========================================================================
+
+Durante la auditoría física se registraron los siguientes hallazgos, que alimentan el reporte
+de discrepancias y el análisis de causalidad de la planta:
+
+\begin{enumerate}
+    \item Los sensores de temperatura (TC y RTD) se encontraron \textbf{desconectados} del
+    controlador de temperatura; hubo que conectarlos para obtener lectura. La rama de
+    temperatura opera como indicación, no como control.
+    \item Las \textbf{salidas discretas P1/P2} del sensor ultrasónico y del sensor de presión
+    no están cableadas: solo se utiliza la salida analógica de 4--20~mA.
+    \item En la protección del motor debe distinguirse la \textbf{sobrecarga térmica} de la
+    protección contra cortocircuito ubicada aguas arriba del variador. Para el motor Pentax
+    conectado en triángulo a 230~V, la placa indica una corriente nominal de 3,4~A; por tanto,
+    el parámetro P103 \emph{Motor OL Current} del PowerFlex~4M debe ajustarse inicialmente como
+    \[
+        I_{\mathrm{OL}}=I_{\mathrm{N,motor}}=3{,}4~\mathrm{A}.
+    \]
+    Con este ajuste, la protección electrónica clase~10 del variador actúa si se mantiene el
+    150\,\% de dicha corriente durante 60~s o el 200\,\% durante 3~s, equivalentes a 5,1~A y
+    6,8~A, respectivamente. Un dispositivo marcado en 5~A no puede validarse únicamente por
+    ese valor: si corresponde al ajuste de sobrecarga del motor resulta elevado respecto a
+    3,4~A; si protege la entrada del variador, debe seleccionarse según el número de catálogo
+    exacto del PowerFlex y la tabla de fusibles o interruptores recomendada por el fabricante.
+    \item El sensor ultrasónico 873P-DCAC1S-D5 posee un rango nominal de \textbf{150 a
+    1500~mm}, salida analógica de 4--20~mA, dos salidas PNP programables y un ángulo de haz de
+    aproximadamente $8^{\circ}$. La zona comprendida entre la cara del sensor y los primeros
+    150~mm es una \textbf{zona ciega}, por lo que no debe utilizarse para medir el nivel. Si
+    $H$ es la distancia fija entre el sensor y el fondo del tanque, la altura se obtiene como
+    \[
+        h(t)=H-d(t),
+    \]
+    donde $d(t)$ es la distancia medida. El programa del PLC debe declarar la lectura como no
+    válida cuando $d<150$~mm o $d>1500$~mm y debe verificar la presencia de eco antes de usar
+    el dato. También conviene mantener el sensor perpendicular a la superficie y alejado de
+    paredes, espuma o turbulencia, pues estas condiciones pueden desviar o absorber el eco.
+    \footnote{Rockwell Automation, catálogo \emph{Ultrasonic Proximity Sensors}, Bulletin
+    873P.}
+    \item El dosificador \textbf{Bürkert Type 8035} podría utilizarse como realimentación de
+    un lazo de control de caudal si la variante instalada dispone de una salida analógica de
+    4--20~mA proporcional al caudal. Esta señal se conectaría a una entrada analógica del PLC;
+    el controlador PID compararía el caudal medido con la referencia y modificaría la velocidad
+    de la bomba mediante la salida analógica dirigida al variador de frecuencia. El escalamiento
+    general de la señal puede expresarse como
+    \[
+        Q=Q_{4}+\frac{I-4}{16}\left(Q_{20}-Q_{4}\right),
+    \]
+    donde $Q_{4}$ y $Q_{20}$ son los caudales configurados para 4 y 20~mA, respectivamente.
+    Antes de implementar el lazo debe verificarse en la placa, el número de artículo y los
+    terminales del equipo que corresponda a la versión transmisora, ya que el Type~8035 también
+    se ofrece en configuraciones de dosificación con salidas discretas.
+    \footnote{Bürkert Fluid Control Systems, documentación técnica del \emph{Type 8035 Inline
+    Flowmeter or Batch Controller}.}
+    \item La mayoría de los sensores \textbf{requieren adaptación/escalamiento de señal por
+    software} en el PLC para entregar unidades que sirvan de información para el control.
+\end{enumerate}
+\begin{table}[htbp]
+\centering
+\caption{Reporte de Discrepancias Kaizen: Comparativa entre documentación histórica/nominal y estado físico real de la planta.}
+\label{tab:kaizen}
+\renewcommand{\arraystretch}{1.35}
+\small
+\begin{tabularx}{\textwidth}{|p{2.6cm}|X|X|X|}
+\hline
+\textbf{Componente / Tag ISA} & \textbf{Estado en Plano Histórico / Esperado} & \textbf{Estado Real Encontrado en Campo} & \textbf{Impacto / Acción Correctiva} \\ \hline
+
+\textbf{Sensores de Temperatura} \newline (TC12 / TST487) \newline \textit{Tags: TE/TT} & 
+Conectados al controlador Bulletin 900-TC formando parte de la instrumentación de proceso. & 
+Se encontraron físicamente desconectados del controlador; además, la salida del 900-TC no está cableada a ningún actuador térmico. & 
+Ruptura de causalidad (lazo abierto ciego). Se reconectaron al 900-TC únicamente para monitoreo indicativo en gabinete/HMI. \\ \hline
+
+\textbf{Sensor Ultrasónico y Presión} \newline (873P / PMC131) \newline \textit{Tags: LT / PT} & 
+Disponibilidad de salidas analógicas (4--20 mA) y salidas discretas programables (P1/P2). & 
+Salidas discretas P1 y P2 sin cablear; únicamente se utiliza el lazo analógico de 4--20 mA hacia el módulo 1762-IF2OF2. & 
+Las alarmas puntuales dependen exclusivamente de los sensores vibratorios (LSH/LSL) y del escalamiento por software en el PLC. \\ \hline
+
+\textbf{Sensor Ultrasónico (Zona Ciega)} \newline (873P-DCAC1S-D5) \newline \textit{Tag: LT} & 
+Medición lineal continua de nivel en toda la altura del tanque superior. & 
+Presenta una zona ciega de $150\text{ mm}$ desde la cara del emisor donde la lectura no es fiable. & 
+Limitar el Setpoint máximo debajo de la zona ciega y validar en Ladder ($150\text{ mm} \le d \le 1500\text{ mm}$) antes de calcular $h(t)=H-d(t)$. \\ \hline
+
+\textbf{Protección Térmica Motor} \newline (Pentax CMT 100 / PowerFlex 4M) & 
+Protección térmica dimensionada a $5\text{ A}$ según el tablero histórico. & 
+La placa del motor en triángulo ($230\text{ V}$) indica una corriente nominal de $3,4\text{ A}$. Un ajuste de $5\text{ A}$ resulta elevado para sobrecarga. & 
+Configurar el parámetro \texttt{P103} (\textit{Motor OL Current}) del variador en $3,4\text{ A}$ y verificar la coordinación con el disyuntor aguas arriba. \\ \hline
+
+\textbf{Electroválvulas Solenoide} \newline (Bürkert 6211) \newline \textit{Tags: XV-1 / XV-2} & 
+Apertura y cierre limpio al energizar/desenergizar la bobina a $230\text{ VAC}$. & 
+Una de las electroválvulas presentaba trabas mecánicas por acumulación de residuos internos. & 
+Se realizó desmontaje y limpieza interna (mantenimiento correctivo), restableciendo su conmutación normal. \\ \hline
+
+\textbf{Red Hidráulica} \newline (Tuberías PVC $1/2''$ y $3/4''$) & 
+Circuito cerrado estanco entre el tanque inferior y el superior. & 
+Presencia de fugas de agua en uniones y accesorios de PVC. & 
+Se ejecutó reajuste mecánico de uniones para eliminar perturbaciones no modeladas ($q_{\text{fuga}}$) en el balance de caudal. \\ \hline
+
+\textbf{Flujómetro / Dosificador} \newline (Bürkert 8035) \newline \textit{Tag: FT/FI} & 
+Posible integración como transmisor de caudal en lazo cerrado. & 
+Opera únicamente como indicador local; no está confirmado si la variante instalada posee módulo transmisor 4--20 mA cableado al PLC. & 
+Mantener como instrumentación indicativa fuera del lazo hasta verificar placa/terminales y escalar $Q = Q_4 + \frac{I-4}{16}(Q_{20}-Q_4)$. \\ \hline
+
+\textbf{Interfaz de Operador} \newline (PanelView C600) \newline \textit{Tag: HMI} & 
+Montaje firme en el panel frontal del gabinete de control. & 
+Fractura física en uno de los soportes mecánicos de sujeción de la pantalla. & 
+El equipo opera eléctricamente, pero se registra en el plan de mantenimiento preventivo para reparación estructural. \\ \hline
+
+\end{tabularx}
+\end{table}
