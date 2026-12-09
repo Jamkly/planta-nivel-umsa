@@ -1,0 +1,355 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introducción}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Hoy el PLC MicroLogix 1100 manda la velocidad al variador PowerFlex 4M con una señal analógica de 4--20~mA (salida O:1.0 del módulo 1762-IF2OF2 hacia los bornes 15 y 14 del variador) y la orden de marcha por un contacto (O:0/4). Con ese esquema, el PLC puede \emph{mandar} pero no puede \emph{saber} qué está haciendo el variador.
+
+El objetivo de este trabajo es reemplazar ese enlace por una red serie RS-485 con protocolo Modbus RTU. Con un solo cable de dos hilos, el PLC puede:
+\begin{itemize}
+    \item arrancar, parar y fijar la frecuencia del variador;
+    \item leer la frecuencia real, la corriente, el estado y el código de falla;
+    \item leer y escribir parámetros del variador sin tocar su teclado.
+\end{itemize}
+Además, la salida analógica O:1.0 queda libre para otro uso.
+
+\begin{guia}
+Este informe se arma por etapas: primero el cable, luego la configuración de los dos equipos, después un programa piloto que solo verifica la comunicación y, al final, el programa de control. En cada etapa se indica qué foto o captura falta. Antes de entregar, cambiar \texttt{\textbackslash guiastrue} por \texttt{\textbackslash guiasfalse} en \texttt{MODBUS.tex}.
+\end{guia}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Fundamentos}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsection{Comunicación serie y RS-485}
+
+En una comunicación serie los bits viajan uno detrás de otro por el mismo conductor. RS-485 es el estándar eléctrico más usado en la industria para hacerlo:
+\begin{itemize}
+    \item Usa \textbf{dos hilos en par trenzado} (A y B). El dato se codifica como la \emph{diferencia} de tensión entre ellos, por lo que el ruido que afecta a ambos hilos por igual se cancela.
+    \item Permite hasta 32 equipos en el mismo par y distancias de hasta 1200~m.
+    \item Es \emph{half-duplex}: por el mismo par se envía y se recibe, pero no al mismo tiempo.
+    \item En cada extremo de la línea se coloca una resistencia de terminación de 120~$\Omega$ entre A y B. En tramos cortos de laboratorio (pocos metros) suele funcionar sin ella, pero se recomienda ponerla.
+\end{itemize}
+
+\subsection{Protocolo Modbus RTU}
+
+Modbus es un protocolo maestro--esclavo: el \textbf{maestro} (el PLC) pregunta y el \textbf{esclavo} (el variador) responde. Cada esclavo tiene una dirección (nodo) de 1 a 247. Cada mensaje RTU tiene la forma:
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|}
+\hline
+Dirección (1 byte) & Función (1 byte) & Datos ($n$ bytes) & CRC (2 bytes) \\
+\hline
+\end{tabular}
+\end{center}
+
+Los datos del variador se organizan en \emph{registros de retención} de 16 bits. Se usan tres funciones:
+
+\begin{table}[H]
+\centering\small
+\caption{Funciones Modbus que acepta el PowerFlex 4M.}
+\begin{tabular}{@{}c l@{}}
+\toprule
+\textbf{Código} & \textbf{Función} \\
+\midrule
+03 & Leer registros de retención \\
+06 & Escribir un registro \\
+16 & Escribir varios registros \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Base 0 y base 1.} Algunos maestros numeran los registros desde 0 y otros desde 1, así que la misma variable puede aparecer como 8192 o como 8193. El manual del PowerFlex 4M lo advierte explícitamente. Por eso el programa piloto (Sección~\ref{sec:piloto}) empieza leyendo un registro conocido para confirmar el desfase.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Fabricación del cable}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsection{Puerto del variador: RJ45 (DSI)}
+
+El PowerFlex 4M tiene un conector RJ45 en el frente, rotulado RS485 (DSI). \textbf{Solo se usan los pines 4 y 5}; los demás llevan alimentación para periféricos de Rockwell y no deben conectarse.
+
+\begin{table}[H]
+\centering\small
+\caption{Pines del conector RJ45 del PowerFlex 4M (manual 22F-UM001, apéndice C).}
+\begin{tabular}{@{}c l@{}}
+\toprule
+\textbf{Pin} & \textbf{Señal} \\
+\midrule
+4 & TxRxD+ \\
+5 & TxRxD-- \\
+1, 2, 3, 6, 7, 8 & \textbf{No conectar} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Puerto del PLC: canal 0, mini-DIN de 8 pines}
+
+El canal 0 del MicroLogix 1100 es un puerto combinado RS-232/RS-485 con conector mini-DIN de 8 pines.
+
+\begin{table}[H]
+\centering\small
+\caption{Pines RS-485 del canal 0 del MicroLogix 1100 (manual 1763-UM001).}
+\begin{tabular}{@{}c l@{}}
+\toprule
+\textbf{Pin} & \textbf{Señal} \\
+\midrule
+1 & B (+) \\
+8 & A (--) \\
+2 & GND (común) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Rockwell vende el cable 1763-NC01, que termina en una bornera con B(+), A(--) y común; si no se tiene, se arma uno con un conector mini-DIN de 8 pines.
+
+\subsection{Conexión}
+
+\begin{table}[H]
+\centering\small
+\caption{Conexión punto a punto PLC -- variador.}
+\label{tab:cable}
+\begin{tabular}{@{}l c c l@{}}
+\toprule
+\textbf{PLC (mini-DIN)} & & \textbf{Variador (RJ45)} & \textbf{Color del par} \\
+\midrule
+Pin 1 -- B (+) & $\longleftrightarrow$ & Pin 4 -- TxRxD+ & \completar[color] \\
+Pin 8 -- A (--) & $\longleftrightarrow$ & Pin 5 -- TxRxD-- & \completar[color] \\
+Blindaje & $\longleftrightarrow$ & Borne 16 del variador (blindaje RS485) & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+    \item Usar cable de par trenzado (por ejemplo, un par de un cable UTP Cat5e) y conectar el blindaje a tierra \textbf{en un solo extremo}.
+    \item \textbf{Nunca conectar los pines 1, 8 y 5 del PLC al mismo tiempo}: el manual advierte que puede dañar el canal 0.
+    \item Si no hay comunicación, el primer intento es \textbf{intercambiar A y B}: los fabricantes no coinciden en qué llaman ``+'' y ``--''.
+\end{itemize}
+
+\begin{guia}
+Documentar con fotos: (1) el cable UTP pelado y el orden de colores en el RJ45 antes de crimpar, (2) el conector mini-DIN o el 1763-NC01, (3) la prueba de continuidad con el multímetro pin a pin, (4) el cable conectado en ambos equipos.
+\end{guia}
+
+\subirimagen[0.7]{Fotos del cable fabricado y de la prueba de continuidad.}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Configuración del variador PowerFlex 4M}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Los parámetros se cambian desde el teclado del variador. Los de comunicación (C302 a C306) \textbf{solo se aplican después de apagar y volver a encender el variador}.
+
+\begin{table}[H]
+\centering\small
+\caption{Parámetros del variador para control por Modbus.}
+\label{tab:param_vfd}
+\begin{tabular}{@{}l l c p{6cm}@{}}
+\toprule
+\textbf{Parámetro} & \textbf{Nombre} & \textbf{Valor} & \textbf{Comentario} \\
+\midrule
+C302 & Vel. datos com & 4 & 19\,200~baudios \\
+C303 & Direc nodo com & 1 & Dirección del esclavo \\
+C304 & Acc. pérd. comun & 0 & Falla F081 si se pierde la comunicación (seguro) \\
+C305 & Tmp. pérd. comun & 5,0~s & Tiempo sin mensajes antes de actuar \\
+C306 & Formato com & 0 & RTU 8-N-1 \\
+P106 & Fuente arranque & 5 & Marcha/paro desde el puerto RS485 \\
+P108 & Referencia veloc & 5 & Frecuencia desde el puerto RS485 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{guia}
+Antes de cambiar P106 y P108, anotar sus valores actuales (hoy P108 = 3, entrada 4--20~mA) para poder volver atrás. Fotografiar la pantalla del variador con cada parámetro ya cambiado. Después del ciclo de energía, revisar \texttt{d015} [Estado de com]: muestra si hay tráfico en el puerto.
+\end{guia}
+
+\textbf{Puente 01--11.} Con P106 = 5 la orden de paro también llega por la red, pero el borne 01 (paro) del variador sigue activo: debe estar cerrado (puente 01--11) o conectado a una parada de emergencia, porque si está abierto el variador no arranca.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Configuración del canal 0 del PLC}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+En RSLogix 500: \emph{Controller} $\rightarrow$ \emph{Channel Configuration} $\rightarrow$ pestaña \emph{Channel 0}.
+
+\begin{table}[H]
+\centering\small
+\caption{Configuración del canal 0 como maestro Modbus RTU.}
+\begin{tabular}{@{}l l@{}}
+\toprule
+\textbf{Campo} & \textbf{Valor} \\
+\midrule
+Driver & Modbus RTU Master \\
+Baud Rate & 19200 \\
+Parity & NONE \\
+Stop Bits & 1 \\
+Protocol Control & No Handshaking (485 Network) \\
+Pre-Transmit Delay & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subirimagen[0.7]{Captura de la pantalla Channel Configuration con el canal 0 configurado.}
+
+\textbf{Importante.} Mientras el canal 0 esté en Modbus RTU Master, ya no se puede usar para conectar la PC por cable serie. La programación se hace por Ethernet (canal 1), así que antes de descargar esta configuración hay que confirmar que la IP del PLC funciona (ver el informe \emph{IP del PLC}).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Mapa de registros del variador}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{table}[H]
+\centering\small
+\caption{Registros del PowerFlex 4M (manual 22F-UM001, apéndice C). La columna MSG es la dirección que se escribe en la instrucción MSG del MicroLogix (base 1, a confirmar con el piloto).}
+\label{tab:registros}
+\begin{tabular}{@{}l c c c p{5cm}@{}}
+\toprule
+\textbf{Dato} & \textbf{Registro} & \textbf{MSG} & \textbf{Función} & \textbf{Formato} \\
+\midrule
+Comando lógico & 8192 & 8193 & 06 & Bits (Tabla~\ref{tab:comando}) \\
+Referencia de frecuencia & 8193 & 8194 & 06 & Hz $\times$ 10 (300 = 30,0~Hz) \\
+Estado lógico & 8448 & 8449 & 03 & Bits (Tabla~\ref{tab:estado}) \\
+Código de falla & 8449 & 8450 & 03 & 0 = sin falla \\
+Frecuencia de salida & 8451 & 8452 & 03 & Hz $\times$ 10 \\
+Parámetro P$xxx$ / d$xxx$ & $xxx$ & $xxx$+1 & 03 / 06 & Según el parámetro \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Bits del comando lógico (registro 8192).}
+\label{tab:comando}
+\begin{tabular}{@{}c l@{}}
+\toprule
+\textbf{Bit} & \textbf{Significado} \\
+\midrule
+0 & 1 = Parar \\
+1 & 1 = Arrancar \\
+3 & 1 = Borrar fallas \\
+5,4 & 01 = Avance, 10 = Retroceso \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Valores útiles: \textbf{arrancar en avance} = bit~1 + bit~4 = $2 + 16 = 18$; \textbf{parar} = 1; \textbf{borrar fallas} = 8.
+
+\begin{table}[H]
+\centering\small
+\caption{Bits del estado lógico (registro 8448).}
+\label{tab:estado}
+\begin{tabular}{@{}c l@{}}
+\toprule
+\textbf{Bit} & \textbf{Significado} \\
+\midrule
+0 & Preparado \\
+1 & En marcha \\
+3 & Girando en avance \\
+7 & En falla \\
+8 & En la frecuencia de referencia \\
+9 & Referencia controlada por comunicación \\
+10 & Marcha/paro controlado por comunicación \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Programa piloto: verificar la comunicación}
+\label{sec:piloto}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Antes de mover el motor, se comprueba que el PLC lee al variador. El piloto solo \emph{lee}; no escribe nada.
+
+\subsection{La instrucción MSG}
+
+La instrucción \texttt{MSG} envía un mensaje por un canal. Usa un bloque de control (archivo MG, por ejemplo MG9:0) y se configura en su ventana \emph{Setup Screen}:
+
+\begin{table}[H]
+\centering\small
+\caption{Configuración de la MSG de lectura del estado.}
+\begin{tabular}{@{}l l@{}}
+\toprule
+Channel & 0 \\
+Modbus Command & 03 Read Holding Registers \\
+Data Table Address (destino en el PLC) & N10:0 \\
+Size in Elements & 4 \\
+Slave Node Address & 1 \\
+Modbus Data Address & 8449 (lee 8448 a 8451) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Con una sola lectura de 4 registros se obtienen estado (N10:0), código de falla (N10:1), un registro intermedio (N10:2) y frecuencia de salida (N10:3).
+
+\subsection{Renglones del piloto}
+
+\begin{enumerate}
+    \item \textbf{Disparo periódico:} un temporizador T4:10 de 0,5~s que se reinicia solo genera un pulso.
+    \item \textbf{MSG de lectura:} se ejecuta con el pulso si la MSG anterior ya terminó (bit \texttt{MG9:0/DN} o \texttt{MG9:0/ER}).
+    \item \textbf{Diagnóstico:} si \texttt{MG9:0/ER} se activa, se copia el código de error a N10:20 y se cuenta en N10:21.
+\end{enumerate}
+
+\textbf{Prueba de éxito.} Con el variador energizado y detenido, N10:0 debe tener el bit~0 (Preparado) en 1. Si N10:0 llega con valores sin sentido, probar leer en 8448 en lugar de 8449 (desfase de base). Si la MSG da error de tiempo agotado, revisar cable, A/B invertidos, velocidad y nodo.
+
+\begin{guia}
+Capturar: (1) cada renglón del piloto en RSLogix 500, (2) la ventana de configuración de la MSG, (3) la tabla N10 en línea mostrando el estado y la frecuencia leídos. Si aparece error, capturar el código del bloque MG.
+\end{guia}
+
+\subirimagen[0.85]{Capturas del programa piloto y de los datos leídos en línea.}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Programa de control de velocidad}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Una vez confirmada la lectura, se agregan las escrituras:
+
+\begin{enumerate}
+    \item \textbf{Comando:} N10:10 = 18 (marcha) o 1 (paro), según la lógica de la planta (selector, HMI o permisivos de nivel).
+    \item \textbf{Referencia:} N10:11 = frecuencia deseada $\times$ 10, limitada entre 0 y 400 (40~Hz, el máximo fijado en P105). Puede venir del setpoint del HMI o de la salida del controlador de nivel.
+    \item \textbf{MSG de escritura:} función 16 que escribe N10:10 y N10:11 en 8192--8193 (Modbus Data Address 8193, 2 elementos). Se ejecuta de forma alternada con la MSG de lectura, porque el canal atiende un mensaje a la vez.
+    \item \textbf{Vigilancia:} si la MSG de escritura falla varias veces seguidas, se marca una alarma. Si el PLC deja de escribir, el variador para solo por C304/C305 (falla F081).
+\end{enumerate}
+
+\subsection{Lectura de otros datos del variador}
+
+Con la misma MSG de lectura y otra dirección se puede leer cualquier parámetro de visualización:
+
+\begin{table}[H]
+\centering\small
+\caption{Datos de diagnóstico útiles para el HMI.}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+\textbf{Parámetro} & \textbf{Dato} & \textbf{Unidad} \\
+\midrule
+d001 & Frecuencia de salida & Hz $\times$ 10 \\
+d003 & Corriente de salida & A $\times$ 100 \\
+d004 & Tensión de salida & V $\times$ 10 \\
+d005 & Tensión del bus DC & V \\
+d007--d009 & Últimas fallas & código \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{guia}
+Verificar en el manual la escala exacta de cada parámetro d$xxx$ que se use y confirmar su lectura comparando con la pantalla del variador.
+\end{guia}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Pruebas y resultados}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{guia}
+Pruebas propuestas: (1) marcha y paro desde el PLC; (2) escalones de referencia 20 $\rightarrow$ 25 $\rightarrow$ 30~Hz, comparando referencia escrita y frecuencia leída; (3) desconectar el cable con el motor girando y comprobar que el variador para por F081. Registrar resultados en una tabla y con fotos de la pantalla del variador.
+\end{guia}
+
+\completar[Tabla y gráficas de las pruebas.]
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conclusiones}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\completar[Redactar al terminar las pruebas.]
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section*{Referencias}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{enumerate}
+    \item Rockwell Automation, \emph{PowerFlex 4M Variador de frecuencia ajustable de CA, Manual del usuario}, publicación 22F-UM001C-ES-E, apéndice C: Protocolo RS485 (DSI).
+    \item Rockwell Automation, \emph{MicroLogix 1100 Programmable Controllers User Manual}, publicación 1763-UM001F-EN-P, 2017.
+    \item Modbus Organization, \emph{Modbus over Serial Line Specification and Implementation Guide V1.02}, 2006.
+\end{enumerate}

@@ -1,0 +1,159 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introducción}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+El PLC MicroLogix 1100 de la planta se programa y se supervisa por Ethernet (canal 1): RSLogix 500, RSLinx, el servidor del dashboard en Python y la base de datos se comunican con él a través de su dirección IP. Durante el semestre la IP se ``perdió'' varias veces y hubo que volver a asignarla.
+
+Este informe explica por qué ocurre, cómo asignar la IP con la herramienta BOOTP/DHCP de Rockwell desde una laptop con Windows~10 y cómo dejarla fija para que no se vuelva a borrar.
+
+\begin{guia}
+Para completar este informe se necesitan capturas de: la herramienta BOOTP/DHCP Server, la configuración de red de Windows, RSLinx (RSWho) y la ventana Channel Configuration de RSLogix 500. En cada sección se indica cuál. Antes de entregar, cambiar \texttt{\textbackslash guiastrue} por \texttt{\textbackslash guiasfalse} en \texttt{IP\_PLC.tex}.
+\end{guia}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conceptos básicos de red}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{itemize}
+    \item \textbf{Dirección MAC:} identificador físico de la tarjeta de red, grabado de fábrica. En el MicroLogix 1100 está en una etiqueta del equipo (formato \texttt{00:00:BC:xx:xx:xx}).
+    \item \textbf{Dirección IP:} dirección lógica que identifica al equipo en la red, por ejemplo \texttt{192.168.1.30}.
+    \item \textbf{Máscara de subred:} indica qué parte de la IP identifica la red. Con \texttt{255.255.255.0}, todos los equipos \texttt{192.168.1.x} están en la misma red y se ven sin necesidad de router.
+    \item \textbf{Puerta de enlace (gateway):} equipo que conecta con otras redes; en la planta es el router (\texttt{192.168.1.1}).
+    \item \textbf{BOOTP y DHCP:} protocolos con los que un equipo pide su IP a un servidor al encenderse. BOOTP asigna una IP fija según la MAC; DHCP puede asignar direcciones dinámicas.
+\end{itemize}
+
+\subsection{Direcciones de la red de la planta}
+
+\begin{table}[H]
+\centering\small
+\caption{Plan de direcciones usado en la planta.}
+\label{tab:ips}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+\textbf{Equipo} & \textbf{IP} & \textbf{Asignación} \\
+\midrule
+Router & 192.168.1.1 & Fija \\
+PLC MicroLogix 1100 (canal 1) & 192.168.1.30 & Fija en el PLC \\
+Laptop de ingeniería & 192.168.1.77 & Fija en Windows \\
+Celular de pruebas (dashboard) & 192.168.1.90 & Fija \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{¿Por qué se borra la IP del PLC?}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Según el manual 1763-UM001, la configuración de red del canal 1 se puede obtener de dos formas: por una petición BOOTP/DHCP al encender, o escribiéndola a mano en RSLogix 500. Los casos que hacen que el PLC ``pierda'' su IP son:
+
+\begin{enumerate}
+    \item \textbf{BOOTP habilitado sin servidor.} De fábrica el PLC tiene \emph{BOOTP Enable} activado. En cada encendido pide su IP a un servidor BOOTP; si no hay ninguno en la red (la laptop apagada o sin la herramienta abierta), se queda sin dirección. Es la causa más común.
+    \item \textbf{Descargar un programa con otra configuración de canal.} La configuración del canal 1 (IP, máscara, BOOTP/DHCP) se guarda \emph{dentro del programa}. Si se descarga un archivo \texttt{.RSS} hecho en otra PC, con otra IP o con BOOTP activado, la IP del PLC cambia por la del archivo.
+    \item \textbf{Pérdida del programa en memoria.} Si el PLC pierde su programa (por ejemplo, tras mucho tiempo desenergizado con la batería agotada), vuelve a la configuración por defecto, con BOOTP activado e IP 0.0.0.0.
+    \item \textbf{DHCP habilitado.} Si el PLC toma la IP de un servidor DHCP (como el del router), puede recibir una dirección diferente en cada encendido. El manual advierte que el PLC debe tener una dirección \emph{fija}.
+\end{enumerate}
+
+La solución definitiva es la misma en todos los casos: asignar la IP una vez y \textbf{dejar BOOTP y DHCP deshabilitados}, guardando esa configuración en el programa que se descarga.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Preparar la laptop con Windows 10}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Windows 10 no trae un servidor DHCP propio. Para asignar la IP al PLC se usa la herramienta gratuita \textbf{BOOTP/DHCP Server} de Rockwell Automation, que se instala junto con RSLinx o se descarga por separado. No hace falta ninguna máquina virtual.
+
+\subsection{IP fija en la tarjeta de red de la laptop}
+
+\begin{enumerate}
+    \item Panel de control $\rightarrow$ Redes e Internet $\rightarrow$ Centro de redes $\rightarrow$ \emph{Cambiar configuración del adaptador}.
+    \item Clic derecho en el adaptador Ethernet $\rightarrow$ Propiedades $\rightarrow$ \emph{Protocolo de Internet versión 4 (TCP/IPv4)} $\rightarrow$ Propiedades.
+    \item Elegir \emph{Usar la siguiente dirección IP}: IP \texttt{192.168.1.77}, máscara \texttt{255.255.255.0}, puerta de enlace \texttt{192.168.1.1}.
+    \item Desactivar el WiFi mientras se trabaja con el PLC, para que Windows no envíe el tráfico por otra red.
+\end{enumerate}
+
+\subirimagen[0.6]{Captura de las propiedades TCP/IPv4 de la laptop.}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Asignar la IP con BOOTP/DHCP Server}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{enumerate}
+    \item Conectar la laptop y el PLC al mismo switch o router (o directo con un cable de red).
+    \item Abrir \emph{BOOTP/DHCP Server}. La primera vez pide la configuración de red: máscara \texttt{255.255.255.0} y puerta de enlace \texttt{192.168.1.1}.
+    \item Apagar y encender el PLC. En el panel \emph{Request History} aparece la MAC del PLC repitiéndose cada pocos segundos (está pidiendo su IP).
+    \item Doble clic en esa MAC. En la ventana \emph{New Entry}, escribir la IP \texttt{192.168.1.30} y una descripción (por ejemplo, \emph{PLC planta de nivel}). Aceptar.
+    \item La entrada pasa a la \emph{Relation List}. Cuando el PLC vuelve a pedir, recibe la IP y la columna IP Address del historial muestra la dirección asignada.
+    \item Con la entrada seleccionada en la Relation List, pulsar \textbf{Disable BOOTP/DHCP}. El PLC deja de pedir IP en cada encendido y guarda la que recibió.
+\end{enumerate}
+
+\begin{guia}
+Capturar: (1) la ventana de configuración inicial de la herramienta, (2) el Request History con la MAC del PLC, (3) la ventana New Entry con la IP, (4) el mensaje de confirmación de \emph{Disable BOOTP/DHCP}. Anotar la MAC del PLC en la Tabla~\ref{tab:ips}.
+\end{guia}
+
+\subirimagen[0.75]{Capturas de la herramienta BOOTP/DHCP Server en cada paso.}
+
+\textbf{Comprobación.} En una ventana de comandos (\texttt{cmd}) ejecutar \texttt{ping 192.168.1.30}. Si responde, la IP quedó asignada. Luego, en RSLinx $\rightarrow$ RSWho, con el driver \emph{EtherNet/IP} o \emph{Ethernet devices}, debe aparecer el MicroLogix 1100.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Dejar la IP fija en el programa}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Como la configuración del canal 1 viaja dentro del programa, hay que asegurarse de que el proyecto de RSLogix 500 tenga la misma IP y BOOTP deshabilitado. Si no, la próxima descarga la vuelve a cambiar.
+
+\begin{enumerate}
+    \item En RSLogix 500, abrir el proyecto de la planta.
+    \item \emph{Controller} $\rightarrow$ \emph{Channel Configuration} $\rightarrow$ pestaña \emph{Chan.~1 -- System}.
+    \item Desmarcar \textbf{BOOTP Enable} y \textbf{DHCP Enable}.
+    \item Escribir IP \texttt{192.168.1.30}, máscara \texttt{255.255.255.0} y gateway \texttt{192.168.1.1}.
+    \item Aplicar, guardar el proyecto y descargarlo al PLC.
+    \item Apagar y encender el PLC y repetir el \texttt{ping}. Si responde, la IP ya no depende de la laptop.
+\end{enumerate}
+
+\subirimagen[0.7]{Captura de Channel Configuration, canal 1, con BOOTP y DHCP deshabilitados.}
+
+\textbf{Regla del grupo.} Todo archivo \texttt{.RSS} que se suba al repositorio debe tener esta configuración de canal 1. Antes de descargar un programa recibido de otra persona, revisar su Channel Configuration.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Ver la IP desde la pantalla del PLC}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+El MicroLogix 1100 tiene una pantalla LCD con menú. Desde ella se puede consultar la configuración Ethernet sin conectar la laptop, lo que sirve para saber rápidamente si el PLC perdió la IP.
+
+\begin{guia}
+Navegar el menú de la pantalla LCD del PLC hasta la información de Ethernet (dirección IP y MAC), fotografiar cada pantalla del recorrido y anotar las teclas presionadas. Con eso se completa esta sección.
+\end{guia}
+
+\subirimagen[0.6]{Fotos del menú LCD del PLC mostrando la IP.}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Solución de problemas}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{table}[H]
+\centering\small
+\caption{Síntomas frecuentes y qué revisar.}
+\begin{tabular}{@{}p{5cm} p{9.5cm}@{}}
+\toprule
+\textbf{Síntoma} & \textbf{Qué revisar} \\
+\midrule
+El PLC no responde al \texttt{ping} después de encenderlo & BOOTP sigue habilitado y no hay servidor: repetir la asignación y pulsar \emph{Disable BOOTP/DHCP}. \\
+La MAC no aparece en el Request History & BOOTP ya está deshabilitado (el PLC tiene una IP, quizá otra) o hay un firewall bloqueando: permitir la herramienta en el Firewall de Windows. \\
+Responde al \texttt{ping} pero RSLinx no lo ve & Driver de RSLinx mal configurado: usar \emph{Ethernet devices} y agregar la IP a mano. \\
+La IP cambió después de descargar un programa & El \texttt{.RSS} tenía otra configuración de canal 1: corregirla y volver a descargar. \\
+Funciona con cable pero no con el router & La laptop o el PLC están en otra subred: revisar la máscara y que la laptop no tome IP por WiFi. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conclusiones}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\completar[Redactar después de aplicar el procedimiento en la planta.]
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section*{Referencias}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{enumerate}
+    \item Rockwell Automation, \emph{MicroLogix 1100 Programmable Controllers User Manual}, publicación 1763-UM001F-EN-P, 2017, cap. ``Connecting to Networks via Ethernet Interface''.
+    \item Rockwell Automation, \emph{BOOTP/DHCP Server}, herramienta y ayuda en línea.
+\end{enumerate}

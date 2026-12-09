@@ -1,0 +1,310 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introducción}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Este semestre se instaló en la planta de nivel un actuador de temperatura: una resistencia calefactora de 2~kW a 220~VAC que se enciende y apaga con un relé de estado sólido (SSR). Con esto, la rama de temperatura deja de ser solo indicativa y pasa a tener un lazo propio.
+
+El documento recorre el sistema desde lo más básico hasta el control aplicado: qué es la temperatura y cómo se mide, los dos sensores de la planta, el controlador Allen-Bradley 900-TC16, el cableado del SSR, el enclavamiento por nivel que protege la resistencia, el envío de la señal al PLC y, al final, el control ON/OFF funcionando.
+
+\begin{guia}
+Este informe se arma por etapas. Cada cuadro rojo indica qué fotografía, dato o captura falta. Envíen el material (fotos, notas en Word, capturas de RSLogix) y se incorpora al texto. Antes de entregar, cambien \texttt{\textbackslash guiastrue} por \texttt{\textbackslash guiasfalse} en \texttt{TEMPERATURA.tex}.
+\end{guia}
+
+\subsection{Objetivos}
+\begin{itemize}
+    \item Identificar y caracterizar los sensores de temperatura de la planta (termopar y Pt100).
+    \item Configurar el controlador 900-TC16 para el sensor elegido y para control ON/OFF.
+    \item Cablear el relé de estado sólido y la resistencia de forma segura, con enclavamiento por nivel bajo.
+    \item Llevar la medición de temperatura al PLC MicroLogix 1100 y programar la supervisión del lazo.
+    \item Verificar el funcionamiento con un ensayo de calentamiento registrado.
+\end{itemize}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Fundamentos de medición de temperatura}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsection{Temperatura y calor}
+
+La temperatura mide la energía cinética media de las partículas de un cuerpo; el calor es la energía que se transfiere entre dos cuerpos por su diferencia de temperatura. En el tanque, la resistencia entrega calor al agua y su temperatura sube según
+\begin{equation}
+  m\,c_p\,\frac{dT}{dt} = P_{\text{res}} - P_{\text{pérdidas}},
+\end{equation}
+donde $m$ es la masa de agua, $c_p \approx 4186$~J/(kg\,°C) su calor específico y $P_{\text{res}}$ la potencia de la resistencia. Para un volumen fijo, el calentamiento es lento (constantes de tiempo de minutos), lo que justifica un control ON/OFF con histéresis.
+
+\subsection{Termopar}
+
+Un termopar está formado por dos metales distintos unidos en un extremo (unión caliente). Por efecto Seebeck aparece una tensión de pocos milivoltios proporcional a la diferencia de temperatura entre la unión caliente y la unión fría (los bornes del instrumento). El controlador mide la temperatura de los bornes y la suma (\emph{compensación de unión fría}).
+
+\begin{itemize}
+    \item \textbf{Tipo K} (cromel--alumel): $\approx 41~\mu$V/°C, rango amplio; el más común.
+    \item \textbf{Tipo J} (hierro--constantán): $\approx 52~\mu$V/°C, hasta unos 750~°C.
+    \item Se respeta la polaridad y, si se extiende el cable, se usa cable de extensión del mismo tipo.
+\end{itemize}
+
+\subsection{Termorresistencia Pt100 (RTD)}
+
+Una Pt100 es un hilo de platino cuya resistencia vale 100~$\Omega$ a 0~°C y aumenta casi linealmente con la temperatura:
+\begin{equation}
+  R(T) \approx R_0\,(1+\alpha T), \qquad R_0 = 100~\Omega,\quad \alpha = 0{,}00385~\text{°C}^{-1}.
+\end{equation}
+A 100~°C vale unos 138,5~$\Omega$. Se conecta a 2, 3 o 4 hilos; la conexión a 3 hilos compensa la resistencia de los cables y es la que admite el 900-TC16.
+
+\begin{table}[H]
+\centering\small
+\caption{Comparación entre termopar y Pt100 para el tanque de la planta.}
+\label{tab:tc_vs_rtd}
+\begin{tabular}{@{}p{4cm} p{5cm} p{5cm}@{}}
+\toprule
+\textbf{Característica} & \textbf{Termopar (K o J)} & \textbf{Pt100} \\
+\midrule
+Principio & Tensión por efecto Seebeck & Variación de resistencia \\
+Exactitud típica & $\pm$1,5 a 2,5~°C & $\pm$0,3 a 0,8~°C (clase B) \\
+Rango útil & Muy amplio & $-$200 a 600~°C \\
+Cableado & 2 hilos con polaridad & 3 hilos \\
+Uso recomendado aquí & Respaldo o alarma & Medición principal (agua 15--80~°C) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Para agua entre temperatura ambiente y 80~°C, la Pt100 es más exacta y estable, por lo que se propone como sensor principal del lazo.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Sensores instalados en la planta}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{guia}
+Fotografiar cada sensor: (1) vista general montado en el tanque, (2) placa o etiqueta con el código completo, (3) cabezal abierto mostrando los bornes y colores de cables. Copiar el código de pedido exacto de la etiqueta (por ejemplo, \texttt{TC12-xxxx}). Subir las fotos a \texttt{Latex/Graficos/} o enviarlas por el chat.
+\end{guia}
+
+\subsection{Termopar Endress+Hauser Omnigrad M TC12 (TE-102A)}
+
+\subirimagen[0.6]{Foto del termopar TC12 montado y de su etiqueta.}
+
+\begin{table}[H]
+\centering\small
+\caption{Datos del termopar (completar con la etiqueta).}
+\begin{tabular}{@{}l l@{}}
+\toprule
+Código de pedido & \completar \\
+Tipo de termopar & \completar[K o J] \\
+Unión & \completar[aislada / a tierra] \\
+Longitud de inserción & \completar \\
+Colores de cables (+ / --) & \completar \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Termorresistencia Pt100 Endress+Hauser (TE-102B)}
+
+\subirimagen[0.6]{Foto de la termorresistencia montada, de su etiqueta y de su cabezal con los 3 hilos.}
+
+\begin{table}[H]
+\centering\small
+\caption{Datos de la termorresistencia (completar con la etiqueta).}
+\begin{tabular}{@{}l l@{}}
+\toprule
+Código de pedido & \completar \\
+Elemento & Pt100 \\
+Número de hilos & \completar[2 / 3 / 4] \\
+Clase de exactitud & \completar[A / B] \\
+Colores de cables & \completar \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Controlador Allen-Bradley 900-TC16}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+El 900-TC16 es un controlador de temperatura de panel (48 × 48~mm) con una entrada universal (termopar, Pt100 o señal analógica según el modelo), salida de control, alarmas y, según la versión, salida de transferencia (retransmisión de la medición).
+
+\begin{guia}
+Fotografiar el frente del 900-TC16 y la etiqueta lateral con el número de catálogo completo (por ejemplo, \texttt{900-TC16ACGTZ25}). Ese número define qué salidas tiene (relé, tensión para SSR, corriente) y si tiene salida de transferencia o comunicación. También fotografiar la bornera trasera.
+\end{guia}
+
+\subirimagen[0.6]{Frente del 900-TC16 y etiqueta con el número de catálogo.}
+
+\subsection{Una sola entrada de sensor}
+
+El 900-TC16 tiene \textbf{una sola entrada} de temperatura (bornes 3, 4 y 5). Puede leer el termopar \emph{o} la Pt100, no ambos a la vez. Por eso hay que elegir el sensor principal y dejar el otro desconectado o llevarlo a otro instrumento.
+
+\begin{table}[H]
+\centering\small
+\caption{Conexión del sensor a los bornes del 900-TC16 (manual 900-UM007; confirmar con la etiqueta de bornes del equipo).}
+\label{tab:bornes_sensor}
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+\textbf{Sensor} & \textbf{Borne 3} & \textbf{Borne 4} & \textbf{Borne 5} \\
+\midrule
+Termopar & -- & -- (negativo) & + (positivo) \\
+Pt100 (3 hilos) & A & B & B \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Configuración del tipo de entrada}
+
+El tipo de sensor se elige con el parámetro \texttt{in-t} del grupo de \emph{configuración inicial}:
+
+\begin{enumerate}
+    \item Mantener presionada la tecla \textbf{O} (nivel) al menos 3~s para pasar del grupo de operación al de configuración inicial.
+    \item En pantalla aparece \texttt{in-t}. Con las flechas, cambiar el valor según la Tabla~\ref{tab:int}.
+    \item Esperar 2~s sin tocar teclas (o presionar \textbf{O}/\textbf{M}) para que el valor se guarde.
+    \item Si se conectó una Pt100 con un tipo de entrada de termopar, aparece \texttt{s.err}: revisar el cableado y apagar y encender el controlador.
+\end{enumerate}
+
+\begin{table}[H]
+\centering\small
+\caption{Valores de \texttt{in-t} para los sensores de la planta (Tabla 3.C del manual 900-UM007).}
+\label{tab:int}
+\begin{tabular}{@{}l c l@{}}
+\toprule
+\textbf{Sensor} & \textbf{in-t} & \textbf{Rango} \\
+\midrule
+Pt100 & 0 & $-200$ a 850~°C (resolución 1~°C) \\
+Pt100 & 1 & $-199{,}9$ a 500,0~°C (resolución 0,1~°C) \\
+Pt100 & 2 & 0,0 a 100,0~°C \textbf{(recomendado para agua)} \\
+Termopar K & 5 & $-200$ a 1300~°C (valor de fábrica) \\
+Termopar K & 6 & $-20{,}0$ a 500,0~°C \\
+Termopar J & 7 & $-100$ a 850~°C \\
+Termopar J & 8 & $-20{,}0$ a 400,0~°C \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Configuración del control ON/OFF}
+
+\begin{enumerate}
+    \item En el grupo de configuración inicial, poner el parámetro \texttt{cntl} en \texttt{onof} (control ON/OFF en lugar de PID).
+    \item Definir la acción directa/inversa: para calentar se usa acción \emph{inversa} (la salida se activa cuando la temperatura está por debajo del setpoint).
+    \item En el grupo de ajuste, fijar la histéresis \texttt{hys} (por ejemplo, 1,0~°C) para evitar que la resistencia conmute muy seguido.
+    \item Volver al grupo de operación y fijar el setpoint (por ejemplo, 40~°C).
+\end{enumerate}
+
+\begin{guia}
+Registrar con fotos cada pantalla que se configure (\texttt{in-t}, \texttt{cntl}, \texttt{hys}, setpoint, alarma) y anotar el valor final. Si algún nombre de parámetro no coincide con lo que muestra el equipo, anotar el que aparece.
+\end{guia}
+
+\subsection{Alarma de sobretemperatura}
+
+Se configura la alarma 1 como alarma de límite superior (por ejemplo, 70~°C) con su salida auxiliar. Esta salida sirve como segunda protección: si se activa, corta la resistencia aunque la salida de control siga activa.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Etapa de potencia: relé de estado sólido y resistencia}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsection{Relé de estado sólido Digimatics SSR-1 DA4840}
+
+El SSR conmuta la resistencia sin partes móviles. Su entrada de control es de corriente continua (3--32~VDC) y su salida conmuta carga alterna de hasta 480~VAC; la corriente nominal se confirma en la placa del equipo.
+
+\begin{table}[H]
+\centering\small
+\caption{Datos del relé de estado sólido y de la resistencia.}
+\begin{tabular}{@{}l l@{}}
+\toprule
+Modelo SSR & Digimatics SSR-1 DA4840 \\
+Entrada de control & 3--32~VDC (bornes 3 + / 4 --) \\
+Salida & 24--480~VAC (bornes 1 y 2), corriente nominal \completar[según placa] \\
+Resistencia & 2~kW, 220~VAC \\
+Corriente de la resistencia & $I = P/V = 2000/220 \approx 9{,}1$~A \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Disipación.} Un SSR cae alrededor de 1,5~V cuando conduce, así que con 9~A disipa unos 14~W. Debe ir montado sobre un disipador con pasta térmica; sin disipador se daña.
+
+\textbf{Protección.} La rama de la resistencia necesita su propia protección (termomagnético de 16~A, curva C) y conductor de al menos 2,5~mm$^2$. No debe colgarse de -F4 (5~A).
+
+\subirimagen[0.6]{Foto del SSR montado en su disipador y de la resistencia instalada.}
+
+\subsection{Cómo llega la orden al SSR}
+
+La entrada del SSR es de continua, mientras que la salida de control del 900-TC16 puede ser un relé o una salida de tensión, según el modelo. Si es un relé, el contacto se usa para conmutar +24~VDC de la fuente 1606-XL hacia la entrada del SSR.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Enclavamiento por nivel: proteger la resistencia}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Una resistencia de inmersión encendida sin agua se sobrecalienta en segundos y se quema. Por eso \textbf{la resistencia solo puede encenderse si el interruptor de nivel bajo LSL-101 detecta líquido}.
+
+El enclavamiento se arma en serie, de modo que el SSR recibe +24~V solo si se cumplen las tres condiciones:
+
+\begin{center}
++24~VDC $\rightarrow$ \fbox{Salida PLC O:0/5 (permisivo)} $\rightarrow$ \fbox{Salida de control 900-TC16} $\rightarrow$ \fbox{Alarma 1 (NC)} $\rightarrow$ SSR (+)
+\end{center}
+
+\begin{itemize}
+    \item \textbf{O:0/5 (permisivo del PLC):} se activa solo si I:0/1 (LSL-101) indica líquido, no hay falla y el operador habilitó el calentamiento.
+    \item \textbf{Salida de control del 900-TC16:} hace el ON/OFF según el setpoint.
+    \item \textbf{Alarma de sobretemperatura:} abre el circuito si se supera el límite.
+\end{itemize}
+
+Si cualquiera de las tres se abre, la resistencia se apaga, aunque falle una de las otras.
+
+\subirimagen[0.85]{Esquema de conexión del enclavamiento (dibujar en AutoCAD como hoja nueva del juego de planos).}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Medición de temperatura en el PLC}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Las dos entradas del módulo 1762-IF2OF2 ya están ocupadas (LT-101 y PT-101). Para llevar la temperatura al PLC hay dos caminos:
+
+\begin{enumerate}
+    \item \textbf{Salida de transferencia del 900-TC16} (si el modelo la tiene): el controlador retransmite la medición como 4--20~mA. Con una resistencia de 500~$\Omega$ en paralelo, la corriente se convierte en 2--10~V y entra a la entrada analógica integrada del MicroLogix 1100 (IV0, 0--10~V).
+    \item \textbf{Comunicación serie} del 900-TC16 (si tiene la opción RS-485): se lee la temperatura por Modbus, igual que el variador.
+\end{enumerate}
+
+\begin{guia}
+Confirmar con el número de catálogo del 900-TC16 cuál de las dos opciones está disponible. Si se usa la salida de transferencia, configurar su tipo (4--20~mA) y sus límites (por ejemplo, 0~°C = 4~mA y 100~°C = 20~mA) y anotar los parámetros.
+\end{guia}
+
+\subsection{Escalado en el PLC}
+
+La entrada IV0 del MicroLogix 1100 entrega 0 a 1023 cuentas para 0 a 10~V. Con 2--10~V para 0--100~°C:
+\begin{equation}
+  T\,[\text{°C}] = \frac{\text{cuentas} - 204{,}6}{818{,}4}\times 100.
+\end{equation}
+En el ladder se implementa con la instrucción \texttt{SCP} (entrada mín. 205, máx. 1023, salida 0 a 1000, en décimas de °C).
+
+\subsection{Programa del PLC}
+
+\begin{guia}
+Exportar o capturar cada renglón del ladder en RSLogix 500 y explicar qué hace. Propuesta de renglones:
+\end{guia}
+
+\begin{enumerate}
+    \item \textbf{Lectura y escalado:} \texttt{SCP} de I:0.4 (IV0) a N7:20 (temperatura en décimas de °C).
+    \item \textbf{Permisivo de nivel:} si I:0/1 (LSL-101) indica líquido, se activa el bit B3:1/0; si se pierde el nivel, se cae de inmediato.
+    \item \textbf{Habilitación del operador:} selector o botón del HMI (B3:1/1).
+    \item \textbf{Salida permisivo:} O:0/5 = B3:1/0 AND B3:1/1 AND NOT falla.
+    \item \textbf{Alarmas:} sobretemperatura en el PLC (N7:20 > 700) y falla de sensor (lectura fuera de rango).
+    \item \textbf{Registro:} copia de la temperatura y el estado del permisivo a las palabras que lee el HMI y la base de datos.
+\end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Control ON/OFF: ensayo y resultados}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+En control ON/OFF con histéresis $h$, la resistencia se enciende cuando $T < SP - h/2$ y se apaga cuando $T > SP + h/2$. La temperatura oscila alrededor del setpoint con una amplitud algo mayor que $h$, por la inercia térmica del agua.
+
+\begin{guia}
+Ensayo propuesto: tanque con nivel constante (por encima de LSL-101), setpoint 40~°C, histéresis 1~°C. Registrar la temperatura cada 5~s durante unos 30~min (CSV). Con eso se grafica el calentamiento, el ciclo ON/OFF y se miden la sobreelongación y el periodo de oscilación. Enviar el CSV para generar las gráficas.
+\end{guia}
+
+\subirimagen[0.85]{Gráfica temperatura vs. tiempo con el estado de la resistencia (ON/OFF).}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conclusiones}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\completar[Redactar al terminar el ensayo.]
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section*{Referencias}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{enumerate}
+    \item Rockwell Automation, \emph{Bulletin 900 Temperature Controllers User Manual}, publicación 900-UM007D-EN-E, 2011.
+    \item Rockwell Automation, \emph{MicroLogix 1100 Programmable Controllers User Manual}, publicación 1763-UM001.
+    \item Endress+Hauser, fichas técnicas Omnigrad M TC12 y termorresistencias Pt100.
+    \item Digimatics, ficha técnica del relé de estado sólido SSR-1 DA4840.
+\end{enumerate}

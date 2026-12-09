@@ -1,0 +1,51 @@
+\documentclass[letterpaper,12pt]{article}
+\newif\ifguias \guiastrue   % \guiasfalse oculta los cuadros de instrucciones
+\newcommand{\numlab}{--}
+\newcommand{\fase}{--}
+\newcommand{\planta}{Planta de nivel}
+\newcommand{\titulolab}{Asignación por BOOTP/DHCP, dirección fija, causas de pérdida de la IP y solución de problemas}
+\newcommand{\fechapresentacion}{\completar[dd -- mm -- 26]}
+\input{Preambulo/PREAMBULO}
+
+% Carátula de informe técnico (mismo diseño que los informes de laboratorio)
+\renewcommand{\portada}{%
+\begin{titlepage}
+	\thispagestyle{empty}
+	\noindent{\large\bfseries Universidad Mayor de San Andrés\\ Facultad de Ingeniería\\ Ingeniería Electrónica}
+
+	\vspace{0.25cm}
+	\begin{center}
+		\includegraphics[height=7.0cm]{Graficos/screenshot041}
+
+		\vspace{0.3cm}
+		{\LARGE\bfseries Informe técnico\\[0.2cm]}
+		{\LARGE Dirección IP del PLC MicroLogix 1100}\\[0.3cm]
+		{\large\itshape \titulolab}
+	\end{center}
+
+	\vspace{0.45cm}
+	\noindent
+	\begin{tabular}{@{}p{4.8cm}p{10cm}@{}}
+		\textbf{Planta:} & Planta de nivel -- Laboratorio de Control\\[0.3cm]
+		\textbf{Asignaturas:} & ETN 902 -- ETN 1034 -- ETN 1000\\[0.3cm]
+		\textbf{Docente:} & Ing. Jorge Antonio Nava Amador\\[0.3cm]
+		\textbf{Integrantes:} & Univ. Ramiro NINA YUJRA\\
+		& Univ. Ady Willams QUISPE CONDORI\\
+		& Univ. Huascar Gabriel ANAVI LOAYZA\\
+		& Univ. Benjamin Gabriel MAMANI VILLCA\\
+		& Univ. Alejandro CHINO QUISPE\\
+		& Univ. Felix Israel MAMANI PARI\\[0.3cm]
+		\textbf{Fecha:} & \fechapresentacion
+	\end{tabular}
+
+	\vfill
+	\begin{center}\large La Paz -- Bolivia\end{center}
+\end{titlepage}
+\tableofcontents
+\newpage
+}
+
+\begin{document}
+\portada
+\include{Capitulos/IP_PLC}
+\end{document}

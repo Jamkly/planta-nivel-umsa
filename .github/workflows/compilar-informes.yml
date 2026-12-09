@@ -47,7 +47,7 @@ jobs:
 
           FALLOS=0
           COMPILADOS=0
-          # Cada informe es Laboratorio N/Latex/LABO<n>.tex; el PDF se deja en Laboratorio N/.
+          # Cada informe es <carpeta>/Latex/<NOMBRE>.tex (archivo con \documentclass); el PDF se deja en <carpeta>/.
           while IFS= read -r -d '' TEX; do
             DIR=$(dirname "$TEX")
             NOMBRE=$(basename "$TEX" .tex)
@@ -67,7 +67,7 @@ jobs:
             fi
             (cd "$DIR" && latexmk -c "$NOMBRE.tex" >/dev/null 2>&1) || true
             echo "::endgroup::"
-          done < <(find ./semestres -type f -name 'LABO[0-9]*.tex' -print0)
+          done < <(find ./semestres -type f -path '*/Latex/*.tex' -not -path '*/Latex/*/*' -print0 | xargs -0 -r grep -lZ '\\documentclass')
 
           echo "Compilados: $COMPILADOS  Con errores: $FALLOS"
           echo "FALLOS=$FALLOS" >> "$GITHUB_ENV"
@@ -77,7 +77,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          find ./semestres -type f -name 'LABO[0-9]*.pdf' -not -path '*/Latex/*' -print0 | xargs -0 -r git add -f
+          find ./semestres -type f -path '*/Latex/*.tex' -not -path '*/Latex/*/*' -print0 | xargs -0 -r grep -lZ '\\documentclass' | while IFS= read -r -d '' TEX; do
+            PDF="$(dirname "$(dirname "$TEX")")/$(basename "$TEX" .tex).pdf"
+            [ -f "$PDF" ] && git add -f "$PDF"
+          done
           if git diff --cached --quiet; then
             echo "No hay PDF nuevos."
           else
