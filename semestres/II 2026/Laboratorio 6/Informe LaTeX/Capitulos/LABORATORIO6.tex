@@ -1,0 +1,320 @@
+%=====================================================================
+\section{Objetivos}
+\textbf{Objetivo general del laboratorio integrado.} Implementar en el PLC el controlador discreto de la \planta{} con su lógica de seguridad, y transmitir sus variables al motor PostgreSQL a través del middleware.
+
+\subsection{Sistemas de Control II (ETN-902)}
+\textbf{Objetivo de la materia.} Implementar en el PLC el compensador discreto $D(z)$ diseñado para la
+\planta{}, ejecutándolo en una interrupción periódica que garantice el periodo $T_s$ elegido en
+la Fase~2.
+
+\textbf{Objetivos específicos.}
+\begin{enumerate}
+  \item Convertir $D(z)$ en un algoritmo recursivo (ecuación de diferencias).
+  \item Programar el algoritmo en una rutina de interrupción por tiempo del PLC.
+  \item Guardar y actualizar los estados pasados $e(k-1)$ y $u(k-1)$.
+\end{enumerate}
+
+\subsection{Aplicación de Técnicas de Control (ETN-1034)}
+\textbf{Objetivo de la materia.} Acondicionar en el PLC las señales de la \planta{} a unidades de
+ingeniería y garantizar, con una lógica de eventos discretos, una operación segura del lazo de control.
+
+\textbf{Objetivos específicos.}
+\begin{enumerate}
+  \item Programar el escalado de las entradas y salidas analógicas: cuentas $\leftrightarrow$
+        unidades físicas.
+  \item Validar la máquina de estados o red de Petri de seguridad (I0/I1, emergencia) que
+        supervisa el lazo.
+  \item Garantizar que ante una falla se corta de forma determinista la acción sobre el actuador.
+\end{enumerate}
+
+\subsection{Bases de Datos (ETN-1000)}
+\textbf{Objetivo de la materia.} Desarrollar la capa intermedia (middleware) que lee cíclicamente los
+registros del PLC de la \planta{} y los inserta como JSON en PostgreSQL.
+
+\textbf{Objetivos específicos.}
+\begin{enumerate}
+  \item Implementar en Node-RED (o Python) la lectura periódica de las variables PV, MV y DV del PLC.
+  \item Empaquetar los datos en JSON e insertarlos con sentencias parametrizadas en la tabla
+        \texttt{historico\_\allowbreak telemetria}.
+  \item Verificar la estabilidad del canal TCP y que no haya registros duplicados ni truncados.
+\end{enumerate}
+
+%=====================================================================
+\section{Alcance y seguridad crítica en planta}
+\begin{guia}
+\textbf{Obligatorio:} la primera corrida se hace con el actuador de potencia
+\textbf{desenergizado} (lazo con actuador flotante). Se miden pasivamente las salidas
+analógicas del PLC (4--20~mA o 0--10~V) con un multímetro. Solo después de que el docente apruebe
+el lazo flotante (tarea~40) se conecta el actuador. Documente este procedimiento con fotos.
+\end{guia}
+\completar
+
+%=====================================================================
+\section{Marco teórico}
+\subsection{Sistemas de Control II (ETN-902)}
+\begin{guia}
+Explique: el diseño de $D(z)$ (analítico o por lugar geométrico de las raíces en el plano $Z$);
+la transformada $Z$ inversa como algoritmo recursivo; las interrupciones por tiempo y el
+\emph{jitter}; la saturación de la acción de control y el \emph{anti-windup}.
+\end{guia}
+\completar
+
+\subsection{Aplicación de Técnicas de Control (ETN-1034)}
+\begin{guia}
+Explique: la conversión A/D y su resolución; el escalado lineal entre dos puntos; las
+instrucciones de escalado del PLC (\texttt{SCP} en MicroLogix, operaciones con \texttt{REAL} en
+S7-200); las redes de Petri (lugares, transiciones, marcado) y su traducción a lógica de escalera.
+\end{guia}
+\completar
+
+\subsection{Bases de Datos (ETN-1000)}
+\begin{guia}
+Explique: la arquitectura de 3 capas (campo -- middleware -- datos); Modbus TCP (registros
+\emph{holding}, función 03, puerto 502); el formato JSON; las sentencias parametrizadas frente
+a la concatenación de cadenas (inyección SQL); y la frecuencia de muestreo del middleware
+frente al $T_s$ del controlador.
+\end{guia}
+\completar
+
+\input{Capitulos/planta}
+
+%=====================================================================
+\parteasignatura{ETN-902}{Sistemas de Control II}
+\section{Desarrollo}
+\subsection{Diseño del compensador}
+\begin{guia}
+Resuma el diseño hecho sobre $G(z)$ del Laboratorio~5: especificaciones (sobreimpulso, tiempo de
+establecimiento, error en régimen permanente), polos deseados, $D(z)$ resultante y la simulación
+del lazo cerrado en el gemelo digital antes de pasar al hardware.
+\end{guia}
+\completar
+
+\tarea{31}{Conversión a ecuaciones de diferencias}
+\begin{guia}
+Escriba el compensador como
+$D(z)=\dfrac{U(z)}{E(z)}=\dfrac{b_0+b_1z^{-1}}{1+a_1z^{-1}+a_2z^{-2}}$. Haga la multiplicación
+cruzada y aplique la transformada $Z$ inversa:
+\[
+u(k) = -a_1u(k-1)-a_2u(k-2)+b_0e(k)+b_1e(k-1).
+\]
+Dé los valores numéricos de los coeficientes y verifique en MATLAB que el algoritmo y
+\texttt{filter(num,den,e)} dan la misma respuesta.
+\end{guia}
+\begin{ejemplo}
+Un PI discreto (aproximación hacia atrás) tiene
+$D(z)=\dfrac{q_0+q_1z^{-1}}{1-z^{-1}}$, con $q_0=K_p+K_iT_s$ y $q_1=-K_p$. Por tanto $a_1=-1$,
+$a_2=0$, $b_0=q_0$, $b_1=q_1$, y el algoritmo es $u(k)=u(k-1)+q_0e(k)+q_1e(k-1)$. Para la planta
+de nivel, la acción $u$ es la consigna de frecuencia al variador. Debe limitarse a
+$[\,0,\;f_{max}\,]$~Hz y, mientras esté saturada, no debe seguir integrando (\emph{anti-windup}).
+\end{ejemplo}
+\completar
+
+\tarea{32}{Manejo de interrupciones en el PLC}
+\begin{guia}
+Programe el algoritmo dentro de una rutina de interrupción cíclica:
+\begin{itemize}[itemsep=0pt]
+  \item \textbf{Siemens S7-200:} la interrupción temporizada se configura con SMB34 (de 1 a 255~ms)
+        y se asocia con \texttt{ATCH} y \texttt{ENI}.
+  \item \textbf{Allen-Bradley MicroLogix 1100:} use la interrupción STI (\emph{Selectable Timed
+        Interrupt}).
+\end{itemize}
+Si $T_s$ es mayor que el periodo máximo de la interrupción (por ejemplo, $T_s=40$~s), cuente
+interrupciones dentro de la rutina y ejecute el algoritmo cada $N=T_s/T_{int}$ llamadas.
+Muestre el diagrama de bloques (KOP/Ladder) comentado.
+\end{guia}
+\completar
+
+\tarea{33}{Filtrado del error (memoria de estados pasados)}
+\begin{guia}
+Asigne registros fijos para $e(k)$, $e(k-1)$, $u(k)$, $u(k-1)$ (y $u(k-2)$ si hace falta):
+memoria V en S7-200, archivos N7/F8 en MicroLogix. Haga una tabla de direcciones. El orden de
+actualización al \textbf{final} de cada ciclo es crítico: primero $u(k-1)\leftarrow u(k)$ y
+después $e(k-1)\leftarrow e(k)$. Indique cómo se inicializan al arrancar (transferencia sin salto,
+o \emph{bumpless}).
+\end{guia}
+\begin{table}[H]
+\centering
+\caption{Mapa de memoria del controlador.}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Variable & Dirección PLC & Tipo & Descripción \\
+\midrule
+$e(k)$ & \completar & REAL & error actual \\
+$e(k-1)$ & \completar & REAL & error anterior \\
+$u(k)$ & \completar & REAL & acción de control \\
+$u(k-1)$ & \completar & REAL & acción anterior \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\parteasignatura{ETN-1034}{Aplicación de Técnicas de Control}
+\section{Desarrollo}
+\tarea{34}{Acondicionamiento y escalado de variables}
+\begin{guia}
+Para cada canal analógico, obtenga la recta de escalado
+\[
+y = \frac{N-N_{min}}{N_{max}-N_{min}}\,(Y_{max}-Y_{min}) + Y_{min},
+\]
+donde $N$ son las cuentas del ADC e $Y$ la variable física. \textbf{Calibre con al menos dos
+puntos medidos} (por ejemplo, el tanque vacío y un nivel medido con regla) y no solo con los
+datos de la hoja técnica. Haga lo mismo con la salida al actuador: consigna en Hz
+$\rightarrow$ cuentas del DAC $\rightarrow$ 0--10~V o 4--20~mA en el variador. Verifique con un
+multímetro y presente una tabla de calibración con el error.
+\end{guia}
+\begin{ejemplo}
+Escalado actual de la planta de nivel (deducido de la telemetría):
+$I\,[\mathrm{mA}] = N/780$;
+ultrasónico: $h_u = 3.0499\,I - 16.062$~cm;
+presión: $P = 12.5\,(I-4)$~mbar y $h_p = 1.0197\,P + 5.0$~cm.
+El cero del ultrasónico cambió entre ensayos (de $\approx4.4$~cm a 0~cm), lo que muestra por qué
+hay que documentar y fijar la calibración.
+\end{ejemplo}
+\begin{table}[H]
+\centering
+\caption{Tabla de calibración por canal.}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Canal & $N$ [cuentas] & Señal [mA/V] & Valor patrón & Valor escalado (error) \\
+\midrule
+\completar & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\tarea{35}{Lógica del evento discreto}
+\begin{guia}
+\begin{enumerate}[itemsep=1pt]
+  \item Presente la red de Petri o máquina de estados de la Fase~2, con sus lugares (Reposo,
+        Arranque, Operación en lazo cerrado, Paro, Falla/Emergencia) y sus transiciones
+        (pulsadores I0/I1, emergencia, condiciones de falla).
+  \item Traduzca la red a lógica de escalera: un bit por lugar y transiciones con
+        \emph{set}/\emph{reset}.
+  \item Demuestre que \textbf{en cualquier estado} la emergencia o una falla llevan a la salida
+        segura: la acción de control se pone en cero y se corta la marcha del variador (o el tren
+        de pulsos PTO/PWM si el actuador es de pulsos).
+  \item Pruebe cada transición y registre los resultados en una tabla.
+\end{enumerate}
+\end{guia}
+\begin{ejemplo}
+La telemetría de la planta de nivel ya registra los eventos \texttt{PARO\_AUTO\_nivel},
+\texttt{PARO\_AUTO\_corriente} y \texttt{PARO\_AUTO\_sin\_lectura\_PLC}. Todos son candidatos
+naturales a transiciones hacia el lugar «Falla». Otra condición útil es el nivel máximo
+($\approx20.5$~cm con la válvula abierta, y menor que el de desborde).
+\end{ejemplo}
+\begin{table}[H]
+\centering
+\caption{Pruebas de transiciones de la lógica de seguridad.}
+\begin{tabularx}{\linewidth}{@{}llXc@{}}
+\toprule
+Estado inicial & Evento & Estado final y acción sobre el actuador & ¿OK? \\
+\midrule
+\completar & & & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%=====================================================================
+\parteasignatura{ETN-1000}{Bases de Datos}
+\section{Desarrollo}
+\tarea{36}{Configuración de nodos de lectura del middleware}
+\begin{guia}
+Construya el flujo: \emph{inject} (temporizador) $\rightarrow$ lectura Modbus (por ejemplo
+\texttt{node-red-contrib-modbus}, nodo \emph{Modbus-Read}) $\rightarrow$ \emph{function}. En el
+informe incluya:
+\begin{itemize}[itemsep=0pt]
+  \item Una tabla de direcciones acordada con ETN-902 (por ejemplo, 40001 PV, 40002 MV, 40003 DV),
+        con el factor de escala si los valores se envían como enteros (×100).
+  \item El periodo de sondeo y su justificación: debe ser igual o menor que el periodo de
+        registro, pero sin saturar la red del PLC (tarea~41).
+  \item Una captura del flujo y la configuración del nodo (IP, ID de unidad, función, cantidad de registros).
+\end{itemize}
+\end{guia}
+\completar
+
+\tarea{37}{Mapeo de objetos JSON e inserción SQL}
+\begin{guia}
+En el nodo \emph{function}, convierta los registros crudos a unidades físicas y arme el objeto
+JSON. Luego ejecute un \texttt{INSERT INTO historico\_telemetria} \textbf{parametrizado} con el
+nodo cliente de PostgreSQL. Agregue manejo de errores (\emph{catch}, \emph{status}) y
+reconexión automática. Para evitar duplicados, cree una restricción
+\texttt{UNIQUE (id\_ensayo, marca\_tiempo)} y use \texttt{ON CONFLICT DO NOTHING}.
+\end{guia}
+\begin{lstlisting}[language=Java,caption={Nodo \emph{function} de Node-RED (JavaScript, orientativo).}]
+const r = msg.payload;                  // [PV_x100, MV_x100, DV_x100]
+const dato = {
+  id_ensayo: flow.get('id_ensayo'),
+  marca_tiempo: new Date().toISOString(),
+  pv_nivel_cm: r[0] / 100,
+  mv_f_ref_hz: r[1] / 100,
+  dv:          r[2] / 100
+};
+msg.query  = 'INSERT INTO historico_telemetria (id_ensayo, marca_tiempo, nivel_cm, f_ref_hz, dv) ' +
+             'VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING';
+msg.params = [dato.id_ensayo, dato.marca_tiempo, dato.pv_nivel_cm, dato.mv_f_ref_hz, dato.dv];
+msg.json   = dato;                     // se conserva el objeto JSON para trazabilidad
+return msg;
+\end{lstlisting}
+\begin{guia}
+\textbf{Estabilidad del canal TCP:} durante un periodo largo (por ejemplo, 1~hora) registre
+cuántas lecturas se esperaban, cuántas llegaron y cuántas fallaron, y calcule la tasa de pérdida
+y la latencia media. Compruebe con consultas que no hay huecos ni duplicados (tarea~39).
+\end{guia}
+\begin{lstlisting}[language=pgsql,caption={Consultas de auditoría de inserción.}]
+-- Duplicados
+SELECT marca_tiempo, COUNT(*) FROM historico_telemetria
+GROUP BY marca_tiempo HAVING COUNT(*) > 1;
+-- Huecos mayores a 2 periodos de muestreo
+SELECT marca_tiempo, marca_tiempo - LAG(marca_tiempo) OVER (ORDER BY marca_tiempo) AS dt
+FROM historico_telemetria ORDER BY dt DESC LIMIT 10;
+\end{lstlisting}
+
+%=====================================================================
+\partecomun{Integración de las tres asignaturas}
+\section{Integración entre materias y resultados}
+\begin{guia}
+La tabla de direcciones de memoria del PLC (ETN-902: $e(k)$, $u(k)$; ETN-1034: variables escaladas y bits de estado) es la misma que lee el middleware (ETN-1000: PV, MV, DV). Presente un mapa de registros único, acordado entre las tres materias.
+\end{guia}
+\completar
+
+\subsection{Resultados --- ETN-902}
+\begin{guia}
+Incluya: las mediciones del lazo flotante (la acción $u$ calculada frente al error simulado,
+comparada con la simulación de MATLAB); la medición de $T_s$ y del \emph{jitter} con el
+osciloscopio (tarea~38); y, ya con el actuador conectado, la respuesta en lazo cerrado frente a la de lazo abierto.
+\end{guia}
+\completar
+
+\subsection{Resultados --- ETN-1034}
+\completar
+
+\subsection{Resultados --- ETN-1000}
+\completar
+
+%=====================================================================
+\section{Entregables y criterios de evaluación}
+La siguiente lista es la \emph{Definition of Done}: todo debe estar marcado antes de la entrega compilada.
+
+\textbf{Entregables oficiales de la guía}
+\begin{itemize}[itemsep=1pt]
+  \item[$\square$] \textbf{(42)} Código fuente del PLC (\texttt{.mwp} / \texttt{.rss}) con la interrupción y la ecuación de diferencias. --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034}}
+  \item[$\square$] \textbf{(43)} Exportación del flujo de Node-RED (\texttt{.json}) o script Python. --- {\footnotesize\textit{Responsable: ETN-1000}}
+  \item[$\square$] \textbf{(44)} Bitácora técnica de lazo abierto frente a lazo cerrado, con gráficas. --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034}}
+\end{itemize}
+\textbf{Evidencia adicional --- ETN-902}
+\begin{itemize}[itemsep=1pt]
+  \item[$\square$] Evidencia de la prueba con actuador flotante y de la aprobación del docente.
+\end{itemize}
+\textbf{Evidencia adicional --- ETN-1034}
+\begin{itemize}[itemsep=1pt]
+  \item[$\square$] Tablas de calibración y de pruebas de transiciones.
+\end{itemize}
+\textbf{Evidencia adicional --- ETN-1000}
+\begin{itemize}[itemsep=1pt]
+  \item[$\square$] Tabla de direcciones Modbus acordada con los equipos de control.
+  \item[$\square$] Estadísticas de estabilidad TCP y consultas de auditoría (sin duplicados ni truncados).
+\end{itemize}
+
+La guía no indica la ponderación de este laboratorio; confírmela con el docente.
+
+\input{Capitulos/cierre}

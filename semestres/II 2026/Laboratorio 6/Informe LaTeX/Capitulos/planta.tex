@@ -1,0 +1,206 @@
+% Descripción de la planta y de la telemetría (común a todas las materias)
+\section{Descripción de la planta y del sistema de adquisición}
+
+\begin{guia}
+Describa la planta \textbf{con sus propias palabras y fotografías}. Como mínimo, incluya:
+\begin{itemize}[itemsep=1pt]
+  \item Un diagrama P\&ID (norma ISA 5.1) con tanque, bomba, válvulas, sensores y actuador,
+        con sus etiquetas (LT, PT, M, FV, etc.).
+  \item Una tabla de instrumentos: modelo, rango, tipo de señal (4--20~mA, 0--10~V) y entrada o
+        salida del PLC a la que está conectado cada uno.
+  \item La variable controlada $y(t)$, la manipulada $u(t)$ y las perturbaciones principales.
+  \item La arquitectura de adquisición: PLC $\rightarrow$ PC industrial $\rightarrow$ archivo CSV o base de datos.
+\end{itemize}
+\end{guia}
+
+\begin{ejemplo}
+\textbf{Planta de nivel L4.} Es un tanque abierto que se llena con una bomba centrífuga.
+La bomba la mueve un motor de inducción alimentado por un variador de frecuencia en modo
+$V/f$ ($V\approx5\,f$). El tanque se vacía por gravedad a través de una válvula manual. El
+nivel se mide con un sensor ultrasónico (4--20~mA) y con un transmisor de presión hidrostática
+(0--200~mbar, 4--20~mA). La adquisición se hace cada $T_s=0.5$~s y genera archivos con estas columnas:
+
+\smallskip
+\noindent{\footnotesize\ttfamily\raggedright t\_s, fecha\_hora, f\_ref\_Hz, f\_salida\_Hz, f\_comando\_Hz,
+tension\_salida\_V, corriente\_A, nivel\_crudo, nivel\_mA, nivel\_cm, presion\_crudo,
+presion\_mA, presion\_mbar, nivel\_presion\_cm, temperatura\_C, evento\par}
+
+\smallskip
+Variables: $u=f_{ref}$ [Hz] (manipulada), $y=h$ [cm] (controlada). Perturbaciones: la
+apertura de la válvula de descarga y las variaciones de caudal de la bomba.
+\end{ejemplo}
+
+\begin{table}[H]
+\centering
+\caption{Instrumentación de la planta.}
+\begin{tabularx}{\linewidth}{@{}lXlll@{}}
+\toprule
+Etiqueta & Instrumento / modelo & Rango & Señal & Canal PLC \\
+\midrule
+LT-01 & \completar & \completar & \completar & \completar \\
+PT-01 & \completar & \completar & \completar & \completar \\
+M-01  & \completar & \completar & \completar & \completar \\
+\bottomrule
+\end{tabularx}
+\end{table}
+%=====================================================================
+
+
+\subsection{Descripción de la planta}
+La planta de nivel es una maqueta didáctica con dos tanques:
+\begin{itemize}
+  \item \textbf{Tanque inferior} de plástico, que actúa como depósito de alimentación.
+  \item \textbf{Tanque superior} metálico, donde se mide y controla el nivel.
+\end{itemize}
+Una bomba centrífuga Pentax CMT~100/00 (1~HP, 230~V, 3.4~A, 2800~rpm) impulsa el agua desde el
+tanque inferior hacia el superior. La mueve un motor de inducción trifásico alimentado por un
+variador de frecuencia Allen-Bradley PowerFlex~4M que trabaja en modo escalar $V/f$. El agua
+regresa al tanque inferior por gravedad, a través de una válvula manual de descarga. Al variar
+la frecuencia del variador cambian la velocidad de la bomba y, con ella, el caudal de entrada.
+El nivel resulta del balance entre el caudal que entra y el que sale.
+
+El control de la planta reside en un PLC Allen-Bradley MicroLogix~1100 con un módulo de
+expansión analógico 1762-IF2OF2. La instrumentación se resume en la Tabla~\ref{tab:instrumentos}.
+
+\begin{table}[H]
+\centering
+\caption{Instrumentación de la planta de nivel.}
+\label{tab:instrumentos}
+\small
+\begin{tabularx}{\linewidth}{@{}l l X l@{}}
+\toprule
+Tag & Equipo & Función & Señal \\
+\midrule
+LT & Ultrasónico A-B 873P-DCAC1S-D5 & Nivel continuo (variable controlada) & 4--20 mA \\
+PT & Cerabar T-PMC131 (0--200 mbar) & Nivel por presión hidrostática (redundante) & 4--20 mA \\
+LSH/LSL & Liquiphant T FTL20 & Detección de nivel alto y bajo (enclavamiento) & 0/24 VDC \\
+SC & PowerFlex 4M & Regula la frecuencia del motor--bomba & RS-485 / 4--20 mA \\
+P/M & Pentax CMT 100/00 & Bomba centrífuga (actuador) & 3F, 230 V \\
+XV & Bürkert 6211 (×2) & Electroválvulas de habilitación del llenado & 230 VAC \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Sistema de adquisición de datos}
+Para los ensayos escalón la planta se operó en \textbf{lazo abierto} desde una laptop, con un
+programa propio en Python (\texttt{prueba\_escalon.py}). El programa usa las librerías
+\texttt{pycomm3} y \texttt{pymodbus}, y no necesita RSLogix ni RSLinx. En cada periodo de
+muestreo $T_s=0.5$~s consulta dos equipos por redes distintas y guarda una fila en un archivo
+CSV (Figura~\ref{fig:adquisicion}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=9mm and 14mm,
+  bloque/.style={draw, rounded corners, align=center, minimum height=10mm, font=\small},
+  flecha/.style={-{Latex}, thick}]
+  \node[bloque, fill=blue!8] (pc) {Laptop\\ \texttt{prueba\_escalon.py}\\ ($T_s=0.5$ s)};
+  \node[bloque, fill=orange!12, right=of pc] (vfd) {Variador\\ PowerFlex 4M};
+  \node[bloque, fill=green!10, right=of vfd] (mb) {Motor--bomba\\ $\rightarrow$ tanque};
+  \node[bloque, fill=gray!12, below=of vfd] (plc) {PLC MicroLogix 1100\\ + 1762-IF2OF2};
+  \node[bloque, fill=green!10, right=of plc] (sen) {Sensores\\ LT y PT};
+  \node[bloque, fill=yellow!15, below=of pc] (csv) {Archivo CSV\\ + gráfica PNG};
+  \draw[flecha] ([yshift=2mm]pc.east) -- node[above, font=\scriptsize]{Modbus RTU / RS-485} ([yshift=2mm]vfd.west);
+  \draw[flecha] ([yshift=-2mm]vfd.west) -- node[below, font=\scriptsize]{$f_s$, $V$, $I$} ([yshift=-2mm]pc.east);
+  \draw[flecha] (vfd) -- (mb);
+  \draw[flecha] (sen) -- node[below, font=\scriptsize]{4--20 mA} (plc);
+  \draw[flecha] (plc.north west) -- node[left, font=\scriptsize, align=right]{EtherNet/IP\\(solo lectura)} (pc.south east);
+  \draw[flecha] (pc) -- (csv);
+\end{tikzpicture}
+\caption{Arquitectura de adquisición usada en los ensayos escalón.}
+\label{fig:adquisicion}
+\end{figure}
+
+\textbf{Lectura del PLC (EtherNet/IP).} La laptop se conecta por cable Ethernet a la misma red
+que el MicroLogix~1100 (IP 192.168.1.30) y lee su archivo de entradas mediante el protocolo
+EtherNet/IP. El acceso es de \textbf{solo lectura}: el programa nunca escribe en el PLC, de modo
+que no interfiere con su lógica. Las direcciones del módulo 1762-IF2OF2 se localizaron con una
+función de exploración del propio programa, observando qué palabra cambiaba al variar el nivel:
+\begin{itemize}
+  \item \texttt{I:0.6}: sensor ultrasónico (nivel).
+  \item \texttt{I:0.7}: sensor de presión.
+\end{itemize}
+El módulo trabaja en formato \emph{Scaled-for-PID}, en el que 4--20~mA corresponden a
+3120--15600 cuentas. Las cuentas $N$ se convierten a unidades físicas así:
+\begin{equation}
+  I\,[\mathrm{mA}]=\frac{20\,N}{15600}=\frac{N}{780}
+\end{equation}
+\begin{equation}
+  h_u=\frac{I-5.266}{0.3279}~[\mathrm{cm}],\qquad
+  P=12.5\,(I-4)~[\mathrm{mbar}],\qquad
+  h_p=1.0197\,P+5.0~[\mathrm{cm}]
+\end{equation}
+
+La recta del sensor ultrasónico se obtuvo con una \textbf{calibración en sitio de dos puntos}:
+se midió el nivel con una cinta métrica en dos alturas separadas al menos 8~cm y se registró la
+corriente promedio de 10 lecturas en cada una. Los primeros ensayos del día se realizaron con la
+calibración del Laboratorio~1 ($I=0.3928\,h+3.485$), que presentaba un desplazamiento de cero de
+aproximadamente 4.4~cm. Por ello, para la identificación solo se emplearon los ensayos
+posteriores a la recalibración. La temperatura no se registró, porque la termocupla y el RTD se
+leen en el controlador 900-TC y no llegan al PLC.
+
+\textbf{Mando y lectura del variador (Modbus RTU).} La laptop se conecta al puerto DSI del
+PowerFlex~4M mediante un convertidor USB--RS-485 y usa el protocolo Modbus RTU:
+\begin{itemize}
+  \item Configuración: 19\,200 baudios, 8 bits de datos, sin paridad, 1 bit de parada, nodo~1.
+  \item Para que el variador acepte órdenes por este puerto, se configuraron previamente el
+        arranque (P106) y la referencia de velocidad (P108) desde RS-485.
+  \item La referencia de frecuencia se escribe en el registro 8193, en décimas de Hz.
+  \item La palabra de control se escribe en el registro 8192. Al arrancar se envía primero el
+        bit de borrar fallo y luego el de arranque; para detener se envía el bit de paro.
+  \item En cada muestra se leen en bloque la frecuencia de salida (d001), la frecuencia de
+        comando (d002), la corriente (d003) y la tensión de salida (d004).
+\end{itemize}
+
+\textbf{Procedimiento del ensayo.} Durante la grabación el operador ordena las acciones desde el
+teclado y cada una queda registrada como evento en el CSV:
+\begin{itemize}
+  \item \texttt{a}: arranca el motor.
+  \item Un número: aplica un escalón de frecuencia de ese valor en Hz.
+  \item \texttt{p}: detiene el motor.
+  \item \texttt{m}: agrega una marca de texto (por ejemplo, la apertura de una válvula).
+  \item \texttt{q}: termina el ensayo; detiene el motor y guarda el archivo.
+\end{itemize}
+El muestreo usa un reloj de alta resolución y programa cada lectura sobre una grilla fija de
+0.5~s. Si una lectura se retrasa, el atraso no se acumula en las siguientes. Al terminar, el
+programa genera automáticamente una gráfica del ensayo.
+
+\textbf{Protecciones del programa.} Además de las protecciones propias de la planta, el
+programa de adquisición incluye:
+\begin{itemize}
+  \item Rechazo de referencias fuera del rango de 0 a 40~Hz.
+  \item \textbf{Paro automático por nivel} si $h_u\ge33$~cm (evento \texttt{PARO\_AUTO\_nivel}).
+  \item \textbf{Paro automático por sobrecorriente} si la corriente supera 4~A durante tres
+        muestras consecutivas (\texttt{PARO\_AUTO\_corriente}).
+  \item \textbf{Paro automático por pérdida de lectura} tras cinco lecturas fallidas
+        consecutivas del PLC (\texttt{PARO\_AUTO\_sin\_lectura\_PLC}).
+  \item Detención del motor al finalizar o interrumpir el programa.
+\end{itemize}
+
+\textbf{Estructura de los datos.} Cada ensayo genera un archivo
+\texttt{L4\_escalon\_AAAAMMDD\_hhmmss.csv} con una fila cada 0.5~s (Tabla~\ref{tab:csv}).
+
+\begin{table}[H]
+\centering
+\caption{Columnas del archivo de telemetría de cada ensayo.}
+\label{tab:csv}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.35\linewidth} >{\raggedright\arraybackslash}p{.20\linewidth} Y@{}}
+\toprule
+Columna & Origen & Descripción \\
+\midrule
+\texttt{t\_s}, \texttt{fecha\_hora} & laptop & Tiempo relativo [s] y marca de tiempo (ms) \\
+\texttt{f\_ref\_Hz} & laptop $\rightarrow$ variador & Consigna de frecuencia aplicada (entrada $u$ del ensayo) \\
+\texttt{f\_comando\_Hz} & variador (d002) & Frecuencia de comando que recibe el variador \\
+\texttt{f\_salida\_Hz} & variador (d001) & Frecuencia real de salida; sigue a la consigna con la rampa \\
+\texttt{tension\_salida\_V}, \texttt{corriente\_A} & variador (d004, d003) & Tensión y corriente del motor \\
+\texttt{nivel\_crudo}, \texttt{nivel\_mA}, \texttt{nivel\_cm} & PLC (\texttt{I:0.6}) & Nivel ultrasónico: cuentas, corriente y altura (salida $y$) \\
+\texttt{presion\_crudo}, \texttt{presion\_mA}, \texttt{presion\_mbar}, \texttt{nivel\_presion\_cm} & PLC (\texttt{I:0.7}) & Medición redundante por presión \\
+\texttt{temperatura\_C} & --- & No registrada (la temperatura no llega al PLC) \\
+\texttt{evento} & laptop & Escalones, arranques, paros, marcas y paros automáticos \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+En total se registraron 14 ensayos el 6 de octubre de 2026, con escalones de frecuencia de
+20 a 40~Hz.

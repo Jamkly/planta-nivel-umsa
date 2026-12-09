@@ -1,0 +1,1477 @@
+%=====================================================================
+\section{Objetivos}
+ Obtener el modelo de la \planta{}, tanto empírico (función de transferencia) como analítico (espacio de estados), y estructurar físicamente la base de datos que guardará su telemetría.
+
+\subsection{Sistemas de Control II (ETN-902)}
+\begin{guia}
+Copie los objetivos de la guía (mención Control Automático) y conviértalos en objetivos
+\emph{medibles} para su planta: diga qué método usará y con qué criterio va a aceptar el modelo.
+\end{guia}
+\textbf{Objetivo de la materia.} Obtener experimentalmente la función de transferencia en tiempo
+continuo de la \planta{} con ensayos estímulo--respuesta (escalón) en lazo abierto.
+
+\textbf{Objetivos específicos.}
+\begin{enumerate}
+  \item Aplicar un escalón controlado y seguro en la variable manipulada y registrar la curva de reacción.
+  \item Exportar la telemetría (tiempo, entrada y salida) a un archivo CSV.
+  \item Aproximar la planta con un modelo de primer orden con tiempo muerto usando los métodos de
+        Smith y de Sundaresan, y comparar los dos con los datos medidos.
+\end{enumerate}
+
+\subsection{Aplicación de Técnicas de Control (ETN-1034)}
+\textbf{Objetivo de la materia.} Formular el modelo fenomenológico de la \planta{} y representarlo en
+espacio de estados linealizado, $\dot x = Ax+Bu$.
+
+\textbf{Objetivos específicos.}
+\begin{enumerate}
+  \item Plantear las leyes físicas que gobiernan cada subsistema: hidráulico, electromecánico y de medición.
+  \item Obtener las ecuaciones de estado no lineales y definir el significado físico de cada estado.
+  \item Linealizar en torno a un punto de operación y obtener las matrices $A$, $B$, $C$, $D$.
+  \item Validar el modelo con la telemetría de los ensayos escalón (hecha en conjunto con ETN-902).
+\end{enumerate}
+
+\subsection{Bases de Datos (ETN-1000)}
+\textbf{Objetivo de la materia.} Convertir el modelo lógico aprobado en la Fase~1 en un esquema físico
+en PostgreSQL para guardar la telemetría de la \planta.
+
+\textbf{Objetivos específicos.}
+\begin{enumerate}
+  \item Generar el script DDL con una herramienta CASE (MySQL Workbench o pgModeler).
+  \item Definir un diccionario de datos con tipos primitivos (FLOAT, INTEGER, VARCHAR,
+        TIMESTAMP) y restricciones PK, FK y NOT NULL.
+  \item Implementar la integridad referencial con ON DELETE RESTRICT y ON UPDATE CASCADE.
+  \item Ejecutar el script en la PC industrial de la planta y versionar el registro de ejecución.
+\end{enumerate}
+
+%=====================================================================
+\section{Alcance y seguridad}
+\begin{guia}
+La guía \textbf{prohíbe} aplicar a los actuadores escalones manuales de magnitud
+desproporcionada. Describa los límites que usó (frecuencia máxima, corriente máxima del motor,
+nivel máximo antes de que desborde) y cómo el auxiliar aprobó la señal antes del encendido
+(tarea~9 de la guía). Todos los ensayos son en \textbf{lazo abierto}.
+\end{guia}
+
+%=====================================================================
+
+El presente trabajo comprende la formulación analítica del modelo en espacio de estados de la
+planta de nivel y el ajuste de sus parámetros con ensayos escalón en \textbf{lazo abierto}. Los
+ensayos se realizaron el 6 de octubre de 2026, con la frecuencia del variador como entrada
+($u=f_{ref}$) y un periodo de adquisición de $T_s=0.5$~s, y se registraron en archivos CSV.
+Solo se emplearon los ensayos posteriores al ajuste definitivo de la calibración del sensor
+ultrasónico. Los ensayos previos presentan un desplazamiento de cero de aproximadamente 4.4~cm
+y fueron descartados.
+
+Por seguridad, cada escalón de frecuencia fue aprobado por el auxiliar antes del encendido y se
+limitó al rango de 20 a 40~Hz. No se trabajó cerca de la capacidad máxima del variador (50~Hz),
+porque a plena carga el motor se acerca a los 5~A y actúan las protecciones térmicas. En los
+ensayos válidos la corriente del motor en régimen permanente se mantuvo entre 2.0 y 2.6~A, con
+picos de arranque de hasta 3.3~A, siempre por debajo de su valor nominal de 3.4~A. El variador arranca el motor con una rampa de aproximadamente 6.3~Hz/s, lo que
+evita picos de corriente en el arranque.
+
+El programa de adquisición incorpora paros automáticos que actuaron durante los ensayos:
+\begin{itemize}
+  \item \textbf{Paro por nivel alto} al alcanzar 33~cm. Se activó, por ejemplo, en un ensayo con
+        la válvula de descarga cerrada.
+  \item \textbf{Paro por sobrecorriente}, si la corriente supera 4~A durante tres muestras
+        consecutivas.
+  \item \textbf{Paro por pérdida de lectura} del PLC, tras cinco lecturas fallidas.
+\end{itemize}
+Además, el programa rechaza referencias superiores a 40~Hz. Estos mecanismos, junto con los
+sensores vibratorios de nivel alto y bajo, protegen al tanque contra desbordes y a la bomba
+contra el funcionamiento en seco.
+
+El modelo obtenido es válido en el siguiente rango de operación:
+\begin{itemize}
+  \item Válvula de descarga abierta en la posición usada en los ensayos.
+  \item Nivel entre 0 y aproximadamente 20.5~cm. Con la válvula abierta, a partir de 30~Hz el
+        nivel se satura en ese valor.
+  \item Linealización válida para frecuencias de 20 a 25~Hz y variaciones de hasta
+        $\pm1$~Hz alrededor del punto de operación (error menor que el 5~\%).
+\end{itemize}
+
+Las limitaciones de medición son las siguientes:
+\begin{itemize}
+  \item El sensor de presión no mide niveles inferiores a 5~cm, que es la altura de su toma.
+  \item El sensor ultrasónico tiene una zona ciega de 15~cm frente a su cara emisora.
+\end{itemize}
+Por ello se adoptó el sensor ultrasónico como medición principal, y el de presión solo como referencia redundante.
+
+%=====================================================================
+
+%=====================================================================
+\section{Marco teórico}
+\subsection{Sistemas de Control II (ETN-902)}
+\begin{guia}
+Explique brevemente, sin copiar libros enteros:
+\begin{itemize}[itemsep=1pt]
+  \item Identificación por caja negra frente a modelado fenomenológico.
+  \item La curva de reacción del proceso y el modelo de primer orden con tiempo muerto (FOPDT):
+        $G(s)=\dfrac{K e^{-t_d s}}{\tau s+1}$.
+  \item El método de Smith (instantes al 28.3~\% y al 63.2~\%) y el de Sundaresan--Krishnaswamy
+        (instantes al 35.3~\% y al 85.3~\%), con sus fórmulas.
+  \item Los índices de ajuste: RMSE y $\mathrm{FIT}=100\left(1-\frac{\|y-\hat y\|}{\|y-\bar y\|}\right)$~\%.
+\end{itemize}
+\end{guia}
+\textbf{Identificación por caja negra y modelado fenomenológico.} La identificación por
+\emph{caja negra} obtiene un modelo solo a partir de la relación entrada--salida medida, sin
+usar las leyes físicas de la planta. Es rápida y no requiere conocer los parámetros
+constructivos, pero el modelo es válido únicamente en las condiciones del ensayo. El modelado
+fenomenológico (sección de ETN-1034) parte de las leyes físicas y usa los datos solo para
+ajustar parámetros. Los dos enfoques se complementan: la $G(s)$ empírica sirve para validar el
+modelo analítico.
+
+\textbf{Curva de reacción y modelo FOPDT.} Al aplicar un escalón $\Delta u$ en lazo abierto, la
+salida de un proceso autorregulado evoluciona hasta un nuevo régimen permanente; esa respuesta es
+la \emph{curva de reacción}. Muchos procesos industriales sobreamortiguados se aproximan con un
+modelo de primer orden con tiempo muerto (FOPDT):
+\begin{equation}
+  G(s)=\frac{Y(s)}{U(s)}=\frac{K\,e^{-t_d s}}{\tau s+1},\qquad
+  y(t)=y_0+K\,\Delta u\left(1-e^{-(t-t_d)/\tau}\right)\,\mathbf{1}(t-t_d)
+\end{equation}
+donde $K=\Delta y/\Delta u$ es la ganancia estática, $\tau$ la constante de tiempo y $t_d$ el
+tiempo muerto.
+
+\textbf{Métodos de dos puntos.} Se normaliza la respuesta, $\tilde y=(y-y_0)/(y_\infty-y_0)$, y
+se leen los instantes en que alcanza ciertos porcentajes, medidos desde el escalón. Como la
+respuesta del FOPDT es $\tilde y=1-e^{-(t-t_d)/\tau}$, dos puntos bastan para despejar $\tau$ y $t_d$:
+\begin{itemize}
+  \item \textbf{Smith} (28.3~\% y 63.2~\%, que corresponden a $t_d+\tau/3$ y $t_d+\tau$):
+        $\tau=1.5\,(t_{63.2}-t_{28.3})$, \quad $t_d=t_{63.2}-\tau$.
+  \item \textbf{Sundaresan--Krishnaswamy} (35.3~\% y 85.3~\%):
+        $\tau=0.67\,(t_{85.3}-t_{35.3})$, \quad $t_d=1.3\,t_{35.3}-0.29\,t_{85.3}$.
+\end{itemize}
+Smith usa la zona inicial de la curva y Sundaresan la reparte mejor hacia el final, por lo que
+este último suele ajustar mejor curvas cuya cola es más lenta que la de un primer orden.
+
+\textbf{Índices de ajuste.} Para comparar el modelo simulado $\hat y$ con los datos $y$ ($N$ muestras):
+\begin{equation}
+  \mathrm{RMSE}=\sqrt{\frac{1}{N}\sum_{k=1}^{N}\big(y_k-\hat y_k\big)^2},\qquad
+  \mathrm{FIT}=100\left(1-\frac{\|y-\hat y\|}{\|y-\bar y\|}\right)~\%
+\end{equation}
+El RMSE está en las unidades de la salida (cm) y el FIT es adimensional: 100~\% es un ajuste
+perfecto y 0~\% equivale a predecir la media.
+
+%=====================================================================
+
+\subsection{Aplicación de Técnicas de Control (ETN-1034)}
+\begin{guia}
+Repase: la representación en espacio de estados; qué es un estado (la memoria del sistema,
+asociada a un elemento que almacena energía); los puntos de equilibrio; la linealización por
+serie de Taylor (jacobianos); y las leyes físicas que usará (conservación de masa, Torricelli,
+leyes de afinidad de bombas, segunda ley de Newton para rotación).
+\end{guia}
+%=====================================================================
+
+
+\subsection{Modelado fenomenológico}
+El modelado fenomenológico (o de \emph{caja blanca}) obtiene el modelo matemático de una planta
+a partir de las leyes físicas que la gobiernan: conservación de la masa, de la energía y de la
+cantidad de movimiento. Sus parámetros tienen significado físico y luego se ajustan con datos
+experimentales. A diferencia de la identificación por caja negra, el modelo explica el
+\emph{porqué} del comportamiento y sigue siendo válido fuera del ensayo concreto, dentro de sus hipótesis.
+
+\subsection{Variables de estado}
+El estado de un sistema es el conjunto mínimo de variables $x_1,\dots,x_n$ que, conocidas en
+$t_0$ junto con la entrada $u(t)$ para $t\ge t_0$, determinan por completo su evolución futura.
+Cada variable de estado se asocia a un \emph{elemento que almacena energía}:
+\begin{itemize}
+  \item Un tanque almacena masa y energía potencial; su estado es el nivel $h$.
+  \item Una masa que gira almacena energía cinética; su estado es la velocidad $\omega$.
+\end{itemize}
+El número de elementos almacenadores independientes define el orden $n$ del sistema.
+
+\subsection{Representación en espacio de estados}
+Un sistema dinámico se describe con $n$ ecuaciones diferenciales de primer orden:
+\begin{equation}
+  \dot x(t)=f\big(x(t),u(t)\big),\qquad y(t)=g\big(x(t),u(t)\big)
+\end{equation}
+Si el sistema es lineal e invariante en el tiempo, queda en forma matricial:
+\begin{equation}
+  \dot x(t)=A\,x(t)+B\,u(t),\qquad y(t)=C\,x(t)+D\,u(t)
+\end{equation}
+\begin{itemize}
+  \item $A\in\mathbb{R}^{n\times n}$: matriz del sistema (dinámica propia de la planta).
+  \item $B\in\mathbb{R}^{n\times m}$: matriz de entrada (cómo actúa la entrada sobre cada estado).
+  \item $C\in\mathbb{R}^{p\times n}$: matriz de salida (qué estados miden los sensores).
+  \item $D\in\mathbb{R}^{p\times m}$: transmisión directa de la entrada a la salida.
+\end{itemize}
+
+\subsection{Leyes físicas de la planta de nivel}
+
+\textbf{Conservación de la masa.} En un tanque de sección constante $A_t$ que contiene un
+fluido incompresible, la variación del volumen almacenado es igual a la diferencia entre el
+caudal que entra y el que sale:
+\begin{equation}
+  A_t\,\frac{dh}{dt}=Q_{in}-Q_{out}
+\end{equation}
+
+\textbf{Ley de Torricelli.} Se obtiene aplicando Bernoulli entre la superficie libre y un
+orificio de área $a_o$. La velocidad de salida es $v=\sqrt{2gh}$, de modo que
+\begin{equation}
+  Q_{out}=C_d\,a_o\sqrt{2gh}
+\end{equation}
+donde $C_d<1$ es el coeficiente de descarga, que considera las pérdidas y la contracción del
+chorro. El caudal de salida crece con la \emph{raíz cuadrada} del nivel, y eso hace que el
+modelo sea no lineal.
+
+\textbf{Leyes de afinidad de bombas centrífugas.} Para una misma bomba que gira a velocidad $n$:
+\begin{equation}
+  \frac{Q_2}{Q_1}=\frac{n_2}{n_1},\qquad
+  \frac{H_2}{H_1}=\left(\frac{n_2}{n_1}\right)^2,\qquad
+  \frac{P_2}{P_1}=\left(\frac{n_2}{n_1}\right)^3
+\end{equation}
+El caudal es proporcional a la velocidad. Como la bomba debe vencer una altura estática, existe
+una velocidad mínima por debajo de la cual no entrega caudal.
+
+\textbf{Motor de inducción con variador de frecuencia.} Con control escalar $V/f$ constante, el
+flujo del motor se mantiene y la velocidad es prácticamente proporcional a la frecuencia aplicada:
+\begin{equation}
+  n=\frac{120\,f}{p}\,(1-s)
+\end{equation}
+con $p$ el número de polos y $s$ el deslizamiento. Como el variador acelera el motor con una
+\emph{rampa}, la velocidad real sigue a la consigna con un pequeño retraso, que puede modelarse
+como un sistema de primer orden:
+\begin{equation}
+  \tau_a\,\frac{df_m}{dt}=-f_m+f_{ref}
+\end{equation}
+
+\subsection{Punto de equilibrio}
+Un punto de equilibrio $(\bar x,\bar u)$ es un estado en el que el sistema permanece en reposo
+mientras la entrada se mantenga constante:
+\begin{equation}
+  f(\bar x,\bar u)=0
+\end{equation}
+En una planta de nivel corresponde a la condición $Q_{in}=Q_{out}$: el nivel deja de variar.
+
+\subsection{Linealización}
+Los métodos clásicos de control requieren modelos lineales. La linealización aproxima $f(x,u)$
+con su desarrollo en serie de Taylor alrededor del punto de equilibrio, conservando solo los
+términos de primer orden. Con las variables de desviación $\delta x=x-\bar x$,
+$\delta u=u-\bar u$ y $\delta y=y-\bar y$:
+\begin{equation}
+  \delta\dot x=A\,\delta x+B\,\delta u,\qquad \delta y=C\,\delta x+D\,\delta u
+\end{equation}
+donde las matrices son los jacobianos evaluados en el punto de operación:
+\begin{equation}
+  A=\left.\frac{\partial f}{\partial x}\right|_{\bar x,\bar u},\quad
+  B=\left.\frac{\partial f}{\partial u}\right|_{\bar x,\bar u},\quad
+  C=\left.\frac{\partial g}{\partial x}\right|_{\bar x,\bar u},\quad
+  D=\left.\frac{\partial g}{\partial u}\right|_{\bar x,\bar u}
+\end{equation}
+El modelo lineal es válido solo para \emph{variaciones pequeñas} alrededor del punto elegido.
+Si la planta es no lineal, sus matrices cambian al cambiar el punto de operación.
+
+\subsection{Relación con la función de transferencia}
+Aplicando la transformada de Laplace con condiciones iniciales nulas:
+\begin{equation}
+  G(s)=\frac{Y(s)}{U(s)}=C\,(sI-A)^{-1}B+D
+\end{equation}
+Los autovalores de $A$, raíces de $\det(sI-A)=0$, son los polos del sistema. Si todos tienen
+parte real negativa, la planta es estable. Un autovalor $\lambda$ real corresponde a una
+constante de tiempo $\tau=-1/\lambda$.
+
+\subsection{Desarrollo de Bases de Datos (ETN-1000)}
+\begin{guia}
+Explique brevemente: modelo conceptual, lógico y físico; DDL frente a DML; llaves primarias y
+foráneas; integridad referencial y qué hacen las acciones RESTRICT y CASCADE; normalización
+hasta 3FN; y los tipos temporales de PostgreSQL (\texttt{TIMESTAMP} frente a \texttt{TIMESTAMPTZ}).
+\end{guia}
+
+\textbf{Modelo Conceptual}
+
+Es una representación de alto nivel de abstracción de las necesidades de información del negocio o realidad a estudiar. Describe qué datos deben almacenarse y cómo se relacionan entre sí, sin preocuparse en absoluto por la tecnología, el software (SGBD) o los detalles técnicos de almacenamiento.
+
+Su objetivo es facilitar la comunicación directa entre los analistas de sistemas, los diseñadores y los usuarios o clientes del negocio para validar que todas las reglas de negocio han sido capturadas correctamente.
+
+\begin{itemize}
+  \item \textbf{Modelo Entidad Relacion (MER/ERE).-} Es el estándar clásico (Chen, 1976). Representa Entidades (con rectángulos), Atributos (óvalos) e Interrelaciones (rombos), definiendo restricciones como la cardinalidad $(Min, Max)$.
+  \item \textbf{UML (Diagramas de Clases).-} Adaptado de la ingeniería del software para representar también aspectos dinámicos u orientados a objetos.
+\end{itemize}
+
+\textbf{Modelo Lógico}
+
+Es la traducción o adaptación del esquema conceptual al paradigma del tipo de Sistema de Gestión de Bases de Datos (SGBD) que se va a utilizar (por ejemplo: relacional, orientado a objetos, objeto-relacional, en red, etc.). En esta etapa se aplican las reglas de transformación y las técnicas de normalización para garantizar la integridad de los datos y evitar redundancias.
+
+Su objetivo es estructurar formalmente la información en el lenguaje del modelo de datos elegido (por ejemplo, definir tablas, columnas y tipos de datos), pero manteniendo aún la independencia respecto del motor físico o hardware específico. Algunos de sus elementos que lo conforma son:
+
+\begin{itemize}
+  \item \textbf{Tablas / Relaciones.-} Las entidades del MER pasan a ser esquemas de tablas.
+  \item \textbf{Claves Primarias (PK).-} Columnas o combinaciones de columnas que identifican univocamente una fila.
+  \item \textbf{Claves Foraneas (FK).-} Columnas que establecen las referencias por valor entre tablas para mantener la integridad referencial.
+\end{itemize}
+
+\textbf{Modelo Físico}
+
+Es la implementación concreta del esquema lógico dentro de un motor de base de datos específico (MariaDB, MySQL, PostgreSQL, Oracle, DB2, etc.) y su adaptación al soporte de almacenamiento/hardware. Define exactamente cómo se estructuran y optimizan los datos a nivel de disco, asignando tipos de datos reales, parámetros de rendimiento y restricciones del sistema.
+
+Su objetivo es asegurar el rendimiento eficiente, la velocidad de consulta, la seguridad y la integridad física de las operaciones transaccionales ($OLTP$) sobre el servidor.
+
+\begin{itemize}
+  \item \textbf{Código DDL (Data Definition Language).-} Se definen sentencias SQL como \texttt{create table, alter table, etc}.
+  \item \textbf{Configuracion de Constraints.-} Especificar explicitamente reglas como \texttt{On Delete Cascade u On Update Cascade}.
+  \item \textbf{Estructuras de almacenamiento.-} Creacion de indices (B-Tree,Hash), particionamiento de tablas, estrategias de copias de seguridad y distribucion de carpetas/discos físicos.
+\end{itemize}
+
+\paragraph{Lenguajes SQL: DDL frente a DML.}
+El lenguaje SQL se divide funcionalmente según el nivel de intervención sobre la base de datos:
+\begin{itemize}
+    \item \textbf{DDL (Data Definition Language):} Comprende las sentencias destinadas a definir, modificar o eliminar la estructura física de los objetos de la base de datos (\texttt{CREATE}, \texttt{ALTER}, \texttt{DROP}). No manipula registros individuales, sino metadatos y esquemas.
+    \item \textbf{DML (Data Manipulation Language):} Agrupa las instrucciones para consultar, insertar, actualizar o eliminar datos dentro de las tablas ya estructuradas (\texttt{SELECT}, \texttt{INSERT}, \texttt{UPDATE}, \texttt{DELETE}). En un entorno SCADA, el DDL configura la arquitectura inicial, mientras que el DML gestiona tanto los datos maestros como la inserción continua de telemetría.
+\end{itemize}
+
+\paragraph{Llaves Primarias, Foráneas e Integridad Referencial.}
+Una \textbf{Llave Primaria (PK)} es un atributo o conjunto mínimo de atributos que identifica de manera única e irrepetible cada tupla dentro de una relación, garantizando unicidad y no nulidad. Por su parte, una \textbf{Llave Foránea (FK)} es un atributo en una tabla hija que referencia a la llave primaria de una tabla padre, materializando las relaciones entre entidades. 
+
+La \textbf{integridad referencial} asegura que no existan registros huérfanos en la base de datos. Para controlar el comportamiento ante modificaciones o eliminaciones en la tabla padre, se emplean acciones referenciales explícitas:
+\begin{itemize}
+    \item \textbf{\texttt{ON DELETE RESTRICT}:} Impide eliminar un registro padre si existen registros hijos asociados a él. En sistemas industriales es indispensable para evitar el borrado accidental de un dispositivo o planta que ya posee historial telemétrico almacenado.
+    \item \textbf{\texttt{ON UPDATE CASCADE}:} Propaga automáticamente cualquier actualización realizada sobre el valor de la llave primaria padre hacia todas las llaves foráneas vinculadas en las tablas hijas, manteniendo la consistencia relacional.
+\end{itemize}
+
+\paragraph{Normalización hasta Tercera Forma Normal (3FN).}
+La normalización es un proceso formal de descomposición de esquemas relacionales para eliminar la redundancia de datos y prevenir anomalías de inserción, actualización y borrado:
+\begin{itemize}
+    \item \textbf{Primera Forma Normal (1FN):} Exige que todos los atributos contengan únicamente valores atómicos (indivisibles) y que no existan grupos repetitivos.
+    \item \textbf{Segunda Forma Normal (2FN):} Requiere cumplir la 1FN y que todo atributo no primo tenga dependencia funcional completa respecto a la totalidad de la llave primaria (eliminando dependencias parciales en llaves compuestas).
+    \item \textbf{Tercera Forma Normal (3FN):} Requiere cumplir la 2FN y eliminar las dependencias transitivas, asegurando que ningún atributo no clave dependa funcionalmente de otro atributo no clave.
+\end{itemize}
+
+\paragraph{Tipos Temporales en PostgreSQL: \texttt{TIMESTAMP} frente a \texttt{TIMESTAMPTZ}.}
+PostgreSQL ofrece dos tipos principales para el almacenamiento de marcas de tiempo con resolución de hasta microsegundos:
+\begin{itemize}
+    \item \textbf{\texttt{TIMESTAMP} (sin zona horaria):} Almacena únicamente la fecha y la hora literales ingresadas, sin realizar conversiones ni guardar referencia del huso horario del servidor o cliente.
+    \item \textbf{\texttt{TIMESTAMPTZ} (\texttt{TIMESTAMP WITH TIME ZONE}):} Convierte internamente cualquier marca temporal recibida a tiempo universal coordinado (UTC) para su almacenamiento en disco, y la transforma automáticamente a la zona horaria local de la sesión al ser consultada. En sistemas de telemetría distribuida (SCADA/IoT), \texttt{TIMESTAMPTZ} garantiza coherencia cronológica absoluta ante cambios de horario o sincronización entre dispositivos de campo y servidores.
+\end{itemize}
+
+
+
+
+\input{Capitulos/planta}
+
+%=====================================================================
+\parteasignatura{ETN-902}{Sistemas de Control II}
+\section{Desarrollo}
+\tarea{1}{Prueba de estímulo--respuesta}
+\begin{guia}
+\begin{enumerate}[itemsep=1pt]
+  \item Deje la planta en reposo y en una condición inicial conocida (por ejemplo, el tanque vacío
+        y la válvula de descarga con una apertura fija y anotada).
+  \item Elija la amplitud del escalón $\Delta u$: debe ser lo bastante grande para que la respuesta
+        supere el ruido del sensor, pero sin llegar a desbordes ni a la corriente máxima del motor.
+  \item Mantenga el escalón hasta que la salida llegue a régimen permanente (en la práctica,
+        unas 4 constantes de tiempo).
+  \item Repita el ensayo al menos dos veces para comprobar que se reproduce.
+\end{enumerate}
+Registre las condiciones de cada ensayo en la tabla.
+\end{guia}
+\begin{ejemplo}
+Ensayo \texttt{121610}: escalón de 0 a 25~Hz en el variador con la válvula de descarga abierta.
+El nivel subió de $-0.15$ a $17.55$~cm en unos 900~s y la corriente se mantuvo en $\approx2.1$~A.
+A frecuencias de 30~Hz o más, el nivel se satura en $\approx20.5$~cm. Esos ensayos no sirven
+para identificar un modelo lineal, porque la respuesta queda recortada.
+\end{ejemplo}
+
+\begin{table}[H]
+\centering
+\caption{Ensayos escalón realizados el 6/10/2026 ($u$ = consigna del variador en Hz; duración = tiempo con la bomba en marcha).}
+\label{tab:ensayos902}
+\small
+\begin{tabularx}{\linewidth}{@{}lcclcX@{}}
+\toprule
+Ensayo & $u_0$ & $u_f$ & Salida del tanque & Duración [s] & Observaciones \\
+\midrule
+\texttt{110927} & 0 & 20   & abierta & 142 & Zona muerta: el nivel no sube (0.2~cm). \\
+\texttt{123706} & 0 & 22.5 & abierta & 840 & Zona lineal, $y_\infty=9.73$~cm. \textbf{Ensayo base}. \\
+\texttt{121610} & 0 & 25   & abierta & 930 & $y_\infty=17.55$~cm. Cola lenta. \\
+\texttt{111508} & 0 & 30   & abierta & 516 & Satura en 19.8~cm. \\
+\texttt{113136} & 0 & 35   & abierta & 416 & Satura en 20.2~cm. \\
+\texttt{114511} & 0 & 40   & abierta & 233 & Satura en 20.8~cm. \\
+\texttt{115446} & 0 & 20   & cerrada & 372 & Integrador: sube 5.6~cm/min; paro automático a 33~cm. \\
+\texttt{120436} & 0 & 25   & cerrada & 154 & Sube 8.5~cm/min; no se vacía tras el paro. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+Se descartaron los ensayos de 10:38 a 10:42, hechos con la calibración antigua del ultrasónico
+(cero desplazado unos 4.4~cm), y el de 11:12, que se detuvo por pérdida de lectura del PLC.
+La salida del tanque cerrada se reconoce porque, al parar la bomba, el nivel no baja: en esos
+dos ensayos la electroválvula de descarga estaba desenergizada. Para la identificación solo se
+usan los ensayos con la salida abierta y sin saturación (22.5 y 25~Hz). El punto de 25~Hz se
+ensayó dos veces, pero con distinta condición de salida; queda pendiente repetir el escalón con
+la misma condición para comprobar la reproducibilidad.
+
+\tarea{2}{Captura de datos de la planta}
+\begin{guia}
+Use el software de interfaz local (o un osciloscopio) para registrar $y(t)$ y $u(t)$, y
+exporte a CSV al menos estas columnas: \texttt{tiempo, entrada, salida}. Indique el periodo de
+adquisición. Grafique la curva de reacción con los ejes rotulados y sus unidades, y marque el
+instante del escalón. El CSV crudo es el \textbf{entregable 14}.
+\end{guia}
+La telemetría se registró con el programa \texttt{prueba\_escalon.py}, que lee el PLC
+MicroLogix~1100 y el variador PowerFlex~4M con un periodo de adquisición $T_s=0.5$~s. Cada
+ensayo genera un CSV con las columnas \texttt{t\_s} (tiempo), \texttt{f\_ref\_Hz} y
+\texttt{f\_salida\_Hz} (entrada), \texttt{nivel\_cm} (salida, sensor ultrasónico),
+\texttt{nivel\_presion\_cm}, \texttt{corriente\_A}, \texttt{tension\_salida\_V} y
+\texttt{evento} (escalón, arranque, paro). Los archivos crudos
+\texttt{L4\_escalon\_20261006\_123706.csv} y \texttt{L4\_escalon\_20261006\_121610.csv} son el
+entregable~14. La Figura~\ref{fig:reaccion} muestra las dos curvas de reacción usadas.
+\pgfplotstableread{
+t h
+-2 -0.10
+10 0.17
+22 0.67
+35 1.10
+47 1.44
+59 1.85
+71 2.22
+83 2.66
+95 3.13
+108 3.67
+120 4.00
+132 4.28
+144 4.55
+156 4.72
+168 4.95
+180 5.24
+193 5.32
+205 5.60
+217 5.74
+230 5.92
+242 6.16
+254 6.30
+266 6.44
+278 6.58
+290 6.73
+302 6.86
+315 6.98
+327 7.14
+339 7.28
+351 7.42
+364 7.51
+376 7.55
+388 7.66
+400 7.81
+413 7.85
+425 8.12
+437 8.01
+450 8.17
+462 8.27
+474 8.44
+486 8.44
+498 8.44
+510 8.61
+523 8.61
+535 8.69
+547 8.70
+559 9.17
+571 8.86
+583 8.97
+595 9.06
+608 9.14
+620 9.07
+632 9.11
+644 9.34
+656 9.29
+668 9.27
+680 9.30
+693 9.39
+705 9.33
+717 9.38
+729 9.62
+741 9.42
+754 9.54
+766 9.55
+778 9.49
+790 9.55
+802 9.67
+814 9.78
+826 9.79
+838 9.63
+850 8.74
+862 7.38
+874 6.00
+887 4.69
+899 3.48
+911 2.34
+923 1.24
+936 0.34
+948 0.15
+960 0.13
+}\datosA
+\pgfplotstableread{
+t h
+-2 -0.17
+10 0.12
+22 0.98
+34 1.83
+46 2.56
+58 3.26
+70 3.84
+82 4.50
+94 5.04
+107 5.55
+120 6.06
+132 6.56
+144 6.92
+156 7.34
+168 7.82
+180 8.15
+192 8.49
+204 8.87
+216 9.24
+228 9.62
+240 9.62
+253 10.12
+265 10.49
+277 10.83
+289 10.96
+301 11.24
+314 11.71
+326 11.73
+338 12.08
+350 12.40
+362 12.50
+374 12.76
+386 13.00
+398 13.26
+410 13.54
+422 13.69
+434 13.71
+447 13.97
+460 14.17
+472 14.37
+484 14.44
+496 14.64
+508 14.74
+520 15.06
+532 15.14
+544 15.17
+556 15.32
+568 15.46
+580 15.67
+593 15.74
+605 15.82
+617 16.01
+629 16.01
+642 16.36
+654 16.20
+666 16.37
+678 16.42
+690 16.48
+702 16.63
+714 16.75
+726 16.72
+738 16.97
+750 16.91
+762 17.06
+774 17.08
+786 17.06
+798 17.35
+810 17.36
+822 17.47
+835 17.28
+847 17.56
+860 17.55
+872 17.72
+884 17.56
+896 17.53
+908 17.82
+921 17.38
+933 17.08
+945 15.49
+958 13.94
+970 12.33
+982 10.83
+994 9.41
+1006 7.94
+1018 6.57
+1031 5.21
+1043 4.02
+1056 2.77
+1068 1.66
+1080 0.60
+1092 0.20
+1104 0.08
+}\datosB
+\begin{figure}[H]
+  \centering
+\begin{tikzpicture}
+\begin{axis}[width=.92\linewidth,height=5.2cm,xmin=-20,xmax=1110,ymin=-1,ymax=20,
+  ylabel={Nivel $h$ [cm]},xticklabels={},grid=both,grid style={gray!20},
+  legend style={font=\footnotesize,at={(0.6,0.04)},anchor=south}]
+\addplot[blue,thick] table[x=t,y=h] {\datosA};
+\addplot[red!80!black,thick] table[x=t,y=h] {\datosB};
+\draw[dashed,gray] (axis cs:0,-1)--(axis cs:0,20);
+\legend{Ensayo \texttt{123706} (22.5~Hz),Ensayo \texttt{121610} (25~Hz)}
+\end{axis}
+\begin{axis}[at={(0,-0.4cm)},anchor=north west,width=.92\linewidth,height=3.4cm,xmin=-20,xmax=1110,ymin=-2,ymax=28,
+  xlabel={Tiempo desde el escalón [s]},ylabel={$u$ [Hz]},grid=both,grid style={gray!20}]
+\addplot[blue,thick,const plot] coordinates {(-20,0) (0,0) (0,22.5) (840,22.5) (840,0) (1110,0)};
+\addplot[red!80!black,thick,const plot] coordinates {(-20,0) (0,0) (0,25) (930,25) (930,0) (1110,0)};
+\draw[dashed,gray] (axis cs:0,-2)--(axis cs:0,28);
+\end{axis}
+\end{tikzpicture}
+  \caption{Curvas de reacción con la salida del tanque abierta: nivel (ultrasónico, media móvil de 5 muestras) y consigna del variador. La línea discontinua marca el escalón; la caída final es el vaciado tras el paro.}
+  \label{fig:reaccion}
+\end{figure}
+
+\tarea{3}{Identificación clásica (Smith / Sundaresan)}
+\begin{guia}
+\begin{enumerate}[itemsep=1pt]
+  \item Calcule la ganancia $K=\dfrac{\Delta y}{\Delta u}=\dfrac{y_\infty-y_0}{u_f-u_0}$.
+  \item Normalice la respuesta y busque los instantes en que alcanza cada porcentaje (medidos desde el escalón).
+  \item \textbf{Smith:} $\tau = 1.5\,(t_{63.2}-t_{28.3})$, $t_d = t_{63.2}-\tau$.
+  \item \textbf{Sundaresan:} $\tau = 0.67\,(t_{85.3}-t_{35.3})$, $t_d = 1.3\,t_{35.3}-0.29\,t_{85.3}$.
+  \item Simule los dos modelos con la misma entrada, superpóngalos a los datos y calcule el RMSE y el FIT.
+        Elija el mejor y justifique la elección.
+\end{enumerate}
+Si $t_d$ sale \emph{negativo}, la curva no tiene un tiempo muerto apreciable y se toma $t_d=0$.
+Coméntelo en el informe.
+\end{guia}
+\begin{ejemplo}
+Con el ensayo \texttt{121610} (escalón de 25~Hz):
+$K = 17.70/25 = 0.708$~cm/Hz; $t_{28.3}=88$~s, $t_{35.3}=119$~s, $t_{63.2}=292$~s, $t_{85.3}=516$~s.
+\begin{itemize}[itemsep=0pt]
+  \item Smith: $\tau=304.5$~s, $t_d=-13$~s $\Rightarrow t_d\approx0$.
+  \item Sundaresan: $\tau=266$~s, $t_d=5.1$~s.
+\end{itemize}
+Resultado (Smith): $G(s)=\dfrac{0.708}{304.5\,s+1}$.
+\end{ejemplo}
+
+\textbf{Cálculo con los datos.} Los porcentajes se buscaron sobre el nivel suavizado con una
+media móvil de 5 muestras (2.5~s), y $y_\infty$ es el promedio de los últimos 60~s antes del
+paro. Los tiempos se miden desde el escalón.
+\begin{itemize}
+  \item Ensayo \texttt{123706} (0 $\to$ 22.5~Hz): $y_0=-0.10$~cm, $y_\infty=9.73$~cm,
+        $K=9.83/22.5=0.437$~cm/Hz; $t_{28.3}=83.5$~s, $t_{35.3}=99.5$~s, $t_{63.2}=241.0$~s,
+        $t_{85.3}=459.0$~s.
+  \item Ensayo \texttt{121610} (0 $\to$ 25~Hz): $y_0=-0.18$~cm, $y_\infty=17.55$~cm,
+        $K=17.73/25=0.709$~cm/Hz; $t_{28.3}=89.0$~s, $t_{35.3}=120.0$~s, $t_{63.2}=291.5$~s,
+        $t_{85.3}=512.0$~s.
+\end{itemize}
+Cuando $t_d$ salió negativo se tomó $t_d=0$ para simular. El RMSE y el FIT se calcularon entre
+el escalón y el paro de la bomba (Tabla~\ref{tab:modelos902}).
+
+\begin{lstlisting}[language=Matlab,caption={Plantilla en MATLAB para identificar y validar el modelo.}]
+d  = readtable('ensayo.csv');               % columnas: t, u, y
+t  = d.t - d.t(1);  u = d.u;  y = d.y;
+K  = (mean(y(end-60:end)) - y(1)) / (u(end) - u(1));
+yn = (y - y(1)) / (mean(y(end-60:end)) - y(1));
+tx = @(p) t(find(yn >= p, 1));               % instante del porcentaje p
+tau = 1.5*(tx(0.632) - tx(0.283));  td = max(tx(0.632) - tau, 0);   % Smith
+G   = tf(K, [tau 1], 'InputDelay', td);
+ym  = lsim(G, u - u(1), t) + y(1);
+FIT = 100*(1 - norm(y - ym)/norm(y - mean(y)))
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\caption{Comparación de los modelos identificados.}
+\label{tab:modelos902}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Método & $K$ & $\tau$ [s] & $t_d$ [s] & RMSE & FIT [\%] \\
+\midrule
+Smith, 22.5~Hz & 0.437 & 236.2 & 4.8 & 0.19 & 92.8 \\
+Sundaresan, 22.5~Hz & 0.437 & 240.9 & $-3.8\to0$ & 0.19 & 92.7 \\
+\midrule
+Smith, 25~Hz & 0.709 & 303.7 & $-12.2\to0$ & 0.65 & 86.4 \\
+Sundaresan, 25~Hz & 0.709 & 262.6 & 7.5 & 0.38 & 92.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Modelo elegido.} En el ensayo de 22.5~Hz, el más cercano a la zona lineal, los dos
+métodos coinciden ($\tau$ difiere en un 2~\% y el FIT en 0.1 puntos). Se adopta el de Smith
+porque da un tiempo muerto positivo y físicamente coherente con el transporte en la tubería:
+\begin{equation}
+  \boxed{G(s)=\frac{0.437\,e^{-4.8\,s}}{236.2\,s+1}\quad\left[\frac{\mathrm{cm}}{\mathrm{Hz}}\right]}
+\end{equation}
+En el ensayo de 25~Hz el de Sundaresan es claramente mejor (FIT 92.0~\% frente a 86.4~\%),
+porque la curva tiene una cola más lenta que la de un primer orden y Smith, que solo usa la
+parte inicial, sobrestima $\tau$.
+
+%=====================================================================
+
+%=====================================================================
+\parteasignatura{ETN-1034}{Aplicación de Técnicas de Control}
+\section{Desarrollo}
+\tarea{4}{Ecuaciones de estado analíticas}
+\begin{guia}
+\begin{enumerate}[itemsep=1pt]
+  \item Enumere las \textbf{hipótesis} del modelo: fluido incompresible, sección constante, inercia
+        del agua en la tubería despreciable, etc.
+  \item Escriba la ley física de cada elemento:
+  \begin{itemize}[itemsep=0pt]
+    \item Tanque (balance de masa): $A_t\,\dot h = Q_{in}-Q_{out}$.
+    \item Descarga (Torricelli): $Q_{out}=C_d a_o\sqrt{2g(h+H)}$.
+    \item Bomba centrífuga (afinidad): $Q_{in}\propto n$, $T_b\propto n^2$.
+    \item Motor (torque e inercia): $J\dot\omega = T_e - T_b - b\,\omega$.
+  \end{itemize}
+  \item Combine las leyes en la forma $\dot x = F(x,u)$, $y=g(x)$.
+  \item Calcule los puntos de equilibrio ($\dot x=0$).
+  \item Obtenga los parámetros con los datos (descarga libre, ensayos con la válvula cerrada,
+        rampa del variador) y valide el modelo no lineal simulándolo.
+\end{enumerate}
+\end{guia}
+\begin{ejemplo}
+Modelo obtenido para la planta de nivel con $x=[\,h\;\;f_m\,]^T$ y $u=f_{ref}$:
+\[
+\dot x_1 = k_f x_2 + k_0 - c\sqrt{x_1+H},\qquad \dot x_2 = \tfrac{1}{\tau_a}(u-x_2),
+\]
+con $k_f=8.446\times10^{-3}$~cm/(s$\cdot$Hz), $k_0=-0.0708$~cm/s, $c=0.0259$~cm$^{1/2}$/s,
+$H=11.1$~cm y $\tau_a=1.77$~s. El error RMS en la validación es de 0.3 a 1.2~cm. El desarrollo
+completo está en el documento \texttt{modelo\_planta\_nivel.pdf}.
+\end{ejemplo}
+El desarrollo de las tareas~4 y~5 se presenta a continuación de las indicaciones de la tarea~5.
+
+\tarea{5}{Obtención de matrices}
+\begin{guia}
+\begin{enumerate}[itemsep=1pt]
+  \item Defina las variables de desviación $\delta x=x-\bar x$, $\delta u=u-\bar u$.
+  \item Calcule los jacobianos $A=\partial F/\partial x$, $B=\partial F/\partial u$,
+        $C=\partial g/\partial x$, $D=\partial g/\partial u$, primero en forma simbólica y luego
+        evaluados en el punto de operación.
+  \item \textbf{Defina explícitamente el significado físico de cada componente de $x(t)$}
+        (lo pide la guía). Use una tabla con: estado, magnitud, unidad, energía que almacena y
+        sensor que lo mide.
+  \item Explique el significado de cada elemento de $A$ y $B$ (por ejemplo, $a_{11}<0$ es la
+        autorregulación del tanque).
+  \item Compare el modelo lineal con el no lineal ante escalones pequeños y grandes.
+\end{enumerate}
+El docente audita en persona la consistencia de las matrices (tarea~11), así que debe poder
+derivarlas a mano.
+\end{guia}
+\begin{ejemplo}
+Matrices en el punto $\bar u=25$~Hz, $\bar h=18.2$~cm:
+\[
+A=\begin{bmatrix}-0.002393 & 0.008446\\ 0 & -0.5647\end{bmatrix},\;
+B=\begin{bmatrix}0\\0.5647\end{bmatrix},\;
+C=\begin{bmatrix}1&0\\0&1\end{bmatrix},\; D=0 .
+\]
+$x_1=\delta h$ (agua almacenada, energía potencial; la mide el sensor ultrasónico).
+$x_2=\delta f_m$ (velocidad del motor--bomba, energía cinética; la informa el variador).
+\end{ejemplo}
+
+%=====================================================================
+
+%---------------------------------------------------------------------
+\subsection*{Tarea 4. Ecuaciones de estado analíticas}
+%---------------------------------------------------------------------
+
+\textbf{Hipótesis.} Agua incompresible; tanque superior de sección constante $A_t$; válvula de
+descarga con apertura fija; inercia del agua en las tuberías despreciable; caudal de la bomba
+independiente del nivel, dado que este varía solo unos 20~cm.
+
+\textbf{Leyes aplicadas.} Con los caudales normalizados $q=Q/A_t$ [cm/s]:
+\begin{align}
+  \text{Balance de masa:}      &\quad \frac{dh}{dt}=q_{in}-q_{out} \\
+  \text{Descarga (Torricelli):}&\quad q_{out}=c\,\sqrt{h+H},\qquad c=\frac{C_d\,a_o\sqrt{2g}}{A_t} \\
+  \text{Bomba (afinidad):}     &\quad q_{in}=k_f\,f_m+k_0 \\
+  \text{Variador + motor:}     &\quad \tau_a\,\frac{df_m}{dt}=-f_m+f_{ref}
+\end{align}
+$H$ es la columna de agua equivalente de la tubería de descarga. Se incluye porque el vaciado
+medido es casi lineal y no se detiene cuando $h\to0$. El término $k_0<0$ representa la altura
+estática que la bomba debe vencer: por debajo de $f_{min}=-k_0/k_f$ no hay caudal.
+
+\textbf{Modelo de estado no lineal.} Con $x=[\,h\;\;f_m\,]^T$, $u=f_{ref}$ y la medición del
+sensor ultrasónico como salida:
+\begin{equation}
+\boxed{
+\begin{aligned}
+  \dot x_1 &= k_f\,x_2 + k_0 - c\,\sqrt{x_1+H}\\
+  \dot x_2 &= -\frac{1}{\tau_a}\,x_2 + \frac{1}{\tau_a}\,u
+\end{aligned}
+\qquad
+y = x_1 }
+\end{equation}
+El modelo es válido para $0\le x_1\le h_{max}\approx20.5$~cm, que es el nivel máximo observado
+con la válvula abierta.
+
+\textbf{Parámetros identificados.} Se obtuvieron por mínimos cuadrados con los ensayos del
+6/10/2026 (Tabla~\ref{tab:param1034}).
+
+\begin{table}[H]
+\centering
+\caption{Parámetros del modelo de estado.}
+\label{tab:param1034}
+\small
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Parámetro & Valor & Ensayos usados \\
+\midrule
+$c$ & $0.02591$ cm$^{1/2}$/s & Vaciados con la bomba apagada, después de llenar a 22.5, 25, 30, 35 y 40 Hz \\
+$H$ & $11.11$ cm & Los mismos vaciados \\
+$k_f$ & $8.446\times10^{-3}$ cm/(s$\cdot$Hz) & Llenados a 20 a 40 Hz (con válvula abierta y cerrada) \\
+$k_0$ & $-0.07084$ cm/s ($f_{min}=8.4$ Hz) & Los mismos llenados \\
+$\tau_a$ & $1.77$ s & Arranques del variador a 20 a 40 Hz \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Al simular el modelo con la consigna registrada en los ensayos con salida abierta dentro del
+rango de validez (22.5 y 25~Hz), el error RMS frente al nivel medido es de 0.68 y 1.15~cm
+(sección de resultados).
+
+\textbf{Punto de equilibrio.} Con $\dot x=0$ y $u=\bar u$:
+\begin{equation}
+  \bar x_2=\bar u,\qquad \bar x_1=\left(\frac{k_f\,\bar u+k_0}{c}\right)^2-H
+\end{equation}
+Se elige el punto de operación $\bar u=25$~Hz. Para él, $\bar x_1=\bar h=18.21$~cm (medido:
+$\approx17.5$~cm) y $\bar x_2=25$~Hz.
+
+%---------------------------------------------------------------------
+\subsection*{Tarea 5. Obtención de matrices}
+%---------------------------------------------------------------------
+
+\textbf{Vector de estado.} Cada estado corresponde a un elemento que almacena energía
+(Tabla~\ref{tab:estados}).
+
+\begin{table}[H]
+\centering
+\caption{Significado físico de cada componente del vector de estado.}
+\label{tab:estados}
+\small
+\begin{tabular}{@{}c >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{7.2cm} c@{}}
+\toprule
+Componente & Magnitud & Significado físico & Unidad \\
+\midrule
+$x_1=h$ & Nivel del agua en el tanque superior &
+  Volumen almacenado ($V=A_t\,h$) y su energía potencial. Es la variable controlada; la mide
+  el sensor ultrasónico (LT). & cm \\[3pt]
+$x_2=f_m$ & Velocidad del motor--bomba, expresada en Hz &
+  Energía cinética del rotor y del impulsor. Fija el caudal que entrega la bomba; se mide con
+  la frecuencia de salida del variador (d001). & Hz \\[3pt]
+$u=f_{ref}$ & Consigna de frecuencia &
+  Entrada manipulable que se envía al variador. & Hz \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Linealización.} Con las variables de desviación $\delta x=x-\bar x$ y
+$\delta u=u-\bar u$, los jacobianos del modelo no lineal son:
+\begin{equation}
+  A=\begin{bmatrix}
+      -\dfrac{c}{2\sqrt{\bar x_1+H}} & k_f\\[8pt]
+      0 & -\dfrac{1}{\tau_a}
+    \end{bmatrix},\qquad
+  B=\begin{bmatrix} 0\\[4pt] \dfrac{1}{\tau_a}\end{bmatrix},\qquad
+  C=\begin{bmatrix} 1 & 0\end{bmatrix},\qquad D=0
+\end{equation}
+
+\textbf{Matrices en el punto de operación} ($\bar u=25$~Hz, $\bar h=18.21$~cm):
+\begin{equation}
+\boxed{
+  \begin{bmatrix}\delta\dot h\\ \delta\dot f_m\end{bmatrix}
+  =\begin{bmatrix} -0.002393 & 0.008446\\ 0 & -0.5647\end{bmatrix}
+   \begin{bmatrix}\delta h\\ \delta f_m\end{bmatrix}
+  +\begin{bmatrix} 0\\ 0.5647\end{bmatrix}\delta u,
+  \qquad
+  \delta y=\begin{bmatrix}1 & 0\end{bmatrix}
+   \begin{bmatrix}\delta h\\ \delta f_m\end{bmatrix} }
+\end{equation}
+
+\textbf{Interpretación de los elementos.}
+\begin{itemize}
+  \item $a_{11}=-1/\tau_h=-0.002393$~s$^{-1}$: autorregulación hidráulica. Si el nivel sube,
+        aumenta el caudal de salida y frena la subida. La constante de tiempo es $\tau_h=418$~s.
+  \item $a_{12}=k_f$: ganancia de la bomba. Cada Hz extra aumenta la velocidad de llenado en
+        $0.0084$~cm/s.
+  \item $a_{21}=0$: el nivel no afecta la velocidad del motor.
+  \item $a_{22}=-1/\tau_a$ y $b_2=1/\tau_a$: dinámica de la rampa del variador, con $\tau_a=1.77$~s.
+\end{itemize}
+
+Como $A$ es triangular, sus autovalores son $\lambda_1=-0.002393$ y $\lambda_2=-0.5647$~s$^{-1}$.
+Ambos son reales y negativos, por lo que la planta es estable en lazo abierto. Además, la
+dinámica del tanque es unas 236 veces más lenta que la del actuador.
+
+\textbf{Función de transferencia equivalente.}
+\begin{equation}
+  G(s)=C\,(sI-A)^{-1}B=\frac{3.53}{(417.9\,s+1)(1.77\,s+1)}
+  \;\approx\;\frac{3.53}{417.9\,s+1}~~\left[\frac{\mathrm{cm}}{\mathrm{Hz}}\right]
+\end{equation}
+La ganancia incremental $K=k_f\,\tau_h=3.53$~cm/Hz y la constante $\tau_h$ dependen del punto
+de operación, como muestra la Tabla~\ref{tab:Avar}.
+
+\begin{table}[H]
+\centering
+\caption{Variación de la matriz $A$ con el punto de operación.}
+\label{tab:Avar}
+\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$\bar u$ [Hz] & $\bar h$ [cm] & $a_{11}$ [1/s] & $\tau_h$ [s] & $K$ [cm/Hz] \\
+\midrule
+20.0 & 3.22  & $-0.003423$ & 292.1 & 2.47 \\
+22.5 & 10.05 & $-0.002817$ & 355.0 & 3.00 \\
+25.0 & 18.21 & $-0.002393$ & 417.9 & 3.53 \\
+\bottomrule
+\end{tabular}
+\end{table}
+%=====================================================================
+\parteasignatura{ETN-1000}{Bases de Datos}
+\section{Desarrollo}
+\subsection{Diccionario de datos}
+\begin{guia}
+Parta del modelo lógico \textbf{aprobado en la Fase~1}; no invente uno nuevo. Para cada tabla,
+indique: columna, tipo, tamaño, PK/FK, NOT NULL, valor por defecto y descripción. Incluya el
+diagrama entidad--relación físico exportado de la herramienta CASE. Las columnas de telemetría
+deben corresponder a las variables reales de la planta (vea el CSV de ejemplo en la descripción de la planta).
+\end{guia}
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.05}
+\newcommand{\dbcode}[1]{\texttt{#1}}
+\noindent\textbf{Diccionario de datos completo del esquema físico (\texttt{plantanivel}).}\par\smallskip
+
+% 1. OPERADORES
+\Needspace{12\baselineskip}
+\noindent\textbf{1. Entidad:} \dbcode{operadores}\par\smallskip
+\begin{tabularx}{\dimexpr\linewidth-18pt\relax}{@{}p{2.7cm}p{2.3cm}p{4.3cm}X@{}}
+\toprule
+Columna / atributo & Tipo PostgreSQL & Restricción / Default & Descripción SCADA / justificación técnica \\
+\midrule
+\dbcode{matricula} & \texttt{VARCHAR(20)} & \texttt{PK, NOT NULL} & Identificador institucional único del operador. \\
+\dbcode{ci} & \texttt{VARCHAR(20)} & \texttt{UNIQUE, NOT NULL} & Cédula de identidad; evita registros duplicados. \\
+\dbcode{username} & \texttt{VARCHAR(50)} & \texttt{UNIQUE, NOT NULL} & Nombre de usuario para autenticación SCADA/ERP. \\
+\dbcode{nombres} & \texttt{VARCHAR(50)} & \texttt{NOT NULL} & Nombres del operador autorizado. \\
+\dbcode{ap\_paterno} & \texttt{VARCHAR(50)} & \texttt{NULL} permitido & Apellido paterno del operador. \\
+\dbcode{ap\_materno} & \texttt{VARCHAR(50)} & \texttt{NULL} permitido & Apellido materno del operador. \\
+\dbcode{celular} & \texttt{VARCHAR(20)} & \texttt{NULL} permitido & Número de contacto para notificaciones de alerta. \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+
+% 2. PLANTA
+\Needspace{10\baselineskip}
+\noindent\textbf{2. Entidad:} \dbcode{planta}\par\smallskip
+\begin{tabularx}{\dimexpr\linewidth-18pt\relax}{@{}p{2.7cm}p{2.3cm}p{4.3cm}X@{}}
+\toprule
+Columna / atributo & Tipo PostgreSQL & Restricción / Default & Descripción SCADA / justificación técnica \\
+\midrule
+\dbcode{id\_planta} & \texttt{INTEGER} & \texttt{PK, GENERATED ALWAYS AS IDENTITY} & Identificador autoincremental nativo de la planta. \\
+\dbcode{nombre\_planta} & \texttt{VARCHAR(50)} & \texttt{NOT NULL} & Denominación descriptiva de la maqueta física. \\
+\dbcode{estado\_planta} & \texttt{BOOLEAN} & \texttt{NOT NULL, DEFAULT TRUE} & Estado lógico; el trigger del Lab~5 lo cambia a \texttt{FALSE} ante fallas. \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+
+% 3. MANIPULADA
+\Needspace{12\baselineskip}
+\noindent\textbf{3. Entidad:} \dbcode{manipulada} (Sesiones de operación)\par\smallskip
+\begin{tabularx}{\dimexpr\linewidth-18pt\relax}{@{}p{2.7cm}p{2.3cm}p{4.3cm}X@{}}
+\toprule
+Columna / atributo & Tipo PostgreSQL & Restricción / Default & Descripción SCADA / justificación técnica \\
+\midrule
+\dbcode{id\_operacion} & \texttt{INTEGER} & \texttt{PK, GENERATED ALWAYS AS IDENTITY} & Identificador único de la sesión de trabajo. \\
+\dbcode{tin\_operacion} & \texttt{TIMESTAMPTZ} & \texttt{NOT NULL, DEFAULT CURRENT\_TIMESTAMP} & Marca temporal de inicio de sesión del operador. \\
+\dbcode{tout\_operacion} & \texttt{TIMESTAMPTZ} & \texttt{CHECK (tout >= tin)} & Marca temporal de cierre (nula mientras sigue activa). \\
+\dbcode{modo\_operacion} & \texttt{VARCHAR(20)} & \texttt{NOT NULL} & Régimen operativo (ej. \texttt{LAZO\_ABIERTO}, \texttt{AUTOMATICO}). \\
+\dbcode{operadores\_matr.} & \texttt{VARCHAR(20)} & \texttt{FK, NOT NULL} & Referencia al operador responsable (\texttt{RESTRICT/CASCADE}). \\
+\dbcode{planta\_id\_planta} & \texttt{INTEGER} & \texttt{FK, NOT NULL} & Referencia a la planta operada (\texttt{RESTRICT/CASCADE}). \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+
+% 4. DISPOSITIVOS_CAMPO
+\Needspace{14\baselineskip}
+\noindent\textbf{4. Entidad:} \dbcode{dispositivos\_campo} (Supertipo ISA-S5.1)\par\smallskip
+\begin{tabularx}{\dimexpr\linewidth-18pt\relax}{@{}p{2.7cm}p{2.3cm}p{4.3cm}X@{}}
+\toprule
+Columna / atributo & Tipo PostgreSQL & Restricción / Default & Descripción SCADA / justificación técnica \\
+\midrule
+\dbcode{id\_disp} & \texttt{INTEGER} & \texttt{PK, GENERATED ALWAYS AS IDENTITY} & Identificador interno único del instrumento. \\
+\dbcode{tag\_isa} & \texttt{VARCHAR(45)} & \texttt{UNIQUE, NOT NULL} & Etiqueta normalizada ISA-S5.1-2009 (ej. \texttt{LT-101}). \\
+\dbcode{nombre\_disp} & \texttt{VARCHAR(45)} & \texttt{NOT NULL} & Descripción funcional del equipo de campo. \\
+\dbcode{estado\_disp} & \texttt{VARCHAR(45)} & \texttt{NOT NULL} & Estado físico operativo (ej. \texttt{OPERATIVO}, \texttt{FALLA}). \\
+\dbcode{fabricante} & \texttt{VARCHAR(100)} & \texttt{NULL} permitido & Marca del fabricante del instrumento. \\
+\dbcode{codigo} & \texttt{VARCHAR(45)} & \texttt{NULL} permitido & Modelo comercial o número de serie. \\
+\dbcode{unidad} & \texttt{VARCHAR(20)} & \texttt{NULL} permitido & Unidad de ingeniería (\texttt{cm}, \texttt{L/min}, \texttt{\%}, \texttt{Hz}). \\
+\dbcode{tipo\_disp} & \texttt{VARCHAR(20)} & \texttt{NOT NULL, CHECK IN ('SENSOR','ACTUADOR')} & Discriminador de subtipo de la jerarquía 1:1. \\
+\dbcode{planta\_id\_planta} & \texttt{INTEGER} & \texttt{FK, NOT NULL} & Planta donde reside el instrumento (\texttt{RESTRICT/CASCADE}). \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+
+% 5. SENSORES
+\Needspace{10\baselineskip}
+\noindent\textbf{5. Entidad:} \dbcode{sensores} (Subtipo 1:1)\par\smallskip
+\begin{tabularx}{\dimexpr\linewidth-18pt\relax}{@{}p{2.7cm}p{2.3cm}p{4.3cm}X@{}}
+\toprule
+Columna / atributo & Tipo PostgreSQL & Restricción / Default & Descripción SCADA / justificación técnica \\
+\midrule
+\dbcode{disp\_campo\_id\_disp} & \texttt{INTEGER} & \texttt{PK, FK, NOT NULL} & Llave primaria y foránea hacia \texttt{dispositivos\_campo}. \\
+\dbcode{rango\_min} & \texttt{DOUBLE PRECISION} & \texttt{NOT NULL, CHECK (rango\_min < rango\_max)} & Límite inferior calibrado de medición del sensor. \\
+\dbcode{rango\_max} & \texttt{DOUBLE PRECISION} & \texttt{NOT NULL} & Límite superior calibrado; umbral usado por triggers. \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+
+% 6. ACTUADORES
+\Needspace{10\baselineskip}
+\noindent\textbf{6. Entidad:} \dbcode{actuadores} (Subtipo 1:1)\par\smallskip
+\begin{tabularx}{\dimexpr\linewidth-18pt\relax}{@{}p{2.7cm}p{2.3cm}p{4.3cm}X@{}}
+\toprule
+Columna / atributo & Tipo PostgreSQL & Restricción / Default & Descripción SCADA / justificación técnica \\
+\midrule
+\dbcode{disp\_campo\_id\_disp} & \texttt{INTEGER} & \texttt{PK, FK, NOT NULL} & Llave primaria y foránea hacia \texttt{dispositivos\_campo}. \\
+\dbcode{t\_funcionamiento} & \texttt{DOUBLE PRECISION} & \texttt{NOT NULL, CHECK (>= 0)} & Horas acumuladas de servicio para mantenimiento. \\
+\dbcode{estado\_accionmto} & \texttt{DOUBLE PRECISION} & \texttt{NOT NULL} & Posición de apertura o consigna actual del actuador. \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+
+% 7. HISTORICO_TELEMETRIA
+\Needspace{11\baselineskip}
+\noindent\textbf{7. Entidad:} \dbcode{historico\_telemetria}\par\smallskip
+\begin{tabularx}{\dimexpr\linewidth-18pt\relax}{@{}p{2.7cm}p{2.3cm}p{4.3cm}X@{}}
+\toprule
+Columna / atributo & Tipo PostgreSQL & Restricción / Default & Descripción SCADA / justificación técnica \\
+\midrule
+\dbcode{id\_lectura} & \texttt{INTEGER} & \texttt{PK, GENERATED ALWAYS AS IDENTITY} & Identificador secuencial único de cada muestra. \\
+\dbcode{time\_stamp} & \texttt{TIMESTAMPTZ(3)} & \texttt{NOT NULL, DEFAULT CURRENT\_TIMESTAMP} & Marca temporal UTC con precisión de milisegundos. \\
+\dbcode{valor} & \texttt{DOUBLE PRECISION} & \texttt{NOT NULL} & Magnitud numérica adquirida desde el PLC/sensor. \\
+\dbcode{tipo\_valor} & \texttt{VARCHAR(10)} & \texttt{NOT NULL} & Clasificación de variable de control (\texttt{PV}, \texttt{MV}, \texttt{DV}). \\
+\dbcode{disp\_campo\_id\_disp} & \texttt{INTEGER} & \texttt{FK, NOT NULL} & Instrumento origen de la lectura (\texttt{RESTRICT/CASCADE}). \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+
+% 8. REGISTRO_ALERTAS
+\Needspace{12\baselineskip}
+\noindent\textbf{8. Entidad:} \dbcode{registro\_alertas}\par\smallskip
+\begin{tabularx}{\dimexpr\linewidth-18pt\relax}{@{}p{2.7cm}p{2.3cm}p{4.3cm}X@{}}
+\toprule
+Columna / atributo & Tipo PostgreSQL & Restricción / Default & Descripción SCADA / justificación técnica \\
+\midrule
+\dbcode{id\_alarma} & \texttt{BIGINT} & \texttt{PK, GENERATED ALWAYS AS IDENTITY} & Identificador de alta capacidad para eventos críticos. \\
+\dbcode{tipo\_alarma} & \texttt{VARCHAR(45)} & \texttt{NOT NULL} & Clasificación del evento (ej. \texttt{NIVEL\_ALTO}, \texttt{SOBRECORRIENTE}). \\
+\dbcode{estado} & \texttt{VARCHAR(45)} & \texttt{NOT NULL} & Estado de gestión (\texttt{ACTIVA}, \texttt{RECONOCIDA}). \\
+\dbcode{time\_alarma} & \texttt{TIMESTAMPTZ(3)} & \texttt{NOT NULL, DEFAULT CURRENT\_TIMESTAMP} & Instante exacto en que el trigger detecta la anomalía. \\
+\dbcode{valor\_detectado} & \texttt{DOUBLE PRECISION} & \texttt{NULL} permitido & Valor físico fuera de límite que disparó la alarma. \\
+\dbcode{disp\_campo\_id\_disp} & \texttt{INTEGER} & \texttt{FK, NOT NULL} & Dispositivo involucrado en la excursión (\texttt{RESTRICT/CASCADE}). \\
+\dbcode{lectura\_id\_lectura} & \texttt{INTEGER} & \texttt{UNIQUE, FK, NULL} permitido & Relación 1:1 opcional (permite auditar lecturas bloqueadas). \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+
+% 9. ESTABLECEN
+\Needspace{12\baselineskip}
+\noindent\textbf{9. Entidad:} \dbcode{establecen} (Trazabilidad de Setpoints)\par\smallskip
+\begin{tabularx}{\dimexpr\linewidth-18pt\relax}{@{}p{2.7cm}p{2.3cm}p{4.3cm}X@{}}
+\toprule
+Columna / atributo & Tipo PostgreSQL & Restricción / Default & Descripción SCADA / justificación técnica \\
+\midrule
+\dbcode{id\_accion} & \texttt{INTEGER} & \texttt{PK, GENERATED ALWAYS AS IDENTITY} & Identificador único del cambio de consigna. \\
+\dbcode{fecha\_mod} & \texttt{TIMESTAMPTZ(3)} & \texttt{NOT NULL, DEFAULT CURRENT\_TIMESTAMP} & Marca temporal de modificación del setpoint. \\
+\dbcode{setpoint} & \texttt{DOUBLE PRECISION} & \texttt{NOT NULL} & Nuevo valor de referencia asignado al actuador. \\
+\dbcode{setpoint\_anterior} & \texttt{DOUBLE PRECISION} & \texttt{NOT NULL} & Valor previo para auditoría y reversión segura. \\
+\dbcode{ac\_dp\_campo\_id\_dp} & \texttt{INTEGER} & \texttt{FK, NOT NULL} & Actuador comandado (\texttt{RESTRICT/CASCADE}). \\
+\dbcode{operadores\_matr} & \texttt{VARCHAR(20)} & \texttt{FK, NOT NULL} & Operador que ejecutó el cambio (\texttt{RESTRICT/CASCADE}). \\
+\bottomrule
+\end{tabularx}
+\endgroup
+
+\begin{figure}[H]
+    \centering
+    \figura[width=1.2\textwidth]{diagrama_er_fisico.png}
+    \caption{Diagrama Entidad-Relación (EER) PostgreSQL Normalizacion 3FN estándar ISA-S5.1-2009.}
+    \label{fig:eer_fisico}
+\end{figure}
+
+
+\tarea{6}{Generación de scripts físicos (DDL)}
+\begin{guia}
+Cree el archivo \texttt{estructura\_telemetria.sql}. Debe contener:
+(a) \texttt{CREATE DATABASE}; (b) un \texttt{CREATE TABLE} por cada entidad, en el orden correcto
+(primero las tablas padre); y (c) comentarios que expliquen cada tabla. Si el script lo generó la
+herramienta CASE, revíselo y límpielo a mano. Explique en el informe cada decisión de tipo de dato;
+por ejemplo, por qué el nivel es \texttt{FLOAT} y el valor crudo del ADC es \texttt{INTEGER}.
+\end{guia}
+A partir del modelo lógico relacional normalizado en Tercera Forma Normal (3FN), se generó y depuró manualmente el archivo ejecutable \texttt{estructura\_telemetria.sql} para PostgreSQL~16. El script organiza la creación de las 9 tablas en estricto orden jerárquico: primero las entidades padre independientes (\texttt{operadores}, \texttt{planta}), luego las entidades intermedias y de instrumentación (\texttt{manipulada}, \texttt{dispositivos\_campo}), seguidas por las subentidades de especialización 1:1 (\texttt{sensores}, \texttt{actuadores}) y finalmente las tablas transaccionales de alta frecuencia (\texttt{historico\_telemetria}, \texttt{registro\_alertas}, \texttt{establecen}).
+
+\paragraph{Justificación técnica de los tipos de datos elegidos.}
+Cada dominio de atributo se seleccionó considerando la naturaleza física de las variables de la planta de nivel y los requerimientos de los laboratorios posteriores:
+\begin{itemize}
+    \item \textbf{\texttt{DOUBLE PRECISION} (Punto flotante de 64 bits):} Empleado en \texttt{valor} (\texttt{historico\_telemetria}), \texttt{rango\_min}/\texttt{rango\_max} (\texttt{sensores}), \texttt{setpoint} (\texttt{establecen}) y \texttt{valor\_detectado} (\texttt{registro\_alertas}). Las magnitudes físicas escaladas ($PV$ en cm, $MV$ en Hz, corriente en A) requieren precisión decimal sin errores de redondeo durante el cálculo de derivadas o el filtrado en los \textit{triggers}.
+    \item \textbf{\texttt{INTEGER GENERATED ALWAYS AS IDENTITY} y \texttt{BIGINT}:} Sustituyen al antiguo tipo \texttt{SERIAL} bajo el estándar SQL moderno, evitando inserciones manuales accidentales en llaves primarias subrogadas. Se asignó \texttt{BIGINT} en \texttt{registro\_alertas} (\texttt{id\_alarma}) para soportar un crecimiento masivo de eventos históricos sin desbordamiento.
+    \item \textbf{\texttt{TIMESTAMPTZ(3)} (Marca temporal con zona horaria y milisegundos):} Utilizado en \texttt{time\_stamp} y \texttt{time\_alarma}. Dado que el periodo de muestreo experimental de la planta es $T_s = 0.5\text{ s}$ ($500\text{ ms}$), la precisión de 3 decimales de segundo garantiza distinguir cada muestra sin colisiones temporales, manteniendo trazabilidad UTC frente a cambios horarios del servidor.
+    \item \textbf{\texttt{BOOLEAN}:} Asignado a \texttt{estado\_planta} (\texttt{DEFAULT TRUE}). Permite que los disparadores de seguridad en PL/pgSQL conmuten el estado operativo lógico de la planta a \texttt{FALSE} de forma atómica e inequívoca ante excursiones fuera de rango.
+    \item \textbf{\texttt{VARCHAR(n)} con restricciones \texttt{CHECK}:} Limita cadenas alfanuméricas (\texttt{tag\_isa}, \texttt{matricula}, \texttt{tipo\_valor}) y restringe dominios discretos como \texttt{tipo\_disp IN ('SENSOR', 'ACTUADOR')}.
+\end{itemize}
+
+\begin{lstlisting}[language=SQL, caption={Fragmento representativo de \texttt{estructura\_telemetria.sql} implementado en PostgreSQL 16 (el script íntegro de 9 tablas se adjunta en el Anexo~A).}, label={lst:ddl_real}]
+-- 2. Tabla Padre: Planta (estado logico controlado por triggers en Lab 5)
+CREATE TABLE planta (
+    id_planta      INTEGER GENERATED ALWAYS AS IDENTITY,
+    nombre_planta  VARCHAR(50) NOT NULL,
+    estado_planta  BOOLEAN     NOT NULL DEFAULT TRUE,
+    CONSTRAINT pk_planta PRIMARY KEY (id_planta)
+);
+
+-- 4. Supertipo ISA-S5.1-2009: Dispositivos de Campo
+CREATE TABLE dispositivos_campo (
+    id_disp           INTEGER GENERATED ALWAYS AS IDENTITY,
+    tag_isa           VARCHAR(45)  NOT NULL,
+    nombre_disp       VARCHAR(45)  NOT NULL,
+    estado_disp       VARCHAR(45)  NOT NULL,
+    fabricante        VARCHAR(100),
+    codigo            VARCHAR(45),
+    unidad            VARCHAR(20),
+    tipo_disp         VARCHAR(20)  NOT NULL,
+    planta_id_planta  INTEGER      NOT NULL,
+    CONSTRAINT pk_dispositivos_campo PRIMARY KEY (id_disp),
+    CONSTRAINT uq_dispositivos_tag_isa UNIQUE (tag_isa),
+    CONSTRAINT chk_tipo_disp CHECK (tipo_disp IN ('SENSOR', 'ACTUADOR')),
+    CONSTRAINT fk_dispositivos_planta FOREIGN KEY (planta_id_planta)
+        REFERENCES planta (id_planta) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- 7. Tabla Transaccional: Historico de Telemetria
+CREATE TABLE historico_telemetria (
+    id_lectura                  INTEGER GENERATED ALWAYS AS IDENTITY,
+    time_stamp                  TIMESTAMPTZ(3)   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    valor                       DOUBLE PRECISION NOT NULL,
+    tipo_valor                  VARCHAR(10)      NOT NULL,
+    dispositivos_campo_id_disp  INTEGER          NOT NULL,
+    CONSTRAINT pk_historico_telemetria PRIMARY KEY (id_lectura),
+    CONSTRAINT fk_historico_dispositivos FOREIGN KEY (dispositivos_campo_id_disp)
+        REFERENCES dispositivos_campo (id_disp) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+CREATE INDEX idx_historico_disp_time
+    ON historico_telemetria (dispositivos_campo_id_disp, time_stamp DESC);
+\end{lstlisting}
+
+\tarea{7}{Configuración de integridad referencial}
+\begin{guia}
+Cada relación del modelo debe implementarse con \texttt{FOREIGN KEY} y las reglas
+\texttt{ON DELETE RESTRICT ON UPDATE CASCADE}. En el informe:
+\begin{itemize}[itemsep=0pt]
+  \item Haga una tabla de relaciones: tabla hija, columna FK, tabla padre y acciones.
+  \item \textbf{Demuestre} con capturas que RESTRICT funciona: intente borrar una planta que
+        tiene ensayos y muestre el error. Demuestre también CASCADE: cambie una PK y muestre que
+        el cambio se propaga.
+  \item Justifique por qué RESTRICT es la opción correcta para datos históricos (no se deben
+        perder registros experimentales).
+\end{itemize}
+\end{guia}
+
+Para garantizar la consistencia relacional entre las entidades maestras y las tablas transaccionales de telemetría, todas las llaves foráneas del esquema \texttt{plantanivel} fueron configuradas explícitamente mediante restricciones \texttt{FOREIGN KEY} con las reglas operativas \texttt{ON DELETE RESTRICT} y \texttt{ON UPDATE CASCADE} (Cuadro~\ref{tab:integridad_fk}).
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Resumen de restricciones de integridad referencial implementadas en \texttt{plantanivel}.}
+\label{tab:integridad_fk}
+\begin{tabularx}{\textwidth}{@{}p{3.1cm}p{3.4cm}p{2.9cm}X@{}}
+\toprule
+\textbf{Tabla Hija} & \textbf{Columna FK} & \textbf{Tabla Padre} & \textbf{Acciones Referenciales} \\
+\midrule
+\texttt{manipulada} & \texttt{operadores\_matricula} & \texttt{operadores} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
+\texttt{manipulada} & \texttt{planta\_id\_planta} & \texttt{planta} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
+\texttt{dispositivos\_campo} & \texttt{planta\_id\_planta} & \texttt{planta} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
+\texttt{sensores} & \texttt{dispositivos\_campo\_id\_disp} & \texttt{dispositivos\_campo} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
+\texttt{actuadores} & \texttt{dispositivos\_campo\_id\_disp} & \texttt{dispositivos\_campo} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
+\texttt{historico\_telemetria} & \texttt{dispositivos\_campo\_id\_disp} & \texttt{dispositivos\_campo} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
+\texttt{registro\_alertas} & \texttt{dispositivos\_campo\_id\_disp} & \texttt{dispositivos\_campo} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
+\texttt{registro\_alertas} & \texttt{lectura\_id\_lectura} & \texttt{historico\_telemetria} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
+\texttt{establecen} & \texttt{actuadores\_dispositivos...} & \texttt{actuadores} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
+\texttt{establecen} & \texttt{operadores\_matricula} & \texttt{operadores} & \texttt{ON DELETE RESTRICT / ON UPDATE CASCADE} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Justificación técnica de \texttt{ON DELETE RESTRICT} en entornos industriales.}
+En un sistema de supervisión y adquisición de datos (SCADA), las series temporales almacenadas en \texttt{historico\_telemetria} y los eventos críticos de \texttt{registro\_alertas} constituyen bitácoras de auditoría técnica e histórica. Utilizar \texttt{ON DELETE CASCADE} representaría un riesgo crítico de pérdida masiva de datos, pues eliminar accidentalmente una planta o un sensor borraría en cadena miles de muestras experimentales vinculadas. Con \texttt{ON DELETE RESTRICT}, el motor PostgreSQL bloquea cualquier intento de eliminación de registros padre mientras existan registros hijos asociados, preservando la trazabilidad experimental. Por su parte, \texttt{ON UPDATE CASCADE} permite actualizar identificadores maestros (como la matrícula de un operador) propagando el cambio de forma atómica sin romper las referencias históricas.
+
+\paragraph{Validación experimental de restricciones.}
+Se ejecutaron sentencias de prueba sobre PostgreSQL~16 para verificar el bloqueo ante borrados y la propagación ante actualizaciones (Figuras~\ref{fig:prueba_restrict} y~\ref{fig:prueba_cascade}).
+
+\begin{figure}[H]
+    \centering
+    % Reemplaza con tu captura de pantalla del error de RESTRICT en pgAdmin
+    \figura[width=0.9\textwidth]{prueba_restrict.png}
+    \caption{Validación de \texttt{ON DELETE RESTRICT}: PostgreSQL rechaza el intento de eliminar la planta ID~1 debido a los dispositivos de campo vinculados.}
+    \label{fig:prueba_restrict}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    % Reemplaza con tu captura de pantalla de propagacion CASCADE en pgAdmin
+    \figura[width=0.9\textwidth]{prueba_cascade.png}
+    \caption{Validación de \texttt{ON UPDATE CASCADE}: la actualización de una clave primaria padre se propaga automáticamente hacia la tabla hija.}
+    \label{fig:prueba_cascade}
+\end{figure}
+ 
+Finalmente, para no cambiar los datos y recuperar el estado inicial de la base de datos se realiza la ejecucion del siguiente comando:
+
+\begin{figure}[H]
+  \centering
+  \figura[width=0.8\textwidth]{delete_cascade.png}
+  \caption{Reestablecer el estado original de la base de datos}
+  \label{fig:example_image}
+  
+\end{figure}
+
+\tarea{8}{Entrega e inyección}
+\begin{guia}
+Ejecute el script en el PostgreSQL de la PC industrial de la planta, por ejemplo con
+\texttt{psql -U postgres -f estructura\_telemetria.sql > ejecucion.log}. Guarde el registro de
+ejecución sin errores en \texttt{/database/scripts/} del repositorio Git. Incluya en el informe la
+captura de \texttt{\textbackslash dt} y de \texttt{\textbackslash d historico\_telemetria}, y el
+enlace al \emph{commit}.
+\end{guia}
+
+El script físico \texttt{estructura\_telemetria.sql} fue inyectado y ejecutado sin errores de sintaxis sobre el motor local PostgreSQL~16 de la estación de trabajo, generando la base de datos \texttt{plantanivel} con sus 9 entidades, índices y restricciones de integridad. Adicionalmente, se ejecutó la carga de datos maestros iniciales (\texttt{planta}, \texttt{operadores} y los 4 dispositivos de campo bajo norma ISA-S5.1-2009) verificando su vinculación relacional mediante consultas de unión (\texttt{JOIN}).
+
+Para cumplir con el control de versiones exigido por la guía, el script DDL y su registro de ejecución fueron alojados en la ruta \texttt{/database/scripts/} del repositorio Git del proyecto (\url{https://github.com/Jamkly/planta-nivel-umsa/tree/main/database/scripts}).
+
+\begin{figure}[H]
+    \centering
+    % Captura de pgAdmin 4 mostrando las 9 tablas creadas en 'plantanivel' o el resultado de \dt
+    \figura[width=0.9\textwidth]{tablaspgadmin.png}
+    \caption{Verificación de las 9 tablas creadas en el esquema \texttt{public} de la base de datos \texttt{plantanivel} en PostgreSQL~16.}
+    \label{fig:evidencia_tablas}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    % Captura de la consulta JOIN de verificacion de datos maestros o estructura de historico_telemetria
+    \figura[width=0.9\textwidth]{verificacionjoindatos.png}
+    \caption{Consulta de verificación relacional (\texttt{JOIN}) comprobando la jerarquía 1:1 entre \texttt{dispositivos\_campo}, \texttt{sensores} y \texttt{actuadores}.}
+    \label{fig:evidencia_join}
+\end{figure}
+
+
+
+%=====================================================================
+\partecomun{Integración de las tres asignaturas}
+\section{Integración entre materias y resultados}
+\begin{guia}
+El archivo CSV del ensayo escalón (entregable 14) es la interfaz común: ETN-902 lo usa para identificar $G(s)$, ETN-1034 para validar el modelo de estado y ETN-1000 para definir las columnas y tipos de \texttt{historico\_telemetria}. Compruebe que la $G(s)$ empírica y la linealización analítica sean coherentes: misma constante de tiempo dominante y ganancia comparable en el punto de operación.
+\end{guia}
+\textbf{Coherencia entre la $G(s)$ empírica y la linealización.} Los dos modelos se obtuvieron
+de los mismos CSV, pero no miden lo mismo, y la comparación debe hacerse con cuidado
+(Tabla~\ref{tab:coherencia}).
+
+\begin{table}[H]
+\centering
+\caption{Comparación entre la identificación (ETN-902) y el modelo de estado (ETN-1034).}
+\label{tab:coherencia}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Magnitud & ETN-902 (datos) & ETN-1034 (modelo) \\
+\midrule
+Nivel final a 22.5~Hz [cm] & 9.73 & 10.05 \\
+Nivel final a 25~Hz [cm] & 17.55 & 18.21 \\
+Ganancia incremental entre 22.5 y 25~Hz [cm/Hz] & $(17.55-9.73)/2.5=3.13$ & 3.00 a 3.53 \\
+Ganancia del escalón 0 $\to$ 22.5~Hz [cm/Hz] & 0.437 & 0.447 \\
+Constante de tiempo, escalón 0 $\to$ 22.5~Hz [s] & 236 (Smith) & 257 a 355 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item La ganancia $K=0.437$~cm/Hz de la $G(s)$ empírica es una ganancia \emph{secante}: el
+        escalón parte de 0~Hz y cruza la zona muerta de la bomba ($f_{min}\approx8.4$~Hz). La
+        ganancia del modelo linealizado, $K=k_f\tau_h\approx3$~cm/Hz, es \emph{incremental}.
+        La pendiente medida de la curva estática entre 22.5 y 25~Hz (3.13~cm/Hz) coincide con
+        ella, y el modelo no lineal reproduce la ganancia secante (0.447~cm/Hz).
+  \item La constante de tiempo local del tanque, $\tau_h=2\sqrt{h+H}/c$, crece con el nivel: vale
+        257~s con el tanque vacío y 355~s a 10~cm. El escalón 0 $\to$ 22.5~Hz recorre todo ese
+        rango, por lo que la $\tau=236$~s del FOPDT es un valor efectivo del gran escalón, algo
+        menor porque además la bomba entrega su caudal máximo al inicio.
+  \item Conclusión: los dos modelos son coherentes en el régimen permanente y en la ganancia
+        incremental. Para comparar también la constante de tiempo con la linealización, se
+        recomienda repetir el ensayo con escalones pequeños ($\pm1$~Hz) alrededor de 22.5~Hz,
+        donde el modelo predice $K\approx3.0$~cm/Hz y $\tau\approx355$~s.
+\end{itemize}
+
+% BASE DE DATOS:
+La arquitectura de datos diseñada en ETN-1000 articula directamente con las asignaturas de control: los archivos CSV generados durante los ensayos escalón de ETN-902 ($T_s = 0.5\text{ s}$) determinaron la precisión temporal \texttt{TIMESTAMPTZ(3)} y el tipo \texttt{DOUBLE PRECISION} de la tabla \texttt{historico\_telemetria}, mientras que las variables físicas del modelo en espacio de estados de ETN-1034 ($x_1 = h$ medida por sensor ultrasónico y $x_2 = f_m$ comandada en el variador) quedaron normalizadas como subentidades \texttt{sensores} y \texttt{actuadores} vinculadas bajo etiquetas ISA-S5.1-2009.
+
+
+\subsection{Resultados --- ETN-902}
+\begin{guia}
+Presente la figura con los datos y los dos modelos superpuestos, y discuta:
+¿se puede considerar lineal la planta en el rango ensayado? ¿Hay saturaciones? ¿Cuál es el
+efecto del ruido sobre los instantes $t_{28}$ y $t_{35}$? ¿Coinciden los dos métodos?
+\end{guia}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=.47\linewidth,height=5.2cm,xlabel={Tiempo desde el escalón [s]},xmin=-20,xmax=840,
+  title={Ensayo \texttt{123706}, 0 $\to$ 22.5~Hz},grid=both,grid style={gray!20},legend pos=south east,legend style={font=\scriptsize},ylabel={Nivel [cm]}]
+\addplot[only marks,mark=*,mark size=0.6pt,gray] table[x=t,y=h,restrict x to domain=-20:840] {\datosA};
+\addplot[blue,thick,domain=0:840,samples=80] {-0.10+9.8317*(1-exp(-max(x-4.8,0)/236.2))};
+\addplot[red!80!black,thick,dashed,domain=0:840,samples=80] {-0.10+9.8317*(1-exp(-max(x-0.0,0)/240.9))};
+\legend{Datos,Smith,Sundaresan}
+\end{axis}
+\begin{axis}[width=.47\linewidth,height=5.2cm,xlabel={Tiempo desde el escalón [s]},xmin=-20,xmax=930,
+  title={Ensayo \texttt{121610}, 0 $\to$ 25~Hz},grid=both,grid style={gray!20},legend pos=south east,legend style={font=\scriptsize},at={(.53\linewidth,0)}]
+\addplot[only marks,mark=*,mark size=0.6pt,gray] table[x=t,y=h,restrict x to domain=-20:930] {\datosB};
+\addplot[blue,thick,domain=0:930,samples=80] {-0.18+17.7320*(1-exp(-max(x-0.0,0)/303.7))};
+\addplot[red!80!black,thick,dashed,domain=0:930,samples=80] {-0.18+17.7320*(1-exp(-max(x-7.5,0)/262.6))};
+\legend{Datos,Smith,Sundaresan}
+\end{axis}
+\end{tikzpicture}
+\caption{Datos medidos y modelos FOPDT de Smith y Sundaresan.}
+\label{fig:fit902}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{¿Es lineal la planta en el rango ensayado?} No. La curva estática con la
+        salida abierta (Tabla~\ref{tab:ensayos902}) tiene tres zonas: una zona muerta por debajo
+        de unos 20~Hz, una zona útil muy estrecha entre 20 y 25~Hz, donde el nivel pasa de
+        $\approx0$ a 17.5~cm, y una saturación en 20--21~cm desde 30~Hz. La ganancia secante
+        cambia de 0.437 (22.5~Hz) a 0.709~cm/Hz (25~Hz). El modelo lineal solo vale para
+        variaciones pequeñas alrededor de un punto de operación de 22.5~Hz.
+  \item \textbf{Saturaciones.} A 30, 35 y 40~Hz el nivel se recorta en 19.8--20.8~cm. Si se
+        aplican igualmente los métodos, salen $\tau$ de 150, 91 y 67~s con FIT de solo 77--82~\%:
+        esas constantes miden la llegada a la saturación, no la dinámica del tanque, y no se usan.
+  \item \textbf{Efecto del ruido.} En régimen permanente el nivel tiene una desviación estándar
+        de 0.16--0.18~cm, el 1--2~\% de $\Delta y$. En la zona del 28~\% y del 35~\% la pendiente
+        de la curva es de unos 0.04~cm/s, así que sin filtrar el ruido podría adelantar esos
+        instantes hasta unos 5--10~s y, con ellos, cambiar $t_d$ en la misma medida. Por eso se
+        suavizó con una media móvil de 2.5~s, mucho menor que $\tau$. El tiempo muerto obtenido
+        (de $-12$ a 7.5~s) está dentro de esa incertidumbre: la planta prácticamente no tiene
+        tiempo muerto.
+  \item \textbf{¿Coinciden los dos métodos?} A 22.5~Hz sí (FIT 92.8 y 92.7~\%). A 25~Hz
+        Sundaresan ajusta mejor (92.0 frente a 86.4~\%), porque el nivel se acerca a la zona de
+        saturación y la cola es más lenta que la de un primer orden.
+\end{itemize}
+
+\subsection{Resultados --- ETN-1034}
+\begin{guia}
+Muestre una figura del modelo no lineal frente a los datos y otra del modelo lineal frente al no
+lineal. Discuta el rango de validez de la linealización y cómo cambia $A$ con el punto de operación.
+\end{guia}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=.47\linewidth,height=5.4cm,xlabel={Tiempo desde el escalón [s]},ylabel={Nivel [cm]},
+  title={Modelo no lineal frente a los datos},grid=both,grid style={gray!20},xmin=-20,xmax=1110,ymin=-1,ymax=20,
+  legend style={font=\scriptsize,at={(0.98,0.98)},anchor=north east}]
+\addplot[only marks,mark=*,mark size=0.6pt,blue!50] table[x=t,y=h] {\datosA};
+\addplot[blue!70!black,thick] coordinates {(-2,0.0) (18,0.4) (38,1.0) (58,1.6) (78,2.1) (98,2.6) (119,3.1) (139,3.5) (159,3.9) (179,4.2) (199,4.6) (219,4.9) (239,5.2) (259,5.5) (279,5.8) (300,6.0) (320,6.2) (340,6.5) (360,6.7) (380,6.9) (400,7.0) (421,7.2) (441,7.4) (461,7.5) (481,7.7) (502,7.8) (522,7.9) (542,8.1) (562,8.2) (583,8.3) (603,8.4) (623,8.5) (643,8.6) (663,8.6) (683,8.7) (703,8.8) (723,8.9) (743,8.9) (763,9.0) (783,9.1) (803,9.1) (823,9.2) (843,9.0) (863,6.7) (884,4.6) (904,2.6) (924,0.7) (944,0.0) (964,0.0)};
+\addplot[only marks,mark=*,mark size=0.6pt,red!50] table[x=t,y=h] {\datosB};
+\addplot[red!70!black,thick] coordinates {(-2,0.0) (18,0.8) (39,1.8) (59,2.7) (80,3.6) (100,4.4) (120,5.1) (140,5.8) (160,6.5) (180,7.1) (200,7.7) (220,8.2) (240,8.7) (260,9.2) (280,9.7) (300,10.1) (320,10.5) (341,10.9) (361,11.3) (381,11.6) (401,11.9) (422,12.3) (442,12.6) (462,12.8) (482,13.1) (502,13.4) (522,13.6) (542,13.8) (562,14.0) (582,14.2) (603,14.4) (623,14.6) (644,14.8) (664,15.0) (684,15.1) (704,15.3) (724,15.4) (744,15.5) (764,15.7) (784,15.8) (804,15.9) (824,16.0) (844,16.1) (864,16.2) (884,16.3) (904,16.4) (925,16.5) (945,14.7) (965,12.1) (985,9.7) (1005,7.4) (1025,5.2) (1045,3.2) (1065,1.3) (1085,0.0) (1105,0.0)};
+\end{axis}
+\begin{axis}[at={(.53\linewidth,0)},width=.47\linewidth,height=5.4cm,xlabel={Tiempo [s]},ylabel={$\delta h$ [cm]},
+  title={Lineal (--\,--) frente a no lineal (---)},grid=both,grid style={gray!20},xmin=0,xmax=2000,ymin=-10,ymax=11]
+\addplot[blue,thick] coordinates {(0,0.0) (100,0.7) (200,1.3) (300,1.7) (400,2.0) (500,2.3) (600,2.5) (700,2.6) (800,2.7) (900,2.8) (1000,2.9) (1100,2.9) (1200,3.0) (1300,3.0) (1400,3.0) (1500,3.0) (1600,3.1) (1700,3.1) (1800,3.1) (1900,3.1) (2000,3.1)};
+\addplot[blue,thick,dashed,domain=0:2000,samples=60] {2.999*(1-exp(-x/355.1))};
+\addplot[blue,thick] coordinates {(0,0.0) (100,-0.7) (200,-1.3) (300,-1.7) (400,-2.0) (500,-2.2) (600,-2.4) (700,-2.5) (800,-2.6) (900,-2.7) (1000,-2.7) (1100,-2.8) (1200,-2.8) (1300,-2.8) (1400,-2.8) (1500,-2.9) (1600,-2.9) (1700,-2.9) (1800,-2.9) (1900,-2.9) (2000,-2.9)};
+\addplot[blue,thick,dashed,domain=0:2000,samples=60] {-2.999*(1-exp(-x/355.1))};
+\addplot[red!80!black,thick] coordinates {(0,0.0) (100,1.8) (200,3.2) (300,4.3) (400,5.2) (500,5.8) (600,6.3) (700,6.7) (800,7.0) (900,7.3) (1000,7.5) (1100,7.6) (1200,7.7) (1300,7.8) (1400,7.9) (1500,8.0) (1600,8.0) (1700,8.0) (1800,8.1) (1900,8.1) (2000,8.1)};
+\addplot[red!80!black,thick,dashed,domain=0:2000,samples=60] {7.498*(1-exp(-x/355.1))};
+\addplot[red!80!black,thick] coordinates {(0,0.0) (100,-1.8) (200,-3.2) (300,-4.2) (400,-4.9) (500,-5.5) (600,-5.9) (700,-6.1) (800,-6.3) (900,-6.5) (1000,-6.6) (1100,-6.7) (1200,-6.7) (1300,-6.7) (1400,-6.8) (1500,-6.8) (1600,-6.8) (1700,-6.8) (1800,-6.8) (1900,-6.8) (2000,-6.8)};
+\addplot[red!80!black,thick,dashed,domain=0:2000,samples=60] {-7.498*(1-exp(-x/355.1))};
+\node[font=\scriptsize,blue] at (axis cs:1000,4.4) {$\delta u=\pm1$~Hz};
+\node[font=\scriptsize,red!80!black] at (axis cs:1000,9.9) {$\delta u=\pm2.5$~Hz};
+\end{axis}
+\end{tikzpicture}
+\caption{Validación del modelo de estado. Izquierda: datos (puntos) y modelo no lineal (línea) para 22.5~Hz (azul)
+y 25~Hz (rojo), simulado con la consigna registrada (incluye el vaciado tras el paro). Derecha: escalones alrededor de $\bar u=22.5$~Hz,
+$\bar h=10.05$~cm.}
+\label{fig:val1034}
+\end{figure}
+
+\textbf{Modelo no lineal frente a los datos.} Con la consigna registrada en cada ensayo, el
+modelo reproduce el llenado y el vaciado (Tabla~\ref{tab:val1034}). Fuera del rango de validez
+el modelo falla: a 30, 35 y 40~Hz predice niveles de 25.7, 34.1 y 30.5~cm, mientras que el tanque
+se satura en unos 20.5~cm. Esa saturación no está en las ecuaciones; para simular la planta
+completa (gemelo del Lab~5) hay que añadir el límite $x_1\le20.5$~cm.
+
+\begin{table}[H]
+\centering
+\caption{Error del modelo no lineal frente a los ensayos con salida abierta.}
+\label{tab:val1034}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Ensayo & $u$ [Hz] & RMSE [cm] & FIT [\%] & Nivel final medido / modelo [cm] \\
+\midrule
+\texttt{123706} & 22.5 & 0.68 & 77.0 & 9.73 / 10.05 \\
+\texttt{121610} & 25   & 1.15 & 78.5 & 17.55 / 18.21 \\
+\texttt{111508} & 30   & 3.18 & 53.1 & 19.83 / 25.66 (saturado) \\
+\bottomrule
+\end{tabular}
+\end{table}
+El FIT del modelo de estado (77--79~\%) es menor que el del FOPDT (92~\%) porque es un único
+modelo con cinco parámetros para todos los ensayos, mientras que cada FOPDT se ajusta a su propio
+escalón. A cambio, el modelo de estado explica la zona muerta, la saturación de la ganancia y el
+vaciado, que el FOPDT no describe.
+
+\textbf{Modelo lineal frente al no lineal.} Alrededor de 22.5~Hz, el error del modelo lineal en
+régimen permanente es de $-3.4$~\% y $+3.7$~\% para $\delta u=\pm1$~Hz, y de $-8.1$~\% y
+$+9.7$~\% para $\pm2.5$~Hz. La asimetría se debe a la raíz de Torricelli: al subir el nivel el
+tanque se vuelve más lento y de mayor ganancia. Se fija como rango de validez de la
+linealización $|\delta u|\le1$~Hz ($|\delta h|\lesssim3$~cm), con error menor que el 5~\%.
+
+\textbf{Variación de $A$ con el punto de operación.} Como muestra la Tabla~\ref{tab:Avar}, al
+pasar de 20 a 25~Hz el polo del tanque se desplaza de $-0.00342$ a $-0.00239$~s$^{-1}$
+($\tau_h$ de 292 a 418~s) y la ganancia de 2.47 a 3.53~cm/Hz, un 43~\%. Un controlador diseñado
+en un punto (Labs 6 y 7) debe tener margen para esta variación, o bien programarse por ganancia
+según el nivel.
+
+\subsection{Resultados --- ETN-1000}
+\begin{guia}
+Muestre el diagrama E--R físico final, la evidencia de la ejecución y las pruebas de
+integridad. Si es posible, cargue un CSV real de la planta (con \texttt{COPY}) para mostrar que
+el esquema admite los datos de telemetría.
+\end{guia}
+
+La implementación física en PostgreSQL~16 validó la correcta migración del modelo lógico relacional sin pérdida de información ni anomalías de normalización:
+\begin{itemize}
+    \item \textbf{Esquema físico normalizado:} Se consolidaron 9 tablas en Tercera Forma Normal (3FN) con 10 llaves foráneas protegidas mediante \texttt{ON DELETE RESTRICT} y \texttt{ON UPDATE CASCADE}, garantizando la preservación histórica de la telemetría experimental.
+    \item \textbf{Jerarquía de instrumentación ISA-S5.1:} La consulta de unión (\texttt{INNER JOIN} y \texttt{LEFT JOIN}) entre \texttt{planta}, \texttt{dispositivos\_campo}, \texttt{sensores} y \texttt{actuadores} confirmó el almacenamiento coherente de los datos maestros iniciales (\texttt{LT-101}, \texttt{FT-101}, \texttt{FCV-101} y \texttt{PUMP-101}) sin duplicidad de atributos.
+    \item \textbf{Preparación para automatización en servidor:} La inclusión del atributo booleano \texttt{estado\_planta} y la nulabilidad controlada en \texttt{registro\_alertas.lectura\_id\_lectura} dejan el esquema preparado para la programación de \textit{triggers} de seguridad en PL/pgSQL en la siguiente etapa.
+\end{itemize}
+
+
+
+%=====================================================================
+\section{Entregables y criterios de evaluación}
+La siguiente lista es la \emph{Definition of Done}: todo debe estar marcado antes de la entrega compilada.
+
+\textbf{Entregables oficiales de la guía}
+\begin{itemize}[itemsep=1pt]
+  \item[$\square$] \textbf{(13)} Script SQL ejecutable \texttt{estructura\_telemetria.sql}, sin errores de sintaxis. --- {\footnotesize\textit{Responsable: ETN-1000}}
+  \item[$\square$] \textbf{(14)} Archivo de telemetría cruda \texttt{.csv} con tiempo, entrada y respuesta del sensor. --- {\footnotesize\textit{Responsable: ETN-902}}
+  \item[$\square$] \textbf{(15)} Modelo continuo identificado: $G(s)$ con sus parámetros y la validación gráfica. --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034}}
+\end{itemize}
+\textbf{Evidencia adicional --- ETN-902}
+\begin{itemize}[itemsep=1pt]
+  \item[$\square$] Script de identificación (\texttt{.m}) versionado en GitHub.
+\end{itemize}
+\textbf{Evidencia adicional --- ETN-1034}
+\begin{itemize}[itemsep=1pt]
+  \item[$\square$] Tabla con el significado físico de cada estado.
+  \item[$\square$] Validación del modelo con el CSV del ensayo \textbf{(14)}, compartido con ETN-902.
+\end{itemize}
+\textbf{Evidencia adicional --- ETN-1000}
+\begin{itemize}[itemsep=1pt]
+  \item[$\square$] Registro de ejecución exitosa en \texttt{/database/scripts/} (Git).
+  \item[$\square$] Diccionario de datos y diagrama E--R físico.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Ponderación de la defensa (Guía 4).}
+\begin{tabularx}{\linewidth}{@{}clX@{}}
+\toprule
+Peso & Responsable & Criterio \\
+\midrule
+40~\% & ETN-1000 & Rigor en la integridad referencial y correspondencia de tipos de datos del script SQL. \\
+30~\% & ETN-902 & Precisión y validez metodológica de la función de transferencia empírica. \\
+30~\% & ETN-1034 & Consistencia de las ecuaciones de espacio de estados frente al comportamiento de la planta. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\input{Capitulos/cierre}

@@ -1,0 +1,181 @@
+% =====================================================================
+%  Estilo común para los informes de laboratorio — Fase II y Fase III
+%  Antes de \input{Preambulo/PREAMBULO} el archivo LABOS.tex define:
+%     \newif\ifguias \guiastrue   (\guiasfalse oculta los recuadros de ayuda)
+% =====================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{booktabs,tabularx,array,longtable}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\usepackage{float}
+\usepackage{caption}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{comment}
+\usepackage{needspace}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\setlength{\parskip}{3pt}
+
+% ---------- colores
+\definecolor{azulguia}{HTML}{1F4E79}
+\definecolor{verdeej}{HTML}{2E7D32}
+\definecolor{naranjaent}{HTML}{B85C00}
+\definecolor{fondocod}{HTML}{F5F5F5}
+
+% ---------- recuadros de ayuda (se eliminan con \guiasfalse)
+\ifguias
+  \newtcolorbox{guia}[1][]{enhanced,breakable,colback=azulguia!5,colframe=azulguia,
+     fonttitle=\bfseries,title={Qué se debe desarrollar#1},left=4pt,right=4pt,top=3pt,bottom=3pt,
+     before upper=\raggedright}
+  \newtcolorbox{ejemplo}[1][]{enhanced,breakable,colback=verdeej!5,colframe=verdeej,
+     fonttitle=\bfseries,title={Ejemplo — planta de nivel#1},left=4pt,right=4pt,top=3pt,bottom=3pt,
+     before upper=\raggedright}
+\else
+  \excludecomment{guia}
+  \excludecomment{ejemplo}
+\fi
+% Los entregables y la lista de verificación se mantienen siempre
+\newtcolorbox{entregable}[1][]{enhanced,breakable,colback=naranjaent!6,colframe=naranjaent,
+   fonttitle=\bfseries,title={Evidencia que debe aparecer en el informe#1},left=4pt,right=4pt,top=3pt,bottom=3pt}
+
+% Texto pendiente de completar por el estudiante
+\newcommand{\completar}[1][Completar]{\textcolor{red}{\textbf{[#1]}}}
+
+% Tarea numerada igual que en la guía
+\newcommand{\tarea}[2]{\subsection*{Tarea #1. #2}\addcontentsline{toc}{subsection}{Tarea #1. #2}}
+
+% ---------- código
+\lstdefinestyle{base}{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{fondocod},
+  frame=single,rulecolor=\color{black!25},breaklines=true,columns=fullflexible,
+  keywordstyle=\color{azulguia}\bfseries,commentstyle=\color{verdeej}\itshape,
+  stringstyle=\color{naranjaent},showstringspaces=false,tabsize=2,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1}
+\lstset{style=base}
+\lstdefinelanguage{pgsql}[]{SQL}{morekeywords={RETURNS,TRIGGER,LANGUAGE,plpgsql,BEGIN,RETURN,
+  NEW,OLD,IF,THEN,ELSE,ELSIF,END,DECLARE,REFERENCES,CASCADE,RESTRICT,SERIAL,BIGSERIAL,BOOLEAN,
+  TIMESTAMPTZ,TIMESTAMP,FLOAT,REAL,DOUBLE,PRECISION,VARCHAR,TEXT,REPLACE,FUNCTION,EACH,ROW,
+  BEFORE,AFTER,EXECUTE,PROCEDURE,CONSTRAINT,UNIQUE,DEFAULT,PERFORM,RAISE,NOTICE,EXCEPTION}}
+
+% ---------- encabezado y pie
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Laboratorio N.º \numlab{} — Fase \fase}
+\fancyhead[R]{\small \sigla{} — \materia}
+\fancyfoot[C]{\small \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- datos de la carátula (cada informe puede redefinirlos antes de \input)
+\graphicspath{{Graficos/}}
+\providecommand{\asignaturas}{ETN 902 -- ETN 1034 -- ETN 1000}
+\providecommand{\fechapresentacion}{\fechaentrega}
+\providecommand{\integrantes}{%
+  Univ. Ramiro NINA YUJRA \\
+  Univ. Ady Willams QUISPE CONDORI \\
+  Univ. Huascar Gabriel ANAVI LOAYZA \\
+  Univ. Benjamin Gabriel MAMANI VILLCA \\
+  Univ. Alejandro CHINO QUISPE \\
+  Univ. Felix Israel MAMANI PARI}
+
+% ---------- carátula
+\newcommand{\portada}{%
+\begin{titlepage}
+  \thispagestyle{empty}
+  \noindent{\bfseries\large Universidad Mayor de San Andrés\\
+   Facultad de Ingeniería\\
+   Ingeniería Electrónica\par}
+
+  \vspace{0.8cm}
+  \begin{center}
+    \includegraphics[height=7.2cm]{logo_umsa}
+  \end{center}
+
+  \vspace{1.2cm}
+  \begin{center}
+    {\huge\bfseries Informe de laboratorio N.º \numlab\par}
+    \vspace{0.15cm}
+    {\LARGE ``\MakeUppercase{\planta}''\par}
+    \vspace{0.25cm}
+    {\large\itshape \titulolab\par}
+  \end{center}
+
+  \vspace{1.2cm}
+  \renewcommand{\arraystretch}{1.25}
+  \noindent\begin{tabular}{@{}p{4.3cm}l@{}}
+    \textbf{Asignaturas:} & \asignaturas \\[6pt]
+    \textbf{Docente:} & Ing. Jorge Antonio Nava Amador \\[6pt]
+    \textbf{Auxiliares:} & \begin{tabular}[t]{@{}l@{}}
+                             Aux. Limber Ajnota Cahuaya (ETN 1034)\\
+                             Aux. Fabian Plata Vargas (ETN 902)
+                           \end{tabular} \\[18pt]
+    \textbf{Integrantes:} & \begin{tabular}[t]{@{}l@{}} \integrantes \end{tabular} \\[10pt]
+    \textbf{Fecha de presentación:} & \fechapresentacion \\
+  \end{tabular}
+
+  \vfill
+  \begin{center}
+    {\large La Paz -- Bolivia\par}
+  \end{center}
+\end{titlepage}
+\ifguias
+\begin{tcolorbox}[colback=yellow!8,colframe=orange!70!black,title=\textbf{Cómo usar esta plantilla}]
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+  \item Los recuadros \textcolor{azulguia}{\textbf{azules}} explican qué pide la guía y cómo desarrollarlo;
+        los \textcolor{verdeej}{\textbf{verdes}} muestran ejemplos con los datos de la planta de nivel
+        (ensayos del 6/10/2026). \textbf{Antes de entregar}, cambie \texttt{\textbackslash guiastrue} por
+        \texttt{\textbackslash guiasfalse} al inicio del archivo y ambos desaparecen.
+  \item Los recuadros \textcolor{naranjaent}{\textbf{naranjas}} indican la evidencia mínima exigida
+        y se conservan en la versión final.
+  \item Todo lo marcado como \completar{} debe reemplazarse con su propio trabajo.
+  \item La numeración de las tareas (Tarea~N) es la misma de la guía oficial.
+\end{itemize}
+\end{tcolorbox}
+\fi
+\tableofcontents
+\newpage
+}
+
+% Figura protegida: si la imagen todavía no está en Graficos/, deja un recuadro
+% en su lugar en vez de detener la compilación.
+\newcommand{\figura}[2][width=0.9\textwidth]{%
+  \IfFileExists{Graficos/#2}{\includegraphics[#1]{#2}}{%
+    \fbox{\parbox[c][3cm][c]{0.8\textwidth}{\centering\completar[Falta la imagen \texttt{Graficos/\detokenize{#2}}]}}}}
+
+% Portadilla de cada asignatura dentro del informe integrado.
+\newcounter{parteasig}
+\newcommand{\parteasignatura}[2]{%
+	\clearpage
+	\stepcounter{parteasig}%
+	\phantomsection
+	\addcontentsline{toc}{part}{Parte \Roman{parteasig} -- #1: #2}%
+	\begin{center}
+		\vspace*{0.5cm}
+		{\Large\bfseries PARTE \Roman{parteasig}}\\[0.35cm]
+		{\Huge\bfseries #1}\\[0.25cm]
+		{\LARGE #2}\\[0.35cm]
+		\rule{\textwidth}{1.2pt}
+	\end{center}
+	\vspace{0.5cm}%
+}
+% Encabezado de las secciones comunes a las tres asignaturas.
+\newcommand{\partecomun}[1]{%
+	\clearpage
+	\phantomsection
+	\addcontentsline{toc}{part}{#1}%
+	\begin{center}
+		\vspace*{0.5cm}
+		{\Huge\bfseries #1}\\[0.35cm]
+		\rule{\textwidth}{1.2pt}
+	\end{center}
+	\vspace{0.5cm}%
+}

@@ -1,0 +1,274 @@
+%=====================================================================
+\section{Objetivos}
+\textbf{Objetivo general del laboratorio integrado.} Regular la \planta{} con realimentación de estados óptima (LQR) implementada en el PLC, y supervisarla desde un dashboard web protegido con RBAC.
+
+\subsection{Sistemas de Control II (ETN-902)}
+\textbf{Objetivo de la materia.} Diseñar un regulador óptimo LQR discreto para la \planta{} y
+calcular el vector de ganancias $K$ que se cargará en el PLC.
+
+\textbf{Objetivos específicos.}
+\begin{enumerate}
+  \item Discretizar $A,B,C,D$ a $G,H,C,D$ con el $T_s$ verificado en el Laboratorio~6.
+  \item Elegir las matrices de ponderación $Q$ y $R$ y calcular $K$ por optimización cuadrática.
+  \item Verificar en el gemelo digital la estabilidad, la ausencia de sobreimpulso y el esfuerzo del actuador.
+\end{enumerate}
+
+\subsection{Aplicación de Técnicas de Control (ETN-1034)}
+\textbf{Objetivo de la materia.} Implementar en el PLC la ley de control por realimentación de estados
+$u(k)=-Kx(k)+K_r r(k)$ para la \planta{} y sintonizarla en caliente de forma segura.
+
+\textbf{Objetivos específicos.}
+\begin{enumerate}
+  \item Adquirir o estimar el vector de estados $x(k)$ en unidades físicas.
+  \item Programar la ley de control matricial en la rutina de interrupción, con saturación.
+  \item Ajustar $K$ desde la HMI para compensar perturbaciones sin perder la estabilidad.
+\end{enumerate}
+
+\subsection{Bases de Datos (ETN-1000)}
+\textbf{Objetivo de la materia.} Desarrollar el dashboard web del ERP del laboratorio, con curvas en
+línea e indicadores clave, protegido con control de acceso basado en roles.
+
+\textbf{Objetivos específicos.}
+\begin{enumerate}
+  \item Programar el dashboard (Chart.js, Grafana o Node-RED Dashboard) conectado a las tablas de PostgreSQL.
+  \item Implementar el RBAC: autenticación con tokens y bloqueo de los comandos críticos según el rol.
+  \item Probar la seguridad de las sesiones con tokens inválidos.
+\end{enumerate}
+
+%=====================================================================
+\section{Alcance}
+\begin{guia}
+Se pasa del PID clásico a la realimentación de estados. Se trabaja sobre la planta real con la
+arquitectura de red integrada. El auxiliar vigila que las corrientes de las etapas de potencia no
+superen los valores nominales cuando cambian las ganancias (tarea~51).
+\end{guia}
+\completar
+
+%=====================================================================
+\section{Marco teórico}
+\subsection{Sistemas de Control II (ETN-902)}
+\begin{guia}
+Explique: el índice de costo $J=\sum_k \left(x_k^TQx_k + u_k^TRu_k\right)$; la ecuación algebraica
+de Riccati discreta; el significado físico de $Q$ (penaliza las desviaciones de los estados) y
+de $R$ (penaliza el esfuerzo del actuador); y la regla de Bryson,
+$Q_{ii}=1/x_{i,max}^2$, $R=1/u_{max}^2$.
+\end{guia}
+\completar
+
+\subsection{Aplicación de Técnicas de Control (ETN-1034)}
+\begin{guia}
+Explique: la realimentación de estados; la precompensación $K_r$; el uso de variables de
+desviación cuando el modelo está linealizado ($u=\bar u-K(x-\bar x)+K_r(r-\bar r)$); los
+observadores de estado (si algún estado no se mide); y la saturación con su efecto sobre la estabilidad.
+\end{guia}
+\completar
+
+\subsection{Bases de Datos (ETN-1000)}
+\begin{guia}
+Explique: la arquitectura cliente--servidor del dashboard; las consultas a series de tiempo;
+RBAC (usuarios, roles, permisos); autenticación con tokens (por ejemplo, JWT: firma, expiración);
+y la diferencia entre ocultar un botón en la interfaz y \textbf{validar el permiso en el servidor}.
+\end{guia}
+\completar
+
+\input{Capitulos/planta}
+
+%=====================================================================
+\parteasignatura{ETN-902}{Sistemas de Control II}
+\section{Desarrollo}
+\tarea{45}{Discretización de las matrices de estado}
+\begin{guia}
+Use \texttt{sysd = c2d(ss(A,B,C,D),Ts,'zoh')} y obtenga $G=e^{AT_s}$ y
+$H=\int_0^{T_s}e^{A\eta}\,d\eta\,B$. Muestre las matrices numéricas, compare los autovalores de
+$A$ y $G$ ($\lambda_G=e^{\lambda_A T_s}$) y verifique que el sistema discreto sigue siendo
+controlable. Justifique de nuevo $T_s$: con un modelo de 2 estados, la dinámica rápida (el
+actuador) también restringe el periodo.
+\end{guia}
+\begin{ejemplo}
+Modelo de 2 estados de la planta de nivel con $T_s=0.5$~s:
+$G=\begin{bmatrix}0.998804 & 0.003677\\ 0 & 0.75401\end{bmatrix}$,
+$H=\begin{bmatrix}0.000544\\ 0.24599\end{bmatrix}$.
+\end{ejemplo}
+\completar
+
+\tarea{46}{Cálculo estático del vector de ganancia \texorpdfstring{$K$}{K}}
+\begin{guia}
+\begin{enumerate}[itemsep=1pt]
+  \item Elija $Q$ y $R$ con la regla de Bryson a partir de las desviaciones máximas
+        tolerables de cada estado y del actuador.
+  \item Calcule \texttt{[K,S,P] = dlqr(G,H,Q,R)}.
+  \item Calcule la ganancia de precompensación de la referencia,
+        $K_r = 1/\left[C\,(I-G+HK)^{-1}H\right]$, para que el error en régimen permanente sea nulo.
+  \item Haga un estudio paramétrico: cambie $R$ (por ejemplo ×0.1, ×1, ×10) y presente una tabla de
+        los polos de lazo cerrado, el sobreimpulso, el tiempo de establecimiento y $|u|_{max}$.
+        Elija el diseño que \textbf{no tenga sobreimpulso} y respete los límites del actuador
+        (el docente lo audita en la tarea~53).
+\end{enumerate}
+\end{guia}
+\begin{lstlisting}[language=Matlab,caption={Diseño LQR discreto.}]
+sysd = c2d(ss(A,B,C,D), Ts, 'zoh');  G = sysd.A;  H = sysd.B;  C1 = [1 0];
+Q = diag([1/1^2, 1/10^2]);   R = 1/10^2;      % Bryson: 1 cm, 10 Hz, 10 Hz
+[K,~,polos] = dlqr(G, H, Q, R);
+Kr = 1 / (C1 / (eye(2) - G + H*K) * H);
+lc = ss(G - H*K, H*Kr, C1, 0, Ts);   step(lc), stepinfo(lc)
+\end{lstlisting}
+\begin{ejemplo}
+Con los valores anteriores: $K=[\,8.912\;\;0.427\,]$, $K_r=9.316$; polos de lazo cerrado en
+$z=0.970$ y $z=0.672$, reales y positivos, sin oscilación. Es un ejemplo ilustrativo: ajuste
+$Q$ y $R$ a las especificaciones de su grupo.
+\end{ejemplo}
+\completar
+
+%=====================================================================
+\parteasignatura{ETN-1034}{Aplicación de Técnicas de Control}
+\section{Desarrollo}
+\tarea{47}{Programación de la ley de control matricial}
+\begin{guia}
+\begin{enumerate}[itemsep=1pt]
+  \item \textbf{Vector de estados $x(k)$:} indique de dónde sale cada componente. Puede medirse
+        directamente (sensor escalado, Laboratorio~6), derivarse (velocidad a partir de un encoder)
+        o estimarse con un observador. Se puede usar un observador porque el sistema es
+        observable (Laboratorio~5).
+  \item \textbf{Ley de control:} escriba el producto $Kx(k)$ desarrollado término a término, tal
+        como se programa: $u = -(k_1x_1+k_2x_2) + K_r r$.
+  \item \textbf{Variables de desviación:} reste el punto de operación antes de multiplicar y súmelo
+        después.
+  \item \textbf{Saturación:} limite $u$ al rango físico del actuador y explique qué hace el
+        programa cuando $u$ satura.
+  \item Ejecute la ley dentro de la interrupción con el $T_s$ del Laboratorio~6.
+\end{enumerate}
+\end{guia}
+\begin{ejemplo}
+Planta de nivel: $x_1=h$ viene del sensor ultrasónico escalado y $x_2=f_m$ de la frecuencia de
+salida que informa el variador. Con $K=[\,8.912\;\;0.427\,]$, $K_r=9.316$ (ejemplo del diseño de
+ETN-902) y el punto de operación $\bar h=18.2$~cm, $\bar u=25$~Hz:
+\[
+u(k)=25-8.912\,(h(k)-18.2)-0.427\,(f_m(k)-25)+9.316\,(r(k)-18.2),
+\]
+saturada a $[\,0,\;f_{max}\,]$~Hz.
+\end{ejemplo}
+\completar
+
+\tarea{48}{Sintonización de la robustez en vivo}
+\begin{guia}
+Publique $k_1$, $k_2$ y $K_r$ como variables de entrada compartidas en la HMI, con
+\textbf{límites mínimo y máximo} (para que nadie cargue ganancias que vuelvan inestable el lazo)
+y con cambio sin salto (\emph{bumpless}). Aplique perturbaciones (en la planta de nivel: cambiar
+la apertura de la válvula de descarga o el \emph{setpoint}) y registre cómo mejora la
+respuesta al ajustar las ganancias. Documente en una tabla cada juego de ganancias con su
+desempeño (IAE, sobreimpulso, tiempo de establecimiento).
+\end{guia}
+\begin{table}[H]
+\centering
+\caption{Sintonización en caliente.}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$k_1$ & $k_2$ & $K_r$ & Perturbación & IAE & Sobreimpulso \\
+\midrule
+\completar & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\parteasignatura{ETN-1000}{Bases de Datos}
+\section{Desarrollo}
+\tarea{49}{Programación del dashboard web}
+\begin{guia}
+\begin{itemize}[itemsep=1pt]
+  \item Diseñe las pantallas: curvas de PV, MV y \emph{setpoint} de cada planta; alertas activas;
+        estado \texttt{en\_operacion}; e indicadores clave (KPI).
+  \item Escriba las consultas SQL que alimentan cada gráfica, con ventanas de tiempo e índices
+        sobre \texttt{marca\_tiempo}, y explique la frecuencia de refresco.
+  \item \textbf{KPI de Eficiencia Homeostática:} la guía no da la fórmula, así que confirme la
+        definición con el docente (tarea~54). Una propuesta es el porcentaje del tiempo en que la PV
+        se mantiene dentro de una banda $\pm\delta$ alrededor del \emph{setpoint}:
+        $\eta_H=100\cdot\frac{1}{N}\sum_k \mathbf{1}\left(|r_k-y_k|\le\delta\right)$.
+\end{itemize}
+\end{guia}
+\begin{lstlisting}[language=pgsql,caption={Ejemplo de consulta para el KPI propuesto (banda de $\pm0.5$ cm, última hora).}]
+SELECT 100.0 * AVG( (ABS(setpoint_cm - nivel_cm) <= 0.5)::INT ) AS eficiencia_homeostatica
+FROM historico_telemetria
+WHERE marca_tiempo > now() - INTERVAL '1 hour';
+\end{lstlisting}
+\completar
+
+\tarea{50}{Implementación del control gráfico de roles (RBAC)}
+\begin{guia}
+\begin{enumerate}[itemsep=1pt]
+  \item Cree las tablas \texttt{usuario}, \texttt{rol}, \texttt{permiso}, \texttt{rol\_permiso},
+        con sus FK, y una matriz de permisos.
+  \item Con los roles «Público General» o «Investigador», los botones de \emph{setpoint} y de
+        sintonización de $K$ deben quedar \textbf{bloqueados y deshabilitados} en la pantalla, y
+        solo se muestran las curvas de lectura.
+  \item Además, el servidor debe rechazar cualquier escritura de esos roles aunque alguien
+        fuerce la petición desde fuera de la interfaz. Demuéstrelo.
+  \item Prueba de sesiones (tarea~52, supervisada por el auxiliar): envíe peticiones con tokens
+        vencidos, alterados y vacíos, y documente que todas se rechazan (HTTP 401/403).
+\end{enumerate}
+\end{guia}
+\begin{table}[H]
+\centering
+\caption{Matriz de permisos por rol.}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Acción & Administrador & Operador & Investigador & Público General \\
+\midrule
+Ver curvas & \completar & & & \\
+Cambiar \emph{setpoint} & \completar & & & \\
+Sintonizar $K$ & \completar & & & \\
+Descargar históricos & \completar & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\partecomun{Integración de las tres asignaturas}
+\section{Integración entre materias y resultados}
+\begin{guia}
+Los parámetros que se sintonizan en vivo ($k_1$, $k_2$, $K_r$ y el \emph{setpoint}) se exponen en la HMI y en el dashboard, pero \textbf{solo} los roles autorizados por el RBAC (ETN-1000) pueden escribirlos. Documente este flujo de extremo a extremo.
+\end{guia}
+\completar
+
+\subsection{Resultados --- ETN-902}
+\begin{guia}
+Compare la respuesta del LQR con la del PID del Laboratorio~6 (sobreimpulso, tiempo de
+establecimiento, esfuerzo de control). Discuta la robustez ante la no linealidad de la planta,
+ya que $A$ cambia con el punto de operación.
+\end{guia}
+\completar
+
+\subsection{Resultados --- ETN-1034}
+\completar
+
+\subsection{Resultados --- ETN-1000}
+\completar
+
+%=====================================================================
+\section{Entregables y criterios de evaluación}
+La siguiente lista es la \emph{Definition of Done}: todo debe estar marcado antes de la entrega compilada.
+
+\textbf{Entregables oficiales de la guía}
+\begin{itemize}[itemsep=1pt]
+  \item[$\square$] \textbf{(55)} Código LQR en el PLC (en conjunto con ETN-1034). --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034}}
+  \item[$\square$] \textbf{(56)} Código fuente o archivo de despliegue del dashboard, conectado a PostgreSQL. --- {\footnotesize\textit{Responsable: ETN-1000}}
+  \item[$\square$] \textbf{(57)} Certificado de seguridad RBAC: informe que valide la restricción de escritura según el rol. --- {\footnotesize\textit{Responsable: ETN-1000}}
+\end{itemize}
+\textbf{Evidencia adicional --- ETN-902}
+\begin{itemize}[itemsep=1pt]
+  \item[$\square$] Script \texttt{.m} de discretización y diseño LQR, con la tabla del estudio paramétrico.
+  \item[$\square$] Gráficas del lazo cerrado (simulado y real) que muestren la supresión del sobreimpulso.
+\end{itemize}
+\textbf{Evidencia adicional --- ETN-1034}
+\begin{itemize}[itemsep=1pt]
+  \item[$\square$] Capturas de la HMI con los parámetros de sintonización y sus límites.
+  \item[$\square$] Gráficas de la respuesta ante perturbaciones con distintos juegos de ganancias.
+\end{itemize}
+\textbf{Evidencia adicional --- ETN-1000}
+\begin{itemize}[itemsep=1pt]
+  \item[$\square$] Evidencia de las pruebas con tokens inválidos.
+\end{itemize}
+
+La guía no indica la ponderación de este laboratorio; confírmela con el docente.
+
+\input{Capitulos/cierre}

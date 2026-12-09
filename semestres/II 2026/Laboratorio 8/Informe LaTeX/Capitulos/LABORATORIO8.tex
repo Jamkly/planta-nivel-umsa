@@ -1,0 +1,302 @@
+%=====================================================================
+\section{Objetivos}
+\textbf{Objetivo general del laboratorio integrado.} Integrar las 4 plantas del laboratorio en lazo cerrado sobre redes Modbus TCP/RTU, con la telemetría expuesta en una API REST y en el dashboard del ERP, y cerrar la documentación del proyecto.
+
+\subsection{Sistemas de Control II (ETN-902)}
+\textbf{Objetivo de la materia.} Integrar el controlador de la \planta{} en el anillo de datos de las
+4 plantas del laboratorio con Modbus TCP/RTU, y validar el sistema en operación continua.
+
+\textbf{Objetivos específicos.}
+\begin{enumerate}
+  \item Definir y configurar la tabla de registros Modbus de las variables del controlador.
+  \item Monitorear las estadísticas de comunicación (CRC, tramas corruptas, colisiones) y minimizar la tasa de error.
+  \item Documentar el cierre técnico del proyecto (manuales SDLC y Kaizen).
+\end{enumerate}
+
+\subsection{Aplicación de Técnicas de Control (ETN-1034)}
+\textbf{Objetivo de la materia.} Implementar la red de control híbrida Modbus TCP/RTU que une la
+\planta{} con las demás plantas del laboratorio, y validar la robustez de los lazos bajo
+condiciones exigentes.
+
+\textbf{Objetivos específicos.}
+\begin{enumerate}
+  \item Configurar el direccionamiento IP del PLC MicroLogix 1100 de la planta de nivel (Modbus TCP).
+  \item Coordinarlo con los PLC Siemens S7-200 esclavos en el bus RS485 (Modbus RTU).
+  \item Ejecutar pruebas de estrés con perfiles de \emph{setpoint} aleatorios y evaluar la robustez.
+\end{enumerate}
+
+\subsection{Bases de Datos (ETN-1000)}
+\textbf{Objetivo de la materia.} Desplegar la API REST del ERP de Ciencia Abierta y dejar en producción
+el dashboard analítico con los datos de las 4 plantas.
+
+\textbf{Objetivos específicos.}
+\begin{enumerate}
+  \item Programar el backend (Node.js/Express o Python FastAPI) con \emph{endpoints} protegidos por token.
+  \item Exponer los históricos de telemetría y las alertas activas en formato JSON estándar.
+  \item Implementar copias de seguridad programadas y auditar el sistema completo de 3 capas.
+\end{enumerate}
+
+%=====================================================================
+\section{Alcance}
+\begin{guia}
+Es el hito final del semestre: las 4 plantas trabajan a la vez en lazo cerrado y transmiten su
+telemetría. Incluya el diagrama de la arquitectura:
+PLCs $\rightarrow$ Modbus TCP/RTU $\rightarrow$ middleware y base de datos $\rightarrow$ API REST
+$\rightarrow$ dashboard.
+\end{guia}
+\completar
+
+%=====================================================================
+\section{Marco teórico}
+\subsection{Sistemas de Control II (ETN-902)}
+\begin{guia}
+Explique: el modelo maestro/esclavo de Modbus; las tablas de datos (\emph{coils}, \emph{inputs},
+\emph{holding registers} 4xxxx); el formato de trama RTU y el CRC-16; la diferencia con Modbus
+TCP (cabecera MBAP); y la representación de números reales en registros de 16 bits (escalado
+entero o \texttt{float} IEEE-754 en dos registros, con el orden de palabras).
+\end{guia}
+\completar
+
+\subsection{Aplicación de Técnicas de Control (ETN-1034)}
+\begin{guia}
+Explique: la red híbrida (Ethernet + RS485) y la pasarela entre las dos; el direccionamiento IP
+estático (IP, máscara, puerta de enlace); los parámetros de Modbus RTU (dirección de esclavo,
+\emph{baud rate}, paridad, bits de parada); el cableado STP y su puesta a tierra (ISO/IEC 11801);
+y cómo un retardo de red afecta a un lazo de control (margen de fase).
+\end{guia}
+\completar
+
+\subsection{Bases de Datos (ETN-1000)}
+\begin{guia}
+Explique: los principios REST (recursos, verbos HTTP, códigos de estado, ausencia de estado);
+el versionado de la API (\texttt{/api/v1}); la autenticación por token (\emph{Bearer}); la
+paginación y los filtros por fecha; las consultas parametrizadas; y las estrategias de copia de
+seguridad (\texttt{pg\_dump}, completas frente a incrementales, retención).
+\end{guia}
+\completar
+
+\input{Capitulos/planta}
+
+%=====================================================================
+\parteasignatura{ETN-902}{Sistemas de Control II}
+\section{Desarrollo}
+\tarea{58}{Mapeo exhaustivo de registros Modbus}
+\begin{guia}
+Construya la tabla de direcciones de \textbf{todas} las variables que se comparten. Siga la
+convención de la guía: 40001 PV, 40002 MV, 40003 DV, y agregue SP, ganancias, estado y alarmas.
+Para cada registro indique: dirección, dirección interna del PLC, tipo, escala, unidad,
+lectura/escritura y planta. Este mapa debe ser \textbf{el mismo} que usan el middleware
+(ETN-1000) y el maestro de red (ETN-1034). Compruebe cada registro leyéndolo desde un cliente
+Modbus de prueba y comparándolo con el valor en el PLC.
+\end{guia}
+\begin{table}[H]
+\centering
+\caption{Mapa de registros Modbus de la planta.}
+\begin{tabular}{@{}llllll@{}}
+\toprule
+Registro & Dir. PLC & Variable & Tipo / escala & Unidad & L/E \\
+\midrule
+40001 & \completar & PV (nivel) & INT ×100 & cm & L \\
+40002 & \completar & MV (frecuencia) & INT ×100 & Hz & L \\
+40003 & \completar & DV (perturbación) & INT ×100 & \completar & L \\
+40004 & \completar & SP & INT ×100 & cm & L/E \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\tarea{59}{Verificación de redundancia cíclica (CRC)}
+\begin{guia}
+Durante una corrida larga, lea los contadores de diagnóstico del puerto (tramas enviadas y
+recibidas, errores de CRC, \emph{timeouts}) o regístrelos desde el maestro. Calcule
+$\text{tasa de error}=\dfrac{\text{tramas con error}}{\text{tramas totales}}\times100~\%$.
+Pruebe medidas de mejora (blindaje y puesta a tierra del STP, terminación de 120~$\Omega$,
+\emph{baud rate}, \emph{timeout}, tiempo entre consultas) y presente una tabla \emph{antes} y
+\emph{después}. Explique en la discusión cómo afectan los errores de comunicación al lazo de control.
+\end{guia}
+\begin{table}[H]
+\centering
+\caption{Estadísticas de comunicación.}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Configuración & Tramas & Errores CRC & Timeouts & Tasa de error [\%] & Latencia media [ms] \\
+\midrule
+\completar & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\parteasignatura{ETN-1034}{Aplicación de Técnicas de Control}
+\section{Desarrollo}
+\tarea{60}{Configuración de redes de control híbridas}
+\begin{guia}
+\begin{enumerate}[itemsep=1pt]
+  \item \textbf{Planta de nivel (MicroLogix 1100):} asigne una IP estática (con BOOTP/DHCP Tool o
+        RSLinx y RSLogix~500, en el archivo de canal~1 Ethernet). Habilite Modbus TCP en el
+        puerto 502 y verifique con \texttt{ping} y con un cliente Modbus.
+  \item \textbf{Esclavos S7-200 por RS485:} configure las bibliotecas Modbus RTU
+        (\texttt{MBUS\_INIT}/\texttt{MBUS\_SLAVE} en el esclavo; \texttt{MBUS\_CTRL}/\texttt{MBUS\_MSG}
+        en el maestro), con dirección, \emph{baud rate} y paridad. Cablee con STP, termine el bus y
+        aterrice el blindaje en un solo punto.
+  \item Presente: el diagrama de topología, la tabla de direccionamiento (IP / ID de esclavo,
+        parámetros) y la prueba de comunicación con cada nodo.
+\end{enumerate}
+\end{guia}
+\begin{table}[H]
+\centering
+\caption{Tabla de direccionamiento de la red.}
+\small
+\begin{tabular}{@{}llllll@{}}
+\toprule
+Planta & PLC & Protocolo & IP / ID esclavo & Parámetros & Rol \\
+\midrule
+Nivel & MicroLogix 1100 & Modbus TCP & \completar & puerto 502 & \completar \\
+\completar & S7-200 & Modbus RTU & \completar & \completar & esclavo \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\tarea{61}{Pruebas de estrés y cierre técnico}
+\begin{guia}
+\begin{enumerate}[itemsep=1pt]
+  \item Genere un perfil de \emph{setpoints} \textbf{aleatorio} dentro del rango seguro, con
+        tiempos de permanencia suficientes para que la planta responda. Pruebe primero el perfil
+        en el gemelo digital.
+  \item Ejecute corridas continuas con todas las plantas a la vez y, si es posible, añada carga a
+        la red (más consultas) para medir el efecto de los retardos.
+  \item Por cada corrida mida: IAE, sobreimpulso máximo, tiempo de establecimiento, latencia de
+        la red y pérdidas de tramas. Compárelos con la operación sin carga.
+  \item Concluya si el algoritmo es robusto ante los retardos y las interferencias de la red.
+\end{enumerate}
+\end{guia}
+\begin{ejemplo}
+Para la planta de nivel, el rango seguro de \emph{setpoint} es de unos 3 a 18~cm: por encima de
+$\approx20.5$~cm el nivel se satura con la válvula abierta, y el modelo lineal es válido entre
+20 y 25~Hz. La constante de tiempo es de $\tau\approx300$ a 420~s, así que cada escalón debe
+durar al menos 15 a 20 minutos para observar el régimen permanente. Planifique las corridas teniendo esto en cuenta.
+\end{ejemplo}
+\begin{lstlisting}[language=Matlab,caption={Generación de un perfil aleatorio de setpoints.}]
+rng(42);  n = 8;                          % 8 escalones reproducibles
+sp   = 3 + (18-3)*rand(n,1);              % cm, dentro del rango seguro
+dur  = 900 + 300*rand(n,1);               % s por escalón
+perfil = [cumsum([0; dur(1:end-1)]), sp]; % [t_inicio, setpoint]
+\end{lstlisting}
+\completar
+
+%=====================================================================
+\parteasignatura{ETN-1000}{Bases de Datos}
+\section{Desarrollo}
+\tarea{62}{Desarrollo de la API REST del ERP}
+\begin{guia}
+Implemente como mínimo los dos \emph{endpoints} de la guía, ambos con token obligatorio:
+\begin{itemize}[itemsep=0pt]
+  \item \texttt{GET /api/v1/telemetria/planta/\{id\_planta\}}: históricos de series de tiempo,
+        con parámetros \texttt{desde}, \texttt{hasta}, \texttt{limite} y \texttt{pagina}.
+  \item \texttt{GET /api/v1/alertas/activas}: excursiones vigentes de las variables críticas,
+        tomadas de \texttt{registro\_alertas}.
+\end{itemize}
+Documente cada \emph{endpoint} en una tabla: método, ruta, parámetros, rol requerido, respuesta
+de ejemplo y códigos de error. Si usa FastAPI, incluya la captura de \texttt{/docs} (OpenAPI).
+\end{guia}
+\begin{lstlisting}[language=Python,caption={Esqueleto orientativo en FastAPI.}]
+from fastapi import FastAPI, Depends, HTTPException, Header
+import asyncpg, datetime as dt
+
+app = FastAPI(title="ERP Ciencia Abierta - Laboratorio de Control")
+
+async def verificar_token(authorization: str = Header(...)):
+    token = authorization.removeprefix("Bearer ")
+    if not token_valido(token):              # implementar: JWT + expiracion
+        raise HTTPException(status_code=401, detail="Token invalido")
+
+@app.get("/api/v1/telemetria/planta/{id_planta}", dependencies=[Depends(verificar_token)])
+async def telemetria(id_planta: int, desde: dt.datetime, hasta: dt.datetime, limite: int = 1000):
+    filas = await pool.fetch(
+        """SELECT t.marca_tiempo, t.nivel_cm, t.f_ref_hz
+           FROM historico_telemetria t JOIN ensayo e USING (id_ensayo)
+           WHERE e.id_planta = $1 AND t.marca_tiempo BETWEEN $2 AND $3
+           ORDER BY t.marca_tiempo LIMIT $4""", id_planta, desde, hasta, limite)
+    return [dict(f) for f in filas]
+
+@app.get("/api/v1/alertas/activas", dependencies=[Depends(verificar_token)])
+async def alertas_activas():
+    return [dict(f) for f in await pool.fetch("SELECT * FROM registro_alertas WHERE activa")]
+\end{lstlisting}
+\completar
+
+\tarea{63}{Puesta en producción y auditoría final}
+\begin{guia}
+\begin{enumerate}[itemsep=1pt]
+  \item \textbf{Copias de seguridad:} programe \texttt{pg\_dump} de las tablas históricas con el
+        Programador de tareas de Windows o \texttt{cron}. Defina la frecuencia y la retención, y
+        \textbf{pruebe una restauración} en una base vacía.
+  \item \textbf{Dashboard en producción:} compruebe que muestra en vivo las 4 plantas y que lee
+        sus datos a través de la API.
+  \item \textbf{Auditoría:} mida la tasa de éxito de solicitudes concurrentes (por ejemplo, 100
+        peticiones en paralelo) y el tiempo de respuesta. El auxiliar verificará el formato JSON
+        (tarea~65).
+\end{enumerate}
+\end{guia}
+\begin{table}[H]
+\centering
+\caption{Auditoría de endpoints.}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Endpoint & Solicitudes & Éxitos [\%] & Latencia media [ms] & p95 [ms] \\
+\midrule
+\completar & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\partecomun{Integración de las tres asignaturas}
+\section{Integración entre materias y resultados}
+\begin{guia}
+La arquitectura de 3 capas une a las tres materias: PLC y redes (ETN-902 y ETN-1034) $\rightarrow$ middleware y base de datos $\rightarrow$ API REST y dashboard (ETN-1000). Incluya un único diagrama de arquitectura y una tabla de trazabilidad: variable física $\rightarrow$ registro Modbus $\rightarrow$ columna SQL $\rightarrow$ campo JSON de la API.
+\end{guia}
+\completar
+
+\subsection{Resultados --- ETN-902}
+\completar
+
+\subsection{Resultados --- ETN-1034}
+\completar
+
+\subsection{Resultados --- ETN-1000}
+\completar
+
+%=====================================================================
+\section{Entregables y criterios de evaluación}
+La siguiente lista es la \emph{Definition of Done}: todo debe estar marcado antes de la entrega compilada.
+
+\textbf{Entregables oficiales de la guía}
+\begin{itemize}[itemsep=1pt]
+  \item[$\square$] \textbf{(68)} Repositorio GitHub unificado: documentación, planos IEC, P\&ID ISA~5.1 y código de los PLC. --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034, ETN-1000}}
+  \item[$\square$] \textbf{(69)} Manual técnico del ciclo de vida y Kaizen (PDF, firmado con ORCID). --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034, ETN-1000}}
+  \item[$\square$] \textbf{(70)} Demostración física en sitio: lazo cerrado avanzado sin interrupciones y con telemetría en tiempo real. --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034, ETN-1000}}
+\end{itemize}
+\textbf{Evidencia adicional --- ETN-1034}
+\begin{itemize}[itemsep=1pt]
+  \item[$\square$] Tabla de resultados de las pruebas de estrés.
+\end{itemize}
+\textbf{Evidencia adicional --- ETN-1000}
+\begin{itemize}[itemsep=1pt]
+  \item[$\square$] Evidencia de la copia de seguridad y de la restauración.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Ponderación de la defensa (Guía 8).}
+\begin{tabularx}{\linewidth}{@{}clX@{}}
+\toprule
+Peso & Responsable & Criterio \\
+\midrule
+40~\% & ETN-902 / ETN-1034 & Interoperabilidad física y estabilidad de los lazos de control avanzado ante perturbaciones y retardos de red. \\
+30~\% & ETN-1000 & Rigor, normalización y robustez del software y la base de datos (API REST, triggers, dashboard). \\
+30~\% & Todas & Calidad, completitud y trazabilidad de la documentación y del código en GitHub. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\input{Capitulos/cierre}
