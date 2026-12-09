@@ -26,7 +26,7 @@ jobs:
         run: command -v git || (apt-get update -qq && apt-get install -y -qq git)
 
       - name: Descargar el repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
