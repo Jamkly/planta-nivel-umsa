@@ -1,0 +1,91 @@
+name: Compilar informes LaTeX
+
+# Se ejecuta cada vez que se sube (push) un cambio a main dentro de "semestres/".
+# También se puede lanzar a mano desde la pestaña Actions -> "Run workflow"
+# (en ese caso compila todos los laboratorios).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "semestres/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: compilar-informes
+  cancel-in-progress: false
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    container: texlive/texlive:latest
+    steps:
+      - name: Instalar git
+        run: command -v git || (apt-get update -qq && apt-get install -y -qq git)
+
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compilar los laboratorios modificados
+        shell: bash
+        env:
+          ANTES: ${{ github.event.before }}
+          EVENTO: ${{ github.event_name }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          set -u
+
+          # Lista de archivos cambiados en este push (vacía = compilar todo).
+          CAMBIADOS=""
+          if [ "$EVENTO" = "push" ] && [ -n "$ANTES" ] && ! echo "$ANTES" | grep -q '^0*$'; then
+            CAMBIADOS=$(git diff --name-only "$ANTES" "$GITHUB_SHA" || true)
+          fi
+
+          FALLOS=0
+          COMPILADOS=0
+          # Cada informe es un archivo LABO<n>.tex dentro de su carpeta de laboratorio.
+          while IFS= read -r -d '' TEX; do
+            DIR=$(dirname "$TEX")
+            NOMBRE=$(basename "$TEX" .tex)
+            DIR_REL=${DIR#./}
+            if [ -n "$CAMBIADOS" ] && ! printf '%s\n' "$CAMBIADOS" | grep -q "^$DIR_REL/"; then
+              continue
+            fi
+            echo "::group::Compilando $DIR_REL/$NOMBRE.tex"
+            if (cd "$DIR" && latexmk -pdf -interaction=nonstopmode -file-line-error "$NOMBRE.tex"); then
+              COMPILADOS=$((COMPILADOS+1))
+            else
+              echo "::error file=$DIR_REL/$NOMBRE.tex::No compiló. Revise el registro de este paso."
+              (cd "$DIR" && grep -A3 '^.*:[0-9]*: ' "$NOMBRE.log" | head -40) || true
+              FALLOS=$((FALLOS+1))
+            fi
+            (cd "$DIR" && latexmk -c "$NOMBRE.tex" >/dev/null 2>&1) || true
+            echo "::endgroup::"
+          done < <(find ./semestres -type f -name 'LABO[0-9]*.tex' -print0)
+
+          echo "Compilados: $COMPILADOS  Con errores: $FALLOS"
+          echo "FALLOS=$FALLOS" >> "$GITHUB_ENV"
+
+      - name: Subir los PDF al repositorio
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          find ./semestres -type f -name 'LABO[0-9]*.pdf' -print0 | xargs -0 -r git add -f
+          if git diff --cached --quiet; then
+            echo "No hay PDF nuevos."
+          else
+            git commit -m "Actualiza PDF de los informes [skip ci]"
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push origin HEAD:main && break
+              sleep 5
+            done
+          fi
+
+      - name: Avisar si algún informe no compiló
+        if: env.FALLOS != '0'
+        run: exit 1
