@@ -1,0 +1,244 @@
+\usepackage[spanish,es-nodecimaldot]{babel}
+\selectlanguage{spanish}
+\usepackage{blindtext}
+\usepackage{multicol}
+\usepackage[letterpaper,marginparwidth=1.75cm]{geometry}
+\usepackage{subcaption,array}
+\usepackage{multicol,multirow}
+\usepackage{amsmath,mathtools}
+\usepackage[table]{xcolor}
+\usepackage{circuitikz,siunitx}
+\usepackage{graphicx}
+\usepackage{amssymb}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\geometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\usepackage{float}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb}
+\usepackage[most]{tcolorbox}
+\usepackage[hypertexnames=false]{hyperref}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+
+\usepackage{tikz}
+\usepackage{forest}
+\usepackage{adjustbox}
+\definecolor{coloruno}{RGB}{0,114,188}
+\definecolor{colordos}{RGB}{238,16,89}
+\definecolor{colortres}{RGB}{128,0,128}
+\usepackage{titlesec}
+\definecolor{mygreen}{rgb}{0,0.6,0}
+\definecolor{mygray}{rgb}{0.5,0.5,0.5}
+\definecolor{mymauve}{rgb}{0.58,0,0.82}
+\usepackage{microtype} % Improve typography
+
+% Section sin sangría
+\titleformat{\section}
+{\color{coloruno}\normalfont\large\bfseries\raggedright}
+{\hspace{0em}\thesection}{1em}{}
+
+% Subsection con sangría de 2em
+\titleformat{\subsection}
+{\color{mymauve}\normalfont\large\bfseries}
+{\hspace{2em}\thesubsection}{1em}{}
+
+% Subsubsection con sangría de 4em
+\titleformat{\subsubsection}
+{\color{colortres}\normalfont\normalsize\bfseries}
+{\hspace{4em}\thesubsubsection}{1em}{}
+
+% Sangría para paragraph (nivel 4)
+\titleformat{\paragraph}
+{\color{purple}\normalfont\normalsize\bfseries}
+{\hspace{5em}\theparagraph}{1em}{}
+
+\usepackage{circuitikz}
+\usepackage{amsmath}
+% Usar el estilo definido
+\usepackage{helvet}
+% Fuente helvética
+\newcommand{\helv}{\fontfamily{phv}\itshape\fontsize{11}{16}\selectfont}
+%\pagestyle{headings}
+%\fancyhf{}
+\usepackage{tcolorbox}
+\usepackage[utf8]{inputenc} % Required for inputting international characters
+\usepackage[T1]{fontenc} % Output font encoding for international characters
+\usepackage{makecell}
+\usepackage{colortbl}
+
+\usepackage{avant} % Use the Avantgarde font for headings
+
+\usepackage{mathptmx} % Use the Adobe Times Roman as the default text font together with math symbols from the Sym­bol, Chancery and Com­puter Modern fonts
+\setcounter{secnumdepth}{4} % Permite numerar hasta el nivel de \paragraph
+% Formato visual con color personalizado
+ % Estilo del título
+ 
+
+
+%------------------------Para dibujar diagramas de bloques----------------------------------
+\tikzset{%
+	block/.style = {draw, thick, rectangle, minimum height = 8mm, minimum width = 1em},
+	block1/.style = {draw=none, rectangle, minimum height = 7mm, minimum width = 3em}, % Bloque para etiquetas
+	gain/.style  = {draw, thick, isosceles triangle, isosceles triangle apex angle=45},
+	port/.style  = {inner sep=0pt, font=\tiny},
+	sum/.style n args = 
+	{4}{draw, circle, node distance = 2cm, minimum size=7mm, alias=sum, append after command={
+			node at (sum.north) [port, below=1pt] {$#1$}
+			node at (sum.west) [port, right=1pt] {$#2$}
+			node at (sum.south) [port, above=1pt] {$#3$}
+			node at (sum.east) [port, left=1pt] {$#4$}
+		},
+	}, % Adder
+	joint/.style    = {circle, draw, fill, inner sep=0pt, minimum size=3pt},
+	jointi/.style    = {circle, draw, fill, inner sep=0pt, minimum size=0pt}, % Punto de union invisible
+	input/.style    = {coordinate}, % Input
+	output/.style   = {coordinate} % Output
+}
+\parindent=0pt	% para controlar la sangria
+\newcolumntype{C}[1]{>{\columncolor{#1}}c}
+
+% Marcador uniforme para figuras que todavía deben incorporarse al informe.
+\newcommand{\subirimagen}[2][0.80]{%
+	\begin{figure}[H]
+		\centering
+		\fbox{%
+			\parbox[c][0.16\textheight][c]{#1\textwidth}{%
+				\centering\itshape #2%
+			}%
+		}
+	\end{figure}%
+}
+
+
+\lstset{
+	breakatwhitespace=false,         % sets if automatic breaks should only happen at whitespace
+	breaklines=true,                 % sets automatic line breaking
+	captionpos=b,                    % sets the caption-position to bottom
+	deletekeywords={...},            % if you want to delete keywords from the given language
+	escapeinside={\%*}{*)},          % if you want to add LaTeX within your code
+	extendedchars=true,              % lets you use non-ASCII characters; for 8-bits encodings only, does not work with UTF-8
+	%firstnumber=1000,                % start line enumeration with line 1000
+		frame=none,	                   % adds a frame around the code
+	%frameround=tttt,
+	rulecolor=\color{black},         % if not set, the frame-color may be changed on line-breaks within not-black text (e.g. comments (green here))
+	showspaces=false,                % show spaces everywhere adding particular underscores; it overrides 'showstringspaces'
+	showstringspaces=false,          % underline spaces within strings only
+	showtabs=false,                  % show tabs within strings adding particular underscores
+	stepnumber=2,                    % the step between two line-numbers. If it's 1, each line will be numbered
+	stringstyle=\color{mymauve},     % string literal style
+	tabsize=2,	
+	keepspaces=true,                 % keeps spaces in text, useful for keeping indentation of code (possibly needs columns=flexible)
+	morekeywords={*,...},            % if you want to add more keywords to the set
+	numbers=none,                    % where to put the line-numbers; possible values are (none, left, right)
+	numbersep=2mm,                   % how far the line-numbers are from the code
+	language={[x86masm]Assembler},
+	morekeywords={*,...},            % if you want to add more
+	basicstyle=\ttfamily\small,
+	keywordstyle=\color{blue},
+	commentstyle=\color{mygreen},
+	stringstyle=\color{mymauve},     % string literal style
+	numbers=none,
+	numberstyle=\tiny,
+	stepnumber=1,
+	breaklines=true,
+	showstringspaces=false,
+	columns=flexible,
+	keepspaces=true,
+	frame=none,
+	captionpos=b
+}
+\numberwithin{figure}{section}
+\usepackage{booktabs} % opcional, para líneas más estéticas
+
+\usepackage{pdfpages}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning}
+\setcounter{tocdepth}{4}
+
+\tikzstyle{startstop} = [rectangle, rounded corners, minimum width=3cm, minimum height=1cm,text centered, draw=black, fill=orange!20]
+\tikzstyle{process} = [rectangle, minimum width=6cm, minimum height=1cm, text centered, draw=black, fill=black!10]
+\tikzstyle{decision} = [diamond, aspect=2, minimum width=3cm, minimum height=1cm, text centered, draw=black, fill=green!30]
+\tikzstyle{arrow} = [thick,->,>=stealth]
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%5\\
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%5\\
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%5\\
+%Para dibujar diagramas de bloques
+\newcommand{\suma}{\Large$+$}
+\newcommand{\inte}{$\displaystyle \int$}
+\newcommand{\derv}{\huge$\frac{d}{dt}$}
+%Para dibujar diagramas de bloques
+\tikzset{%
+	block/.style = {draw, thick, rectangle, minimum height = 10mm, minimum width = 3em},
+	block1/.style = {draw=none, rectangle, minimum height = 7mm, minimum width = 3em}, % Bloque para etiquetas
+	block2/.style = {draw=none, rectangle, minimum height = 7mm, minimum width = 3em}, % Bloque para etiquetas
+	gain/.style  = {draw, thick, isosceles triangle, isosceles triangle apex angle=45},
+	port/.style  = {inner sep=0pt, font=\tiny},
+	sum/.style n args = 
+	{4}{draw, circle, node distance = 2cm, minimum size=7mm, alias=sum, append after command={
+			node at (sum.north) [port, below=1pt] {$#1$}
+			node at (sum.west) [port, right=1pt] {$#2$}
+			node at (sum.south) [port, above=1pt] {$#3$}
+			node at (sum.east) [port, left=1pt] {$#4$}
+		},
+	}, % Adder
+	joint/.style    = {circle, draw, fill, inner sep=0pt, minimum size=2pt},
+	jointi/.style    = {circle, draw, fill, inner sep=0pt, minimum size=0pt}, % Punto de union invisible
+	input/.style    = {coordinate}, % Input
+	output/.style   = {coordinate} % Output
+}
+%Para dibujar diagramas de bloques
+%-----------------------------------Define block styles for flowcharts-----------------------------------
+%                                   ----------------------------------
+\tikzstyle{decision} = [diamond, draw, fill=yellow!30, text centered, inner sep=0mm]
+\tikzstyle{block} = [rectangle, draw, fill=green!10, text centered, rounded corners, minimum height=5mm]
+\tikzstyle{block1} = [rectangle, draw, fill=red!20, text centered, rounded corners, minimum height=5mm]
+\tikzstyle{block2} = [rectangle, draw, fill=blue!20, text centered, rounded corners, minimum height=5mm]
+\tikzstyle{line} = [draw, -latex']
+\tikzstyle{cloud} = [ellipse, node distance=2mm, minimum height=3mm]
+\tikzstyle{joint} = [circle, draw, fill, inner sep=0pt, minimum size=3pt]
+%--------------------------------------------------------------------------------------------------------
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%5\\
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%5\\
+
+\usetikzlibrary{arrows.meta}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%5\\
+
+
+
+
+
+
+
+\usetikzlibrary{patterns}
+\usetikzlibrary{shapes.misc}
+\usetikzlibrary{arrows,backgrounds,decorations,decorations.markings,calc,positioning}
+\usetikzlibrary{shapes.geometric}
+
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}   % si tu TeX es viejo, usa compat=1.16
+
+
+\usetikzlibrary{fit,positioning,calc,arrows.meta}
+
+  \newtcolorbox{instrucciones}{
+      enhanced, breakable, sharp corners,
+      colframe=red!70!black,
+      colback=red!4!white,
+      boxrule=0.9pt,
+      fontupper=\color{red!55!black}\small,
+      title={\bfseries\normalsize INSTRUCCIONES {\normalfont\itshape(borrar
+             este cuadro antes de entregar)}},
+      fonttitle=\color{white},
+      colbacktitle=red!70!black,
+      attach boxed title to top left={xshift=8pt, yshift=-4pt},
+      boxed title style={sharp corners, boxrule=0pt, arc=2pt},
+      top=14pt, left=8pt, right=8pt, bottom=6pt
+  }

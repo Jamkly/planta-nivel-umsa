@@ -1,0 +1,1118 @@
+\begin{titlepage}
+	\thispagestyle{empty}
+
+		\noindent
+			{\large\bfseries
+					Universidad Mayor de San Andrés\\
+							Facultad de Ingeniería\\
+									Ingeniería Electrónica
+										}
+
+											\vspace{0.25cm}
+												\begin{center}
+														\includegraphics[height=8.0cm]{Graficos/screenshot041}
+
+																\vspace{0.15cm}
+																		{\LARGE\bfseries Informe de laboratorio N.\textsuperscript{o} 2\\[0.15cm]}
+																				{\LARGE ``PLANTA DE NIVEL''}
+																					\end{center}
+
+																						\vspace{0.45cm}
+																							\noindent
+																								\begin{tabular}{@{}p{4.8cm}p{10cm}@{}}
+																										\textbf{Asignaturas:} & ETN 902 -- ETN 1034 -- ETN 1000\\[0.35cm]
+																												\textbf{Docente:} & Ing. Jorge Antonio Nava Amador\\[0.35cm]
+																														\textbf{Auxiliares:} & Aux. Limber Ajnota Cahuaya (ETN 1034)\\
+																																& Aux. Fabian Plata Vargas (ETN 902)\\[0.35cm]
+																																		\textbf{Integrantes:} & Univ. Ramiro NINA YUJRA\\
+																																				& Univ. Ady Willams QUISPE CONDORI\\
+																																						& Univ. Huascar Gabriel ANAVI\ LOAYZA\\
+																																								& Univ. Benjamin Gabriel MAMANI VILLCA\\
+																																										& Univ. Alejandro CHINO QUISPE\\
+																																																																	        & Univ. Felix Israel MAMANI PARI\\
+																																														        \textbf{Fecha de presentación:} & 29 -- 08 -- 26
+																																																	\end{tabular}
+
+																																																		\vfill
+																																																			\begin{center}
+																																																					\large La Paz -- Bolivia
+																																																						\end{center}
+																																																						\end{titlepage}
+
+%\tableofcontents
+\newpage
+
+% ---------------------------------------------------------------
+%  AVISO GLOBAL DEL DOCUMENTO
+% ---------------------------------------------------------------
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introducción y contexto del laboratorio}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+En el Laboratorio 1 se realizó la auditoría física de la planta de nivel y se elaboró la ficha técnica unificada de sus equipos e instrumentos. A partir de estos resultados, el Laboratorio 2 formaliza la documentación mediante la norma ANSI/ISA-S5.1-2009 para el P\&ID, las referencias IEC 60617 e IEEE para los esquemas eléctricos y el prototipado UI/UX para las interfaces HMI y Dashboard. Estas actividades corresponden a la fase de diseño del ciclo de vida del desarrollo de sistemas (SDLC), dando continuidad a los hallazgos del levantamiento inicial.
+
+\subsection{Objetivos por asignatura}
+
+\subsubsection*{ETN-902 / ETN-1034 -- Mención Control Automático}
+\begin{itemize}[leftmargin=1.2cm]
+    \item Aplicar la simbología normalizada ANSI/ISA-S5.1-2009 al P\&ID de la planta.
+    \item Aplicar las normas IEC 60617 / IEEE al esquema eléctrico de potencia y mando.
+    \item Generar la Versión 2.0 del plano corrigiendo las discrepancias Kaizen
+    detectadas en el Lab 1.
+\end{itemize}
+
+\subsubsection*{ETN-1000 -- Mención Sistemas Computacionales}
+\begin{itemize}[leftmargin=1.2cm]
+    \item Diseñar Wireframes y Mockups para la HMI local y el Dashboard web.
+    \item Definir la jerarquía de navegación y el catálogo de campos que se
+    persistirán en el backend.
+\end{itemize}
+
+\subsection{Alcance y limitaciones}
+
+
+El alcance del laboratorio comprende el desarrollo y edición digital en la plataforma AutoCAD del Diagrama de Tuberías e Instrumentación (P\&ID), el cual delimita la representación gráfica y lógica de los lazos de control, equipos de proceso, tuberías principales e instrumentación asociada. El diseño estructural, la simbología geométrica y la codificación de etiquetas (tags) de la instrumentación se rigen estrictamente bajo los lineamientos, tablas de letras de identificación y formatos de la norma internacional ANSI/ISA-5.1-2009. Este plano se limita exclusivamente a una representación conceptual y funcional del proceso, por lo cual quedan fuera de este alcance las dimensiones físicas reales de los equipos, los ruteos de tubería a escala tridimensional, los detalles constructivos de soporte y cualquier criterio de instalación mecánica en campo.
+
+El desarrollo de los planos eléctricos abarca la elaboración en AutoCAD de los esquemas, diagramas unifilares y circuitos de control/potencia necesarios para el sistema eléctrico, utilizando de manera rigurosa la simbología gráfica normalizada de la directriz internacional IEC 60617. Los planos definen la interconexión lógica de los componentes eléctricos, la asignación de terminales y la identificación de dispositivos. Los límites de este documento excluyen el modelado tridimensional de canalizaciones (conduits/charolas), el cálculo de caídas de tensión, la memoria de cálculo de protecciones térmicas y la ejecución de la instalación eléctrica en obra, considerándose únicamente como una guía de ingeniería de detalle para el ensamble e interconexión de tableros y equipos.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%   BLOQUE  ETN-902   %%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+\section{Levantamiento P\&ID de la planta ETN-902}
+
+
+\label{sec:pid}
+
+
+
+
+
+\subsection{Marco normativo ANSI/ISA-S5.1-2009}
+
+La norma \textbf{ANSI/ISA-S5.1-2009}, denominada \textit{Instrumentation Symbols and Identification}, establece un sistema uniforme para representar e identificar instrumentos, equipos y funciones de control dentro de los diagramas P\&ID. La edición adoptada para el presente laboratorio corresponde al año 2009 y es ampliamente utilizada en el ámbito industrial, ya que facilita la interpretación de los planos por parte de operadores, proyectistas y personal de mantenimiento.
+
+La identificación de cada instrumento se realiza mediante un conjunto de letras y un número de lazo. La primera letra indica la variable medida, mientras que las letras posteriores describen la función desarrollada por el instrumento.
+
+\begin{table}[H]
+    \centering
+    \caption{Letras correspondientes a las variables medidas.}
+    \label{tab:variables_isa}
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabular}{c l l}
+        \hline
+        \textbf{Letra} & \textbf{Significado} & \textbf{Variable} \\ 
+        \hline
+        \texttt{L} & \textit{Level}       & Nivel \\ 
+        \texttt{T} & \textit{Temperature} & Temperatura \\ 
+        \texttt{P} & \textit{Pressure}    & Presión \\ 
+        \texttt{F} & \textit{Flow}        & Flujo o caudal \\ 
+        \hline
+    \end{tabular}
+\end{table}
+
+Las letras posteriores indican la función que cumple el dispositivo dentro del proceso:
+
+\begin{table}[H]
+    \centering
+    \caption{Letras correspondientes a las funciones de instrumentación.}
+    \label{tab:funciones_isa}
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabular}{c l l}
+        \hline
+        \textbf{Letra} & \textbf{Significado} & \textbf{Función} \\ 
+        \hline
+        \texttt{T} & \textit{Transmitter} & Transmisor \\ 
+        \texttt{I} & \textit{Indicator}   & Indicador \\ 
+        \texttt{C} & \textit{Controller}  & Controlador \\  
+        \texttt{V} & \textit{Valve}       & Válvula \\ 
+ 
+        \hline
+    \end{tabular}
+\end{table}
+
+Por ejemplo, el tag \texttt{LT-100} identifica un transmisor de nivel, mientras que \texttt{TIC-101} representa un instrumento que indica y controla la temperatura. El número final permite agrupar los instrumentos que pertenecen a un mismo lazo de medición o control.
+
+\subsubsection*{Convenciones gráficas}
+La lámina de descripción utiliza círculos divididos horizontalmente para los instrumentos, un rombo inscrito en un cuadrado para el PLC y un rectángulo para el variador. Estas convenciones corresponden a la representación adoptada en el plano del proyecto; no implican por sí solas una certificación de conformidad integral con ISA.
+
+\subsubsection{Tabla de letras y símbolos aplicados a la planta}
+\label{subsec:tabla_isa}
+Los tags de la Tabla~\ref{tab:tags_isa_planta} reproducen la nomenclatura del P\&ID final. Los sufijos A y B distinguen instrumentos del mismo grupo.
+\begin{table}[H]
+\centering
+\caption{Identificación de instrumentos y equipos del P\&ID.}
+\label{tab:tags_isa_planta}
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Tag del plano} & \textbf{Instrumento físico asociado} \\
+\midrule
+LT-100 & Ultrasónico Allen-Bradley 873P \\
+LH-100 / LL-100 & Detectores de nivel alto y bajo Liquiphant FTL20 \\
+PT-100 & Transmisor de presión Cerabar T-PMC131 \\
+FI-100 & Indicador de caudal Bürkert 8035 \\
+FCV-100A/B & Electroválvulas Bürkert 6211 \\
+PLC-100 & MicroLogix 1100 \\
+VDF-100 & Variador PowerFlex 4M (VFD en la leyenda) \\
+TT-101A/B & Sensores de temperatura TC12 y TST487 \\
+TIC-101 & Controlador indicador Bulletin 900-TC \\
+Sin tag visible & Conjunto motor-bomba Pentax CMT 100 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Metodología del levantamiento en AutoCAD Electrical}
+El levantamiento se desarrolló a partir de la identificación de equipos y del recorrido hidráulico documentado en el Laboratorio 1. En AutoCAD se representaron los tanques, la bomba, las válvulas y las tuberías; posteriormente se incorporaron los instrumentos y las conexiones de señal. La lámina de simbología diferencia las tuberías de agua mediante líneas continuas y las señales eléctricas mediante líneas discontinuas. La versión del software, los espesores y la configuración efectiva de capas quedan pendientes de verificación en el archivo DWG.
+
+\subsection{Plano P\&ID de la planta de nivel (Versión 2.0)}
+\label{subsec:pid_v2}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{Graficos/pidv21.png}
+    \caption{PFD Planta de Nivel V2}
+    \label{fig:pfd_planta}
+\end{figure}
+
+
+\begin{figure}[H]
+    \centering
+    % Reemplazar con la ruta correspondiente
+    \includegraphics[angle=90,origin=c,width=\textwidth]{Graficos/DIAGRAMA_PID.pdf}
+    \caption{P\&ID de la Planta de Nivel, versión 2.0.}
+    \label{fig:pid_final}
+\end{figure}
+
+
+
+
+
+El PFD (Figura~\ref{fig:pfd_planta}) presenta los equipos y el recorrido del agua. El P\&ID (Figura~\ref{fig:pid_final}) incorpora la instrumentación y las señales de control. La lámina complementaria muestra la identificación funcional y la simbología empleada.
+\begin{figure}[H]
+\centering
+\includegraphics[angle=90,origin=c,width=\textwidth]{Graficos/DESCRIPCION.pdf}
+\caption{Descripción y simbología del P\&ID.}
+\end{figure}
+
+\subsection{Identificación y numeración de lazos de control}
+\label{subsec:lazos}
+Se asignó el número 100 al sistema de nivel y circulación hidráulica, y el número 101 a la rama de temperatura. La numeración agrupa los instrumentos por función dentro del proceso. El grupo 100 dispone de realimentación de nivel; el grupo 101 se limita a la medición e indicación de temperatura.
+
+\subsubsection{Lazo 100 -- Nivel (cerrado)}
+\label{subsubsec:lazo100}
+\begin{table}[H]
+\centering\small
+\caption{Instrumentación asociada al lazo 100.}
+\begin{tabularx}{\textwidth}{l X l}
+\toprule
+\textbf{Tag} & \textbf{Instrumento y función} & \textbf{Ubicación} \\
+\midrule
+LT-100 & Ultrasónico 873P: medición continua & Campo \\
+LH-100 & Liquiphant FTL20: límite alto & Campo \\
+LL-100 & Liquiphant FTL20: límite bajo & Campo \\
+PT-100 & Cerabar PMC131: medición de presión & Campo \\
+FI-100 & Bürkert 8035: indicación de caudal & Campo \\
+PLC-100 & MicroLogix 1100: lógica de control & Panel / PLC \\
+VDF-100 & PowerFlex 4M: regulación de frecuencia & Panel \\
+FCV-100A/B & Bürkert 6211: habilitación del flujo & Campo \\
+Sin tag visible & Pentax CMT 100: motor-bomba & Campo \\
+\bottomrule
+\end{tabularx}
+\end{table}
+El ultrasónico entrega una señal de 4--20 mA al PLC, que compara el nivel medido con la consigna y genera la orden al variador. Este modifica la frecuencia del motor y el caudal de entrada al tanque superior, cerrando la realimentación. Los detectores alto y bajo permiten supervisar los límites de nivel; la presión es una variable auxiliar y el caudal se indica localmente. Las electroválvulas son gobernadas por el PLC. La función de control se representa mediante el símbolo PLC-100 del plano.
+
+\subsubsection{Lazo 101 -- Temperatura (indicativo, sin cierre de causalidad)}
+\label{subsubsec:lazo101}
+\begin{table}[H]
+\centering\small
+\caption{Instrumentación asociada a la rama 101.}
+\begin{tabularx}{\textwidth}{l X l}
+\toprule
+\textbf{Tag} & \textbf{Instrumento y función} & \textbf{Ubicación} \\
+\midrule
+TT-101A & Sensor de temperatura (TC12 o TST487) & Campo \\
+TT-101B & Segundo sensor de temperatura & Campo \\
+TIC-101 & Bulletin 900-TC: indicación de temperatura & Panel \\
+\bottomrule
+\end{tabularx}
+\end{table}
+Los sensores corresponden a la termocupla Omnigrad M TC12 y la RTD Omnigrad T TST487. La correspondencia física de los sufijos A/B y la selección de entrada deben verificarse en campo; el dibujo no demuestra adquisición simultánea. El 900-TC cumple una función indicativa, ya que no existe un elemento final de control térmico cableado a su salida. Por tanto, no puede modificar la temperatura del agua ni cerrar la causalidad del proceso, conforme al escenario B de la Sección 7.2.2 del Laboratorio 1.
+
+\subsection{Trazabilidad Kaizen: cambios respecto al plano V1.0}
+\label{subsec:kaizen_v2}
+La comparación se fundamenta en el reporte Kaizen del Laboratorio 1 (Cuadro 7) y el P\&ID final. Se distingue entre cambios visibles en el plano y observaciones que requieren documentación complementaria.
+\begin{table}[H]
+\centering\small
+\caption{Trazabilidad documental V1.0 a V2.0.}
+\begin{tabularx}{\textwidth}{l X X}
+\toprule
+\textbf{ID} & \textbf{Cambio o hallazgo} & \textbf{Justificación y evidencia} \\
+\midrule
+K01 & Identificación de instrumentos por grupos 100 y 101. & Tags y señales visibles en el P\&ID. \\
+K02 & Representación del variador y PLC. & Identificación funcional visible; modelos consignados en la tabla de equipos. \\
+K03 & Diferenciación de las dos electroválvulas. & FCV-100A/B visibles; modelo Bürkert 6211 documentado en Lab 1. \\
+K04 & Salidas discretas P1/P2 sin cablear. & Hallazgo Lab 1; el P\&ID no detalla bornes ni tipos de salida. \\
+K05 & Sensores térmicos inicialmente desconectados y reconectados para lectura. & TT-101A/B vinculados al TIC-101; no demuestra cableado simultáneo. \\
+K06 & Protección marcada 5 A y corriente nominal del motor 3,4 A. & Hallazgo eléctrico; requiere verificación de protección y ajuste P103, no visible en P\&ID. \\
+K07 & Rama térmica sin actuador conectado. & TIC-101 sin salida de actuación representada. \\
+K08 & Zona ciega del ultrasónico de 150 mm. & Restricción de medición documentada en Lab 1; no acotada en el plano. \\
+K09 & Flujómetro como indicador local. & FI-100 sin conexión de señal al PLC. \\
+K10 & Mantenimiento de electroválvula y reajuste de uniones. & Acciones de campo del Lab 1; no verificables gráficamente. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+Se documentan diez registros de trazabilidad, de los cuales cinco tienen representación gráfica directa (K01, K02, K03, K07 y K09); K05 tiene evidencia gráfica parcial. Los restantes corresponden a hallazgos o acciones de campo que deben conservarse en la documentación complementaria. No se dispone aquí de una comparación directa con el archivo DWG histórico.
+
+\section{Esquemas eléctricos industriales ETN-1034}
+\label{sec:electricos}
+
+\begin{instrucciones}
+\textbf{Cómo elaborar el esquema eléctrico} (5 etapas obligatorias).
+
+\medskip
+\textbf{ETAPA 1 -- Recopilar datos eléctricos.}
+\begin{enumerate}
+    \item Copiar de la Ficha Técnica del Lab 1 (Cuadro unificado, §3.5),
+    para cada equipo: tensión, corriente y tipo de señal.
+    \item Anotar el borne físico exacto donde se conecta (revisar planta,
+    fotografiar la bornera si hace falta).
+\end{enumerate}
+
+\textbf{ETAPA 2 -- Setup en AutoCAD Electrical.}
+\begin{enumerate}
+    \item Crear proyecto "Lab2\_electrico" con plantilla A3 horizontal y
+    cajetín formal UMSA.
+    \item Crear 4 layers separadas:
+    \begin{itemize}
+        \item \texttt{POTENCIA-LINEA} $\to$ línea gruesa, color negro.
+        \item \texttt{POTENCIA-MOTOR} $\to$ línea gruesa, color negro.
+        \item \texttt{MANDO-24VDC} $\to$ línea fina, color azul.
+        \item \texttt{SENALES-4-20mA} $\to$ línea fina, color verde.
+    \end{itemize}
+\end{enumerate}
+
+\textbf{ETAPA 3 -- Dibujar potencia} (Lámina 1/2).
+\begin{enumerate}
+    \item Línea trifásica de entrada $\to$ interruptor principal $\to$
+    fusibles.
+    \item Cableado al variador PowerFlex 4M (bornes L1/L2).
+    \item Salida trifásica (U/V/W) del variador al motor.
+    \item Circuito paralelo: 230 VAC a bobinas de electroválvulas Bürkert.
+    \item Circuito paralelo: 230 VAC $\to$ fuente 24 VDC.
+\end{enumerate}
+
+\textbf{ETAPA 4 -- Dibujar mando/control} (Lámina 2/2).
+\begin{enumerate}
+    \item Bus +24V / 0V al PLC MicroLogix 1100 y periféricos.
+    \item Cableado de sensores 4-20 mA al módulo 1762-IF2OF2 según la
+    Tabla de la §\ref{subsubsec:cableado_sensores}.
+    \item Entradas digitales al PLC: LSH, LSL, Marcha, Paro, E-Stop.
+    \item Salidas relé del PLC hacia SSR / bobinas de contactores.
+\end{enumerate}
+
+\textbf{ETAPA 5 -- Rotulación y referencias cruzadas.}
+\begin{enumerate}
+    \item Activar la rotulación automática de cables (AutoCAD Electrical
+    lo hace desde el menú "Reports" $\to$ "Wire Numbers").
+    \item Verificar que cada contactor auxiliar tenga su referencia cruzada.
+    \item Generar el reporte de borneras (\texttt{Reports $\to$ Terminal Plans}).
+\end{enumerate}
+
+\medskip
+\textbf{Producto entregable:} 2 láminas PDF + \texttt{.dwg} en Anexo A +
+reporte de borneras.\\
+\textbf{Responsable(s):} \makebox[5cm]{\hrulefill}
+\end{instrucciones}
+
+\subsection{Marco normativo IEC 60617 / IEEE}
+
+
+La norma internacional \textbf{IEC 60617} constituye el estándar global para la representación de símbolos gráficos en diagramas eléctricos, garantizando la homogeneidad técnica y la interoperabilidad interpretativa a nivel internacional. Esta normativa codifica de manera rigurosa la geometría de componentes esenciales en sistemas de potencia y control, tales como:
+
+\begin{itemize}
+    \item \textbf{Contactos y bobinas:} Representación de estados lógicos (normalmente abiertos o cerrados) y elementos de actuación para relés o contactores.
+    \item \textbf{Motores y generadores:} Simbología normalizada para máquinas eléctricas rotativas, especificando el número de fases y el régimen de operación (corriente alterna o continua).
+    \item \textbf{Seccionadores e interruptores:} Dispositivos de maniobra, corte y aislamiento dieléctrico de circuitos.
+    \item \textbf{Protecciones:} Fusibles, relés de sobrecarga, disyuntores magnetotérmicos y elementos de seguridad activa.
+\end{itemize}
+
+\subsection{Números de Dispositivos IEEE / ANSI (Referencia Complementaria)}
+Como criterio complementario a la simbología gráfica, el estándar \textbf{ANSI/IEEE C37.2} establece una nomenclatura numérica fija para designar las funciones específicas de los dispositivos de protección y maniobra. Este sistema de indexación elimina la ambigüedad en la ingeniería de detalle, permitiendo identificar la función operativa del componente con independencia de su fabricante. Los elementos críticos requeridos y sus extensiones fundamentales se clasifican a continuación:
+
+\subsubsection{Dispositivos de Protección Comunes}
+\begin{itemize}
+    \item \textbf{Dispositivo 49 (Relé Térmico):} Transductor de protección contra sobrecargas térmicas, diseñado para salvaguardar la integridad de transformadores y devanados de motores ante incrementos críticos de temperatura.
+    \item \textbf{Dispositivo 50 (Relé de Sobrecorriente Instantáneo):} Elemento de protección activa que opera sin retardo de tiempo intencional al detectar que la magnitud de la corriente excede un umbral crítico, asociándose comúnmente a fallas severas por cortocircuito.
+    \item \textbf{Dispositivo 51 (Relé de Sobrecorriente Temporizado):} Dispositivo de protección cuyo tiempo de actuación es inversamente proporcional a la magnitud de la sobrecorriente detectada, permitiendo la coordinación de protecciones aguas arriba y aguas abajo.
+    \item \textbf{Dispositivo 27 / 59 (Relés de Bajo y Sobrevoltaje):} Elementos de supervisión de calidad de energía que actúan cuando la tensión de la red se desvía de los límites nominales tolerables del diseño eléctrico.
+\end{itemize}
+
+\subsubsection{Dispositivos de Control y Maniobra}
+\begin{itemize}
+    \item \textbf{Dispositivo 52 (Interruptor de Potencia de CA):} Elemento de interrupción de circuito en corriente alterna, con capacidad nominal para seccionar redes bajo condiciones de carga estables o ante corrientes de falla (cortocircuitos).
+    \item \textbf{Dispositivo 43 (Selector Manual):} Dispositivo de transferencia mecánica o lógica empleado para conmutar los regímenes de operación de un sistema (\textit{v.g.}, control Local / Remoto o Manual / Automático).
+    \item \textbf{Dispositivo 86 (Relé de Bloqueo):} Relé maestro de enclavamiento que, al recibir una señal de falla de alta prioridad, dispara de forma permanente los interruptores asociados, impidiendo su reconexión hasta que exista un rearmado o restablecimiento manual seguro en campo.
+\end{itemize}
+
+\subsection{Convención de Trazos de Líneas en AutoCAD}
+Con el propósito de optimizar la legibilidad del plano y estructurar adecuadamente las jerarquías de las señales en el entorno CAD, se implementa una estricta convención de trazos gestionada a través de capas (\textit{layers}):
+
+\begin{itemize}
+    \item \textbf{Potencia (Línea gruesa):} Asignada exclusivamente a las arterias principales del circuito que conducen la energía hacia las cargas de potencia (ej. líneas de alimentación trifásica a motores). Su mayor espesor visual enfatiza las trayectorias de alta corriente.
+    \item \textbf{Mando / Control (Línea fina):} Destinada a la lógica de control, sistemas de enclavamiento, señalización y cableado de instrumentación secundaria. Su menor espesor previene la saturación gráfica del plano.
+    \item \textbf{Neutro y Tierra (Estilo diferenciado):} Conductores representados mediante patrones de línea específicos para su inmediata identificación. La línea de tierra se configura con un patrón discontinuo de doble raya, mientras que el conductor neutro adopta una segmentación lineal continua, diferenciándose nítidamente de las fases de potencia y mando.
+\end{itemize}
+
+\begin{instrucciones}
+\textbf{Qué escribir} (1--2 párrafos).
+\begin{enumerate}
+    \item Explicar qué es IEC 60617: familia de símbolos gráficos para
+    diagramas eléctricos (contactos, bobinas, motores, seccionadores,
+    protecciones).
+    \item Mencionar IEEE / ANSI \emph{device numbers} (49 $=$ térmico,
+    52 $=$ interruptor, etc.) como referencia complementaria.
+    \item Definir convención de trazos:
+    \begin{itemize}
+        \item Potencia: línea gruesa.
+        \item Mando: línea fina.
+        \item Neutro y tierra: estilo diferenciado (por ejemplo, tierra
+        con doble raya).
+    \end{itemize}
+\end{enumerate}
+\textbf{Responsable:} \makebox[4cm]{\hrulefill}
+\end{instrucciones}
+
+\subsection{Estructura del plano: potencia vs. mando/control}
+
+\begin{instrucciones}
+\textbf{Cómo justificar la división} (1 párrafo + lista). Reproducir la
+división obligatoria que exige la guía (Tarea 1 ETN-1034), en dos bloques
+claros:
+
+\medskip
+\textbf{Etapa de POTENCIA:}
+\begin{itemize}
+    \item Línea trifásica / monofásica a variador, motor, electroválvulas.
+    \item Protecciones térmicas y magnéticas.
+    \item Contactores.
+\end{itemize}
+
+\textbf{Etapa de MANDO / CONTROL:}
+\begin{itemize}
+    \item Fuente 24 VDC al PLC y a los sensores.
+    \item Lazos analógicos 4-20 mA.
+    \item Contactos auxiliares, relés, pulsadores.
+    \item Salidas del PLC hacia bobinas de contactores / SSR.
+\end{itemize}
+
+\medskip
+\textbf{Responsable:} \makebox[4cm]{\hrulefill}
+\end{instrucciones}
+
+\subsection{Esquema de potencia}
+\label{subsec:esq_potencia}
+
+\subirimagen[0.90]{Plano de potencia: alimentación 220 VAC 1F al variador,
+salida trifásica al motor, alimentación 230 VAC a electroválvulas y a la
+fuente de 24 VDC.}
+
+\begin{instrucciones}
+El plano de potencia se divide en 3 sub-circuitos, cada uno con su propia
+subsubsección. Documentar en cada uno: corriente nominal, calibre AWG del
+conductor y protección asociada.\\
+\textbf{Responsable:} \makebox[4cm]{\hrulefill}
+\end{instrucciones}
+
+\subsubsection{Alimentación al variador PowerFlex 4M}
+
+\begin{instrucciones}
+\textbf{Datos a documentar} (párrafo + tabla).
+\begin{enumerate}
+    \item Tensión de entrada: 200--240 VAC monofásica.
+    \item Elementos en serie desde la red hasta el variador:
+    interruptor principal $\to$ fusibles $\to$ bornes L1/L2.
+    \item Calibre AWG del conductor y tipo de fusible (valores comerciales).
+    \item Corriente nominal esperada (usar la corriente máxima del motor:
+    3.4 A, con margen).
+\end{enumerate}
+\textbf{Responsable:} \makebox[4cm]{\hrulefill}
+\end{instrucciones}
+
+\subsubsection{Circuito motor Pentax CMT-100 y protecciones}
+
+\begin{instrucciones}
+\textbf{Datos del motor} (copiar de Lab 1 §3, no recalcular): 1 HP /
+0.74 kW, 230 V ($\Delta$) / 400 V (Y), 3.4/2 A, 50 Hz, 2800 rpm, IP44.
+
+\medskip
+\textbf{Kaizen crítico a mencionar:} el térmico está dimensionado a 5 A,
+pero el motor arranca cerca de 4 A y a plena carga supera ese valor,
+disparando la protección. Documentar y \textbf{proponer} si se mantiene
+el térmico o se recalibra (recomendado: mantenerlo como límite operativo).
+
+\medskip
+Cableado a documentar: salida trifásica U/V/W del variador al motor con
+conductor de calibre acorde a 5 A + puesta a tierra.\\
+\textbf{Responsable:} \makebox[4cm]{\hrulefill}
+\end{instrucciones}
+
+\subsubsection{Circuito de electroválvulas y auxiliares 230 VAC}
+
+\begin{instrucciones}
+\textbf{Circuitos a dibujar:}
+\begin{enumerate}
+    \item 2 bobinas solenoide Bürkert 6211 (230 VAC 50/60 Hz).
+    \item Comando desde salidas relé del PLC a través de relé de
+    interposición (o SSR).
+    \item Alimentación 230 VAC $\to$ fuente 24 VDC (input) y salida
+    24 VDC hacia el bus de mando.
+\end{enumerate}
+\textbf{Responsable:} \makebox[4cm]{\hrulefill}
+\end{instrucciones}
+
+\subsection{Esquema de mando y control}
+\label{subsec:esq_mando}
+
+\subirimagen[0.90]{Plano de mando: 24 VDC al PLC MicroLogix 1100, módulo
+1762-IF2OF2, sensores de nivel y presión en lazo 4--20 mA.}
+
+\subsubsection{Alimentación 24 VDC del PLC y periféricos}
+
+\begin{instrucciones}
+\textbf{Distribución del bus 24 VDC.} Documentar el reparto:
+\begin{itemize}
+    \item PLC MicroLogix 1100 (1763-L16BWA).
+    \item Módulo 1762-IF2OF2.
+    \item Vibratorios Liquiphant (rango 10--35 VDC).
+    \item Ultrasónico 873P (rango 19--30 VDC).
+    \item Cerabar T-PMC131 (2 hilos, rango 11--30 VDC).
+    \item HMI PanelView C600.
+    \item Controlador 900-TC.
+\end{itemize}
+Calcular corriente total del bus (suma de consumos típicos) y dimensionar
+la fuente en consecuencia.\\
+\textbf{Responsable:} \makebox[4cm]{\hrulefill}
+\end{instrucciones}
+
+\subsubsection{Cableado de sensores 4-20 mA al módulo 1762-IF2OF2}
+\label{subsubsec:cableado_sensores}
+
+\begin{instrucciones}
+\textbf{Tabla de bornes exactos.} Reproducir en el informe la siguiente
+tabla (la guía exige que aparezcan los \textbf{bornes específicos}):
+
+\medskip
+\begin{tabular}{@{}llll@{}}
+    \textbf{Instrumento} & \textbf{Señal} & \textbf{Borne módulo} & \textbf{Función} \\
+    LT-101 (ultrasónico) & 4--20 mA & IN0+ / IN0-   & Nivel continuo \\
+    PT-101 (Cerabar)     & 4--20 mA & IN1+ / IN1-   & Presión relativa \\
+    SC-101 (variador)    & 4--20 mA & OUT0+ / OUT0- & Comando de frecuencia \\
+\end{tabular}
+
+\medskip
+\textbf{Y adjuntar la tabla de entradas digitales:}
+
+\medskip
+\begin{tabular}{@{}ll@{}}
+    LSH-101 (vibratorio alto) & DI0 \\
+    LSL-101 (vibratorio bajo) & DI1 \\
+    Pulsador Marcha           & DI2 \\
+    Pulsador Paro             & DI3 \\
+    Paro de emergencia (NC)   & DI4 \\
+\end{tabular}
+
+\medskip
+\textbf{Responsable:} \makebox[4cm]{\hrulefill}
+\end{instrucciones}
+
+\subsubsection{Bornera de conexión al PLC MicroLogix 1100}
+
+\begin{instrucciones}
+\textbf{Cómo armar la tabla de bornera.} Columnas obligatorias:
+
+\medskip
+\begin{tabular}{@{}llll@{}}
+    \textbf{N.\textsuperscript{o} borne} & \textbf{Origen} & \textbf{Destino} & \textbf{Señal} \\
+    01    & Ultrasónico 873P (+) & Módulo 1762 IN0+ & 4--20 mA \\
+    02    & Ultrasónico 873P (-) & Módulo 1762 IN0- & 0 V \\
+    03    & Cerabar PMC131 (+)   & Módulo 1762 IN1+ & 4--20 mA \\
+    \dots & \dots & \dots & \dots \\
+\end{tabular}
+
+\medskip
+Numerar consecutivamente desde 01. Este documento sirve como
+\textbf{manual auditable de mantenimiento} (guía §3.2 Tarea 2).\\
+\textbf{Responsable:} \makebox[4cm]{\hrulefill}
+\end{instrucciones}
+
+\subsection{Referencias cruzadas y rotulación de cables}
+
+\begin{instrucciones}
+\textbf{Convención de rotulación a documentar.}
+\begin{enumerate}
+    \item \textbf{Cables de potencia:} L1, L2, L3, N, PE.
+    \item \textbf{Cables de mando:} +24V, 0V, y sufijo por circuito (C01,
+    C02, C03, \dots).
+    \item \textbf{Referencias cruzadas:} formato "página.columna".
+    Ejemplo: KM1 aparece en la página 3, columna 4 $\to$ se rotula "3.4".
+    \item Incluir una figura o tabla de ejemplo con la rotulación real del
+    plano.
+\end{enumerate}
+\textbf{Responsable:} \makebox[4cm]{\hrulefill}
+\end{instrucciones}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%   BLOQUE  ETN-1000   %%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Diseño de interfaces (Mockups) ETN-1000}
+\label{sec:mockups}
+
+\begin{instrucciones}
+\textbf{Cómo elaborar los Mockups} (5 etapas ordenadas).
+
+\medskip
+\textbf{ETAPA 1 -- Definir personas y contexto de uso.}
+\begin{enumerate}
+    \item \textbf{Persona A -- Operador de campo}: usa la HMI PanelView
+    local, táctil. Objetivo: monitorear PV y actuar rápido en caso de
+    alarma.
+    \item \textbf{Persona B -- Autoridad / científico}: usa el Dashboard
+    web desde una PC. Objetivo: analizar históricos y auditar operaciones.
+    \item Escribir 1 párrafo describiendo a cada una y sus tareas.
+\end{enumerate}
+
+\textbf{ETAPA 2 -- Wireframes} (baja fidelidad).
+\begin{enumerate}
+    \item Herramienta: Figma / Adobe XD (o papel + foto).
+    \item Dibujar cada pantalla con \textbf{cajas rectangulares y texto},
+    sin colores, sin imágenes ni tipografías finales.
+    \item Objetivo: acordar la \emph{estructura} antes de gastar tiempo en
+    estilo.
+\end{enumerate}
+
+\textbf{ETAPA 3 -- Mockups} (alta fidelidad).
+\begin{enumerate}
+    \item Definir estilo global: paleta 4--6 colores + tipografía única.
+    \item Aplicar principios ISA-101: fondos neutros; colores solo con
+    significado semántico (verde $=$ marcha, rojo $=$ alarma, amarillo
+    $=$ precaución).
+    \item Diseñar cada pantalla del wireframe aplicando el estilo.
+\end{enumerate}
+
+\textbf{ETAPA 4 -- Prototipo interactivo.}
+\begin{enumerate}
+    \item Enlazar botones entre pantallas dentro de Figma (modo Prototype).
+    \item Probar el flujo: Inicio $\to$ Operación $\to$ Alarma $\to$ Salir.
+\end{enumerate}
+
+\textbf{ETAPA 5 -- Documentación en este informe.}
+\begin{enumerate}
+    \item Exportar cada pantalla como PNG y ponerla en su \verb|\subirimagen{}|.
+    \item Compartir enlace público de Figma en Anexo B.
+    \item Llenar el cuadro de campos de BD de la §\ref{subsec:campos_bd}.
+\end{enumerate}
+
+\medskip
+\textbf{Producto entregable:} PNGs de mockups + enlace Figma + organigrama
+de vistas + tabla de campos.\\
+\textbf{Responsable(s):} \makebox[5cm]{\hrulefill}
+\end{instrucciones}
+
+\subsection{Marco metodológico UI/UX aplicado a HMI industrial}
+El diseño de interfaces hombre-máquina (HMI) para sistemas de automatización industrial varia del diseño web comercial. En la interfaz hombre-máquina (HMI) se debe buscar que el operador trabaje de forma más segura, comprenda rápidamente lo que ocurre en la planta y no se sature de información innecesaria. Metodológicamente, el proceso se divide en dos fases: los \textit{wireframes} (bocetos estructurales de baja fidelidad que definen la distribución espacial y los flujos de navegación sin distracciones estéticas) y los \textit{mockups} (prototipos de alta fidelidad que incorporan la paleta cromática definitiva, la tipografía y los estados dinámicos).
+
+Para el desarrollo de la interfaz de la planta de nivel se han aplicado los lineamientos de la norma internacional \textbf{ANSI/ISA-101.01-2015} (\textit{Human Machine Interfaces for Process Automation Systems}). Esto comprende el uso de fondos neutros de alto contraste para minimizar el deslumbramiento en turnos prolongados, fuentes tipográficas de tipo \textit{sans-serif} altamente legibles a distancia, y un uso estrictamente semántico del color: los tonos verdes se reservan para estados de marcha o normalidad, los rojos para alarmas críticas o paros de emergencia, y los amarillos o azules para variables de proceso y advertencias moderadas.
+
+
+\subsection{HMI de planta (PanelView C600, 5.7 pulgadas)}
+\label{subsec:hmi}
+
+La interfaz local está destinada al operador de campo a través de una pantalla táctil de 5.7 pulgadas (modelo PanelView C600). Su diseño garantiza el monitoreo en tiempo real de las variables primarias de la planta (nivel, temperatura, caudal y velocidad del motor), el ajuste de consignas (\textit{Setpoint}), la gestión de modos de operación (Manual/Automático) y el acceso rápido a la parada de emergencia y alarmas del sistema.
+
+\begin{instrucciones}
+La HMI local es táctil, para el operador de campo. La guía obliga a
+mostrar: PV, SP, botón de paro de emergencia y estados lógicos de
+actuadores (Marcha / Parada).\\
+\textbf{Responsable:} \makebox[4cm]{\hrulefill}
+\end{instrucciones}
+
+\subsubsection{Wireframes de baja fidelidad}
+A continuación se presentan los esquemas estructurales iniciales (\textit{wireframes}) desarrollados en fase de planificación para delimitar la arquitectura de la información y la distribución de componentes en las distintas pantallas de la HMI:
+
+\begin{enumerate}
+    \item \textbf{Pantalla de Inicio:} Funciona como la portada o bienvenida principal al sistema de supervisión antes de pasar a la visualización de los procesos.
+    \begin{center}
+            \includegraphics[width=0.8\textwidth]{Graficos/frame1w.png}
+    \end{center}
+    \item \textbf{Pantalla de Ingreso al sistema:} En esta sección se solicita al usuario un nombre de usuario y contraseña con fines de seguridad. Una vez concedido el acceso, la planta inicia su funcionamiento y el operador ingresa al control principal del sistema.
+    \begin{center}
+            \includegraphics[width=0.8\textwidth]{Graficos/frame2w.png}
+    \end{center}
+    
+    \item \textbf{Pantalla de Operación:} Es la vista principal de trabajo una vez que la planta se encuentra en marcha. Por defecto, el sistema opera en modo automático con los parámetros estándar definidos. No obstante, el operador puede cambiar al modo manual para ajustar parámetros específicos o seleccionar cualquiera de ellos para ver su comportamiento a detalle. Asimismo, desde esta pantalla se mantiene accesible en todo momento el botón de parada de emergencia.
+    \begin{center}
+            \includegraphics[width=0.8\textwidth]{Graficos/frame3w.png}
+    \end{center}
+    
+    \item \textbf{Pantalla de Alarmas:} Se activa de manera automática ante cualquier anomalía o fallo en la planta. Al hacer clic en el botón de verificación, la interfaz redirige directamente al parámetro afectado, permitiendo al usuario identificar el origen del problema y evaluar si es necesario detener el proceso.
+    \begin{center}
+            \includegraphics[width=0.8\textwidth]{Graficos/frame4w.png}
+    \end{center}
+    
+    \item \textbf{Pantalla de Planta detenida:} Se visualiza cuando el sistema ha sido detenido tras presionar la parada de emergencia. En esta vista aparece un botón para reanudar las operaciones; sin embargo, por seguridad, el sistema vuelve a solicitar la contraseña antes de permitir el reinicio de la planta.
+    \begin{center}
+            \includegraphics[width=0.8\textwidth]{Graficos/frame5w.png}
+    \end{center}
+\end{enumerate}
+
+\subsubsection{Mockup de alta fidelidad y paleta de colores}
+
+Sobre la base de los wireframes anteriores se construyó el mockup interactivo de alta fidelidad en Figma, aplicando la paleta cromática definitiva y el principio semántico de ISA-101: fondos claros y neutros, con color reservado exclusivamente para transmitir estado (verde = marcha/normalidad, rojo = alarma o parada, amarillo/naranja = advertencia, azul = información del actuador). Las Figuras~4.5 a 4.9, extraídas fotograma a fotograma de la grabación del prototipo navegable, documentan el recorrido completo del operador.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Graficos/hmi_bienvenida.png}
+\caption{Mockup de alta fidelidad -- Pantalla de Bienvenida.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{Graficos/hmi_login.png}
+\caption{Mockup de alta fidelidad -- Pantalla de Ingreso al sistema, con usuario ``WillamsQC'' autenticado.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{Graficos/hmi_operacion_auto.png}
+\caption{Mockup de alta fidelidad -- Pantalla de Operación en modo \textbf{AUTO}. Se muestran PV de nivel (19~cm), temperatura (41~\textdegree C), caudal (7.1~L/s) y velocidad del motor (1700~RPM), junto al botón de parada de emergencia siempre visible.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Graficos/hmi_operacion_manual.png}
+\caption{Mockup de alta fidelidad -- Pantalla de Operación en modo \textbf{MAN}, con los campos de \textit{setpoint} (columna derecha de cada variable) habilitados para edición manual por el operador.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{Graficos/hmi_detalle_motor.png}
+\caption{Mockup de alta fidelidad -- Detalle del actuador, accesible al pulsar sobre ``MOTOR (VELOCIDAD)''. Expone velocidad (RPM), corriente (A), voltaje de alimentación (V) y frecuencia del variador (Hz), con botón ``VOLVER'' a la vista de Operación.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{Graficos/hmi_alarma.png}
+\caption{Mockup de alta fidelidad -- Pantalla de Alarma. La franja inferior cambia de verde (``ACTIVO'') a amarillo (``ALERTA'') y aparece el recuadro ``PROBLEMAS EN LA PLANTA'' con el botón ``VERIFICAR AL PROBLEMA''.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{Graficos/hmi_planta_detenida.png}
+\caption{Mockup de alta fidelidad -- Pantalla de Planta detenida tras ejecutar la parada de emergencia. El reinicio de operación exige reingresar la contraseña del operador.}
+\end{figure}
+
+\textbf{Paleta de colores documentada:}
+\begin{itemize}[nosep]
+    \item Fondo: blanco / gris muy claro, alto contraste con el texto.
+    \item Texto principal: negro / gris oscuro.
+    \item Marcha / normalidad: verde \textcolor[HTML]{2ECC71}{\rule{0.4cm}{0.3cm}} (\texttt{\#2ECC71}) -- franja inferior ``ACTIVO'' y variables de proceso.
+    \item Alerta / advertencia: amarillo-naranja \textcolor[HTML]{F5A623}{\rule{0.4cm}{0.3cm}} (\texttt{\#F5A623}) -- franja ``ALERTA'' y botón ``VERIFICAR AL PROBLEMA''.
+    \item Parada / crítico: rojo \textcolor[HTML]{E74C3C}{\rule{0.4cm}{0.3cm}} (\texttt{\#E74C3C}) -- botón circular ``PARADA DE EMERGENCIA'' y franja ``DETENIDO''.
+    \item Información de actuador: azul \textcolor[HTML]{1B3F8B}{\rule{0.4cm}{0.3cm}} (\texttt{\#1B3F8B}) -- botones de la pantalla de detalle del motor (Velocidad, Voltaje, Frecuencia) y corriente en amarillo \textcolor[HTML]{F5C518}{\rule{0.4cm}{0.3cm}} (\texttt{\#F5C518}) para diferenciar la señal analógica de corriente.
+    \item Selector AUTO/MAN: verde cuando está seleccionado AUTO, gris neutro para la opción inactiva (y viceversa en modo manual).
+\end{itemize}
+
+\textbf{Tipografía:} se seleccionó una familia \textit{sans-serif} de trazo geométrico (tipo Inter/Roboto), por su alta legibilidad a distancia sobre pantallas táctiles pequeñas y su amplia disponibilidad como fuente de sistema, evitando así dependencias de licenciamiento en el HMI físico.
+
+\subsubsection{Elementos requeridos por la guía}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{3.2cm}p{3.2cm}p{4.5cm}}
+\toprule
+Elemento UI & Variable / Tag & Origen \\
+\midrule
+Display grande PV & h(t) / LT-101 & Módulo 1762 IN0 \\
+Campo editable SP & r(t) / SP & Memoria PLC \\
+Botón Marcha & DI2 & Pulsador físico \\
+Botón Parada & DI3 & Pulsador físico \\
+Paro de emergencia & DI4 (NC) & Pulsador físico \\
+Indicador Marcha & Estado bomba & Salida PLC \\
+Indicador Alarma & LSH / LSL & Vibratorios \\
+Detalle de motor & Velocidad / Corriente / Voltaje / Frecuencia & SC-101 (PowerFlex 4M) \\
+\bottomrule
+\end{tabular}
+\caption{Correspondencia entre elementos de la interfaz y variables/tags del sistema físico.}
+\end{table}
+
+Cabe destacar que, además de los elementos mínimos exigidos por la guía, el prototipo navegable incorpora una pantalla de \textbf{detalle del actuador} (Figura 4.8), no contemplada originalmente, que permite al operador inspeccionar en profundidad el estado del variador de frecuencia PowerFlex~4M (SC-101) sin abandonar el flujo principal de operación, mejorando así la observabilidad del sistema.
+
+\subsection{Diseño y Arquitectura de la Interfaz del Dashboard ERP Web}
+
+Para la supervisión y gestión centralizada del sistema de control de nivel de estanque, se diseñó un Dashboard ERP en formato de aplicación web, orientado específicamente al uso del Jefe de Planta y personal administrativo técnico. A diferencia de la HMI local (Panel View 5.7"), cuya función es la operación táctil en campo bajo condiciones ambientales extremas, el Dashboard Web opera en servidores centrales y permite el acceso remoto seguro para el análisis de tendencias, monitoreo de variables críticas y auditoría de eventos.
+
+\subsubsection{Criterios de Diseño Visual y Norma ISA-101}
+
+El desarrollo de la interfaz gráfica se fundamentó estrictamente en las directrices de la norma **ISA-101 (Human Machine Interfaces for Process Automation Systems)**, garantizando que el diseño priorice la conciencia situacional del usuario sobre elementos puramente decorativos:
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Jerarquía de Información y Distribución en Grilla:} La pantalla se estructuró mediante una grilla (*Grid System*) ordenada en tres secciones funcionales: menú lateral de navegación ($RBAC$), tarjetas de indicadores clave (*KPIs*) en el área superior, y una zona central prominente dedicada al gráfico de series temporales de la variable medida ($PV$) frente al punto de consigna ($SP$).
+    \item \textbf{Reducción de Carga Cognitiva:} Se eliminaron animaciones innecesarias, gradientes complejos y distracciones visuales. Los elementos de control (entradas de $SP$, confirmación de alarmas) se ubicaron de forma predecible para minimizar los tiempos de reacción ante contingencias.
+\end{itemize}
+
+\subsubsection{Fundamentación de la Paleta de Colores y Ergonomía Visual}
+
+El esquema cromático implementado adopta la tendencia industrial de **HMI de Alto Rendimiento (High-Performance HMI)**, enfocada en la salud ocupacional y el descanso visual del operador:
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Fondo Oscuro de Alto Contraste Ergónomico (\texttt{\#0F172A} y \texttt{\#1A2332}):} El uso de tonos azul noche y pizarra profunda reduce drásticamente la fatiga visual (*eyestrain*) causada por la emisión prolongada de luz azul en monitores de supervisión durante jornadas de 8 a 12 horas. Asimismo, mejora el contraste perceptivo de las variables del proceso.
+    \item \textbf{Color de Énfasis para Datos Normales (\texttt{\#00E5FF} - Cian Industrial):} Representa las lecturas activas del sensor ultrasónico ($PV$), indicando un estado de funcionamiento normal sin saturar la atención del usuario.
+    \item \textbf{Uso Codificado del Color para Alertas (Norma ISA-18.2):} Los colores cálidos o brillantes se reservan únicamente para estados anómalos. La presencia de color rojo se limita de forma estricta a alarmas críticas no reconocidas, mientras que el amarillo señala advertencias o límites preventivos alcanzados.
+\end{itemize}
+
+\subsubsection{Seguridad y Control de Acceso Basado en Roles ($RBAC$)}
+
+Dado que el Dashboard Web expone parámetros críticos de la planta hacia la red corporativa, se implementó un módulo inicial de autenticación (\texttt{Frame\_0\_Login}) que garantiza el esquema de seguridad **RBAC (Role-Based Access Control)**:
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Nivel Operador:} Permite el monitoreo en tiempo real y la lectura de variables sin privilegios de modificación sobre la lógica de control del PLC.
+    \item \textbf{Nivel Administrador / Jefe de Planta:} Tras la validación de credenciales encriptadas en la tabla \texttt{usuarios} de la base de datos SQL, habilita la reconfiguración remota del $SP$, la descarga de registros de auditoría y la gestión del histórico de alarmas.
+\end{itemize}
+
+\textcolor{blue}{El Dashboard web constituye la interfaz analítica dirigida a la Persona B (autoridad/científico). A diferencia de la HMI local, su diseño no prioriza la inmediatez sino la densidad y trazabilidad de la información histórica. La guía exige tres componentes obligatorios: gráficos históricos de series de tiempo (nivel, presión, temperatura), una tabla de alarmas y un registro de auditoría de usuarios.}
+
+\subsubsection{Wireframes del Dashboard (Estructura de Baja Fidelidad)}
+
+Previo al desarrollo de los prototipos visuales finales de alta fidelidad, se definieron los \textit{wireframes} o bocetos estructurales de las pantallas principales del Dashboard Web. El objetivo de este modelado de baja fidelidad es validar la arquitectura de información, la distribución espacial y la ergonomía de navegación según la norma ISA-101, abstrayendo temporalmente los colores y acabados estéticos.
+
+\subsubsection{Distribución Esquelética de la Pantalla Principal}
+
+La interfaz del Dashboard se fundamenta en un esquema de tres bloques principales organizados para maximizar la eficiencia de monitoreo:
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Panel Lateral de Navegación (Sidebar - Izquierda, 18\% del ancho):} Reservado para los controles de acceso, identificación del operador autenticado ($RBAC$) y conmutación entre módulos (\textit{Resumen General, Centro de Alarmas, Histórico de Proceso}).
+    \item \textbf{Encabezado e Indicadores Clave (KPI Cards - Superior, 15\% del alto):} Ubicación estratégica de lectura rápida donde se despliegan en texto de gran formato las variables de estado más relevantes: Nivel Actual ($PV$), Punto de Consigna ($SP$) y Estado de Marcha/Paro de la Bomba.
+    \item \textbf{Área de Proceso y Tendencias (Centro/Derecha, 67\% del ancho):} Módulo principal dedicado a la representación cartesiana en tiempo real de las series temporales de la planta, permitiendo la correlación visual inmediata entre la variable controlada y la consigna.
+\end{itemize}
+
+\subsubsection{Descripción de Marcos Estructurales}
+
+En esta etapa de diagramación se definieron los siguientes marcos base:
+
+\begin{enumerate}[leftmargin=2em]
+    \item \textbf{Wireframe\_0 (Módulo de Autenticación):} Contenedor centrado con cajas de entrada de texto estandarizadas para credenciales de usuario y selección de rol de acceso.
+    \item \textbf{Wireframe\_1 (Panel de Control Principal - Desktop-1):} Distribución multizonas orientada a la supervisión continua del estanque y control de consigna.
+    \item \textbf{Wireframe\_2 (Centro de Gestión de Alarmas):} Grilla estructurada (\textit{Data Grid}) dedicada a la visualización jerárquica de fallas activas y registros históricos de eventos.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    % Se fuerza el renderizado sin saturación usando la caja de ajuste de LaTeX
+    \adjustbox{grayscale}{%
+        \includegraphics[width=1\textwidth]{Graficos/dash00.png}%
+    }
+    \caption{Wireframe esquelético Presentacion del Dashboard Web}
+    \label{dash00}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \adjustbox{grayscale}{%
+        \includegraphics[width=0.88\textwidth]{Graficos/dash01.png}%
+    }
+    \caption{Wireframe Monitoreo de Planta}
+    \label{dash01}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \adjustbox{grayscale}{%
+        \includegraphics[width=0.88\textwidth]{Graficos/dash02.png}%
+    }
+    \caption{Wireframe historial de alarmas}
+    \label{dash02}
+\end{figure}
+
+
+
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|>{\hsize=1.0\hsize\bfseries}X|>{\hsize=0.8\hsize}X|>{\hsize=1.4\hsize}X|>{\hsize=1.1\hsize\ttfamily}X|>{\hsize=0.7\hsize\ttfamily}X|}
+\hline
+\rowcolor[RGB]{26,35,50} 
+\color{white}\textbf{Elemento (UI)} & 
+\color{white}\textbf{Tipo Control} & 
+\color{white}\textbf{Acción / Evento} & 
+\color{white}\textbf{Campo SQL} & 
+\color{white}\textbf{Tipo Dato} \\ \hline
+Login: Usuario & Input Text & Autenticación y asignación RBAC & usuarios.username & VARCHAR \\ \hline
+Login: Contraseña & Input Password & Validación de clave encriptada & usuarios.password& VARCHAR \\ \hline
+Login: Rol & Dropdown & Asignación de permisos en ERP & usuarios.rol\_id & INT (FK) \\ \hline
+Card: PV Nivel & Display Numérico & Lectura de sensor ultrasónico & lecturas.valor\_pv & FLOAT \\ \hline
+Card: SP Setpoint & Input / Display & Modificación de consigna & control.setpoint & FLOAT \\ \hline
+Card: Estado Bomba & Badge / LED & Estado de actuador (Marcha/Paro) & actuadores.estado & BOOLEAN \\ \hline
+Gráfico Histórico & Line Chart & Serie temporal (PV vs SP) & lecturas.timestamp & DATETIME \\ \hline
+Tabla de Alarmas & Data Grid & Registro y confirmación de fallas & alarmas.severidad & VARCHAR \\ \hline
+\end{tabularx}
+\vspace{0.2cm}
+\caption{Cuadro Descriptivo de Campos de la Interfaz (UI/UX) y su Mapeo a la Base de Datos SQL.}
+\label{tab:ui_to_sql_mapping}
+\end{table}
+
+
+\subsubsection{Mockup de alta fidelidad}
+
+\begin{figure}[H]
+    \centering
+    % Se fuerza el renderizado sin saturación usando la caja de ajuste de LaTeX
+    \adjustbox{grayscale}{%
+        \includegraphics[width=1\textwidth]{Graficos/dash10.png}%
+    }
+    \caption{Mockup Interfaz gráfica de autenticación}
+    \label{dash10}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \adjustbox{grayscale}{%
+        \includegraphics[width=0.88\textwidth]{Graficos/dash11.png}%
+    }
+    \caption{Mockuo Panel de supervisión general - Variables de proceso ($PV$) e indicadore ($KPIs$)}
+    \label{dash11}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \adjustbox{grayscale}{%
+        \includegraphics[width=0.88\textwidth]{Graficos/dash12.png}%
+    }
+    \caption{Mockup Módulo de gestión de eventos y registro histórico de alarmas bajo norma ISA-18.2}
+    \label{dash12}
+\end{figure}
+
+
+\subsection{Organigrama de vistas y jerarquía de navegación}
+
+La Figura~4.10 resume la jerarquía completa de navegación validada en el prototipo interactivo de Figma, diferenciando la rama de la HMI local de la rama del Dashboard web.
+
+\begin{figure}[H]
+\centering
+\footnotesize
+\begin{forest}
+for tree={
+  draw, rounded corners, align=center, fill=gray!8,
+  l sep=10pt, s sep=6pt, edge={-{Latex}},
+  font=\footnotesize
+}
+[Planta de Nivel
+  [HMI local
+    [Inicio]
+    [Operación
+      [Ajuste de SP]
+    ]
+    [Alarmas
+      [Detalle de alarma]
+    ]
+    [Configuración (PIN)]
+  ]
+]
+\end{forest}
+
+\vspace{0.6cm}
+
+\begin{forest}
+for tree={
+  draw, rounded corners, align=center, fill=gray!8,
+  l sep=10pt, s sep=6pt, edge={-{Latex}},
+  font=\footnotesize
+}
+[Planta de Nivel
+  [Dashboard web
+    [Login]
+    [Panel principal]
+    [Histórico
+      [Nivel]
+      [Presión]
+      [Temperatura]
+    ]
+    [Alarmas]
+    [Auditoría de usuarios]
+  ]
+]
+\end{forest}
+\caption{Organigrama de navegación: HMI local (arriba) y Dashboard web (abajo).}
+\end{figure}
+
+\subsection{Cuadro descriptivo de campos para persistencia}
+\label{subsec:campos_bd}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{2.6cm}p{1.5cm}p{2.1cm}p{2cm}p{2cm}}
+\toprule
+Campo UI & Tipo & Restricción & Tabla BD & Columna \\
+\midrule
+Setpoint nivel & REAL & 0.0--36.5~cm & tbl\_config & sp\_nivel \\
+Nivel medido & REAL & auto & tbl\_lecturas & nivel\_cm \\
+Presión medida & REAL & auto & tbl\_lecturas & presion\_mbar \\
+Temperatura TC & REAL & auto & tbl\_lecturas & temp\_tc \\
+Temperatura RTD & REAL & auto & tbl\_lecturas & temp\_rtd \\
+Estado bomba & BOOL & on/off & tbl\_estado & bomba\_on \\
+Alarma alto & BOOL & disparo LSH & tbl\_alarmas & alarma\_lsh \\
+Alarma bajo & BOOL & disparo LSL & tbl\_alarmas & alarma\_lsl \\
+Usuario & VARCHAR(50) & no nulo & tbl\_auditoria & usuario \\
+Timestamp & DATETIME & UTC & tbl\_lecturas & ts \\
+\bottomrule
+\end{tabular}
+\caption{Catálogo de campos UI y su correspondencia con el esquema de persistencia.}
+\end{table}
+
+Estos nombres de campo se coordinaron con el esquema entidad-relación definido por el subgrupo de ETN-1000, de modo que la nomenclatura de la interfaz coincida exactamente con las columnas del backend en las etapas de implementación del ciclo SDLC (Sección~5).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%   CIERRE COMÚN   %%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Control de versiones y flujo SDLC ETN-902 / ETN-1034 / ETN-1000}
+\label{sec:sdlc}
+
+\begin{instrucciones}
+\textbf{Cómo cerrar esta sección} (vale 30\,\% de la nota).
+\begin{enumerate}
+    \item Presentar un diagrama del SDLC adoptado (por ejemplo:
+    Análisis $\to$ Diseño $\to$ Implementación $\to$ Pruebas $\to$
+    Mantenimiento).
+    \item Ubicar los cinco laboratorios del semestre en las fases
+    correspondientes (Lab 1 y 2 están en Análisis + Diseño; Labs 3-5
+    entran a Implementación).
+    \item Presentar la tabla de trazabilidad V1.0 $\to$ V2.0.
+    \item Documentar la convención adoptada para el control de versiones
+    (Git, Drive, o zip por semana).
+\end{enumerate}
+\textbf{Responsable:} \makebox[4cm]{\hrulefill}
+\end{instrucciones}
+
+\subsection{Diagrama del SDLC del proyecto}
+
+\subirimagen[0.65]{Diagrama SDLC (waterfall / iterativo) con los cinco
+laboratorios ubicados en las fases correspondientes.}
+
+\subsection{Tabla de trazabilidad de versiones}
+
+\begin{instrucciones}
+\textbf{Formato de la tabla.} Cuatro columnas [Entregable] [V1.0 (Lab 1)]
+[V2.0 (Lab 2)] [Cambios]:
+
+\medskip
+\begin{tabular}{@{}p{2.8cm}p{3cm}p{3cm}p{3.5cm}@{}}
+    P\&ID              & Boceto Kaizen    & Plano ISA 5.1     & +Tags, +cajetín \\
+    Ficha hardware     & Cuadro unificado & (referencia)      & Sin cambios \\
+    Diagr.\ bloques    & Bloques causales & +Tags ISA         & Refinado \\
+    Interfaces         & No existía       & HMI + Dashboard   & Nuevo \\
+    Base de datos      & No existía       & Cuadro de campos  & Nuevo \\
+\end{tabular}
+
+\medskip
+\textbf{Responsable:} \makebox[4cm]{\hrulefill}
+\end{instrucciones}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conclusiones}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{instrucciones}
+\textbf{Estructura obligatoria} (media página máx.). Una conclusión por
+asignatura, en párrafos separados:
+\begin{enumerate}
+    \item \textbf{ETN-902:} "La formalización ISA 5.1 permitió detectar y
+    documentar $N$ discrepancias respecto al plano heredado" (rellenar
+    con el número real de la Tabla Kaizen).
+    \item \textbf{ETN-1034:} "El plano IEC dividido en potencia / mando
+    entrega un manual auditable para mantenimiento" (referenciar la tabla
+    de bornera).
+    \item \textbf{ETN-1000:} "Los mockups y el cuadro de campos cierran el
+    puente entre el proceso físico y la capa de persistencia".
+    \item Cerrar con 1 frase corta sobre la continuidad hacia el Lab 3.
+\end{enumerate}
+\textbf{Responsable(s):} \makebox[5cm]{\hrulefill}
+\end{instrucciones}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Anexos}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsection{Anexo A -- Archivos nativos de diseño (.dwg)}
+
+\begin{instrucciones}
+\textbf{Qué listar.}
+\begin{itemize}
+    \item \texttt{PID\_planta\_nivel\_V2.dwg}
+    \item \texttt{electrico\_potencia\_V2.dwg}
+    \item \texttt{electrico\_mando\_V2.dwg}
+\end{itemize}
+Si se sube a repositorio, incluir el hash del commit o el enlace directo.\\
+\textbf{Responsable:} \makebox[4cm]{\hrulefill}
+\end{instrucciones}
+
+\subsection{Anexo B -- Enlaces a prototipos de Mockups}
+
+\begin{instrucciones}
+\textbf{Enlaces a incluir.}
+\begin{itemize}
+    \item Figma HMI PanelView C600: \texttt{<url>}
+    \item Figma Dashboard Web: \texttt{<url>}
+\end{itemize}
+Configurar los prototipos en modo "solo lectura" para cualquiera con el
+enlace, o compartir directamente con el docente.\\
+\textbf{Responsable:} \makebox[4cm]{\hrulefill}
+\end{instrucciones}
+
+\subsection{Anexo C -- Bibliografía y normas consultadas}
+
+\begin{instrucciones}
+\textbf{Referencias mínimas esperadas.}
+\begin{enumerate}
+    \item ANSI/ISA-S5.1-2009 \emph{Instrumentation Symbols and Identification}.
+    \item IEC 60617 \emph{Graphical symbols for diagrams}.
+    \item ISA-101.01-2015 \emph{Human Machine Interfaces for Process
+    Automation Systems}.
+    \item Manual de AutoCAD Electrical (versión utilizada).
+    \item Documentación técnica de los equipos: PowerFlex 4M, MicroLogix
+    1100, módulo 1762-IF2OF2, PanelView C600, Endress+Hauser, Bürkert.
+\end{enumerate}
+Formatear en el estilo bibliográfico habitual de la carrera.\\
+\textbf{Responsable:} \makebox[4cm]{\hrulefill}
+\end{instrucciones}

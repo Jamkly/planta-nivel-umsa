@@ -1,0 +1,45 @@
+\begin{tikzpicture}[auto, node distance = 8mm, aspect=3, every node/.style={scale=0.75, align=center}]
+	% --- Inicio y Gestión de Video ---
+	\node [block1] (blo1) {inicio};
+	\node [block, below of=blo1, node distance=10mm] (blo2) {ah $\leftarrow$ 0Fh, int 10h, push ax};
+	
+	% --- Bloques de bopan ---
+	\node [block2, below of=blo2, node distance=14mm] (blo3) {bh $\leftarrow$ 70h, cx $\leftarrow$ 0000h, dx $\leftarrow$ 004Fh \\ call bopan};
+	\node [block2, below of=blo3, node distance=14mm] (blo4) {bh $\leftarrow$ 3Fh, cx $\leftarrow$ 0100h, dx $\leftarrow$ 174Fh \\ call bopan};
+	\node [block2, below of=blo4, node distance=14mm] (blo5) {bh $\leftarrow$ 70h, cx $\leftarrow$ 1800h, dx $\leftarrow$ 184Fh \\ call bopan};
+	
+	% --- Configuración Grupo 1 (Superior) ---
+	\node [block, below of=blo5, node distance=23mm] (blo6) {cx $\leftarrow$ 9\\ si $\leftarrow$ menu\\ bx $\leftarrow$ 0 \\ bp $\leftarrow$ 12\\ di $\leftarrow$ 0};
+	\node [block2, below of=blo6, node distance=19mm] (blo7) {call DibGRUPO};
+	
+	% --- Configuración Grupo 2 (Inferior) ---
+	\node [block, below of=blo7, node distance=19mm] (blo8) {cx $\leftarrow$ 10\\ si $\leftarrow$ menu+108\\ bx $\leftarrow$ 18 \\ bp $\leftarrow$ 9\\ di $\leftarrow$ 1};
+	\node [block2, below of=blo8, node distance=19mm] (blo9) {call DibGRUPO};
+	
+	% --- Ajuste F10 ---
+	\node [block, below of=blo9, node distance=10mm] (blo10) {dx $\leftarrow$ 1849h, al $\leftarrow$ '0'};
+	\node [block2, below of=blo10, node distance=9mm] (blo11) {call pocur};
+	\node [block2, below of=blo11, node distance=9mm] (blo12) {call esChar};
+	
+	% --- Salida y Restauración ---
+	\node [block2, below of=blo12, node distance=11mm] (blo13) {ah $\leftarrow$ 07h, int 21h};
+	\node [block, below of=blo13, node distance=10mm] (blo14) {pop ax, ah $\leftarrow$ 00h, int 10h};
+	\node [block1, below of=blo14, node distance=9mm] (blo15) {ret};
+	
+	% --- Líneas de Flujo ---
+	\path [line] (blo1) -- (blo2);
+	\path [line] (blo2) -- (blo3);
+	\path [line] (blo3) -- (blo4);
+	\path [line] (blo4) -- (blo5);
+	\path [line] (blo5) -- (blo6);
+	\path [line] (blo6) -- (blo7);
+	\path [line] (blo7) -- (blo8);
+	\path [line] (blo8) -- (blo9);
+	\path [line] (blo9) -- (blo10);
+	\path [line] (blo10) -- (blo11);
+	\path [line] (blo11) -- (blo12);
+	\path [line] (blo12) -- (blo13);
+	\path [line] (blo13) -- (blo14);
+	\path [line] (blo14) -- (blo15);
+	
+\end{tikzpicture}
