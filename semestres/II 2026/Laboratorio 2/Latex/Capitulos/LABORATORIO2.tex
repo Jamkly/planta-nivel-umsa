@@ -980,8 +980,8 @@ Los laboratorios 1 y 2 cubren el análisis y el diseño: primero se levanta lo q
 Todo el material del grupo se mantiene en el repositorio Git \texttt{Jamkly/planta-nivel-umsa}. Las reglas acordadas son:
 
 \begin{itemize}
-    \item Cada laboratorio tiene su carpeta en \texttt{semestres/II 2026/Laboratorio N}, con los planos nativos (\texttt{.dwg}), sus PDF y el informe en LaTeX.
-    \item Los archivos auxiliares de compilación (\texttt{.aux}, \texttt{.log}, \texttt{.synctex.gz}) no se suben; están excluidos en \texttt{.gitignore}.
+    \item Cada laboratorio tiene su carpeta en \texttt{semestres/II 2026/Laboratorio N} con la guía, el informe compilado y tres subcarpetas: \texttt{Latex} (fuente del informe), \texttt{Entregables} y \texttt{Recursos adicionales}, estas dos divididas por asignatura (ETN-902, ETN-1034, ETN-1000).
+    \item Los archivos auxiliares de compilación (\texttt{.aux}, \texttt{.log}, \texttt{.synctex.gz}) no se suben; están excluidos en \texttt{.gitignore}. El PDF del informe lo compila GitHub Actions automáticamente en cada cambio.
     \item Cada cambio se registra con un mensaje en español que dice qué se modificó, de modo que el historial sirva como bitácora del proyecto.
     \item La versión de cada entregable sube de número cuando cambia su contenido técnico (por ejemplo, P\&ID V1.0 $\rightarrow$ V2.0), no por correcciones de formato.
 \end{itemize}
@@ -1024,7 +1024,7 @@ Con los planos y las interfaces definidos, el Laboratorio~3 puede pasar a la imp
 
 \subsection{Anexo A -- Archivos nativos de diseño (.dwg)}
 
-Los archivos se encuentran en el repositorio \texttt{github.com/Jamkly/planta-nivel-umsa}, carpeta \texttt{semestres/II 2026/Laboratorio 2}:
+Los archivos se encuentran en el repositorio \texttt{github.com/Jamkly/planta-nivel-umsa}, carpeta \texttt{semestres/II 2026/Laboratorio 2/Entregables/ETN-902}:
 
 \begin{itemize}
     \item \texttt{P\&ID Diagram.dwg} y su versión en PDF \texttt{DIAGRAMA\_P\&ID.pdf}.

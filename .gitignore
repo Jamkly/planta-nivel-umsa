@@ -40,3 +40,6 @@ node_modules/
 *.synctex(busy)
 *.bbl
 *.blg
+
+# PDF que genera TeXstudio dentro de Latex/ (el oficial lo genera GitHub en la carpeta del laboratorio)
+**/Latex/LABO*.pdf

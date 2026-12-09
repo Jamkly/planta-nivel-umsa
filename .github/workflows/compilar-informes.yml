@@ -47,7 +47,7 @@ jobs:
 
           FALLOS=0
           COMPILADOS=0
-          # Cada informe es un archivo LABO<n>.tex dentro de su carpeta de laboratorio.
+          # Cada informe es Laboratorio N/Latex/LABO<n>.tex; el PDF se deja en Laboratorio N/.
           while IFS= read -r -d '' TEX; do
             DIR=$(dirname "$TEX")
             NOMBRE=$(basename "$TEX" .tex)
@@ -57,6 +57,8 @@ jobs:
             fi
             echo "::group::Compilando $DIR_REL/$NOMBRE.tex"
             if (cd "$DIR" && latexmk -pdf -interaction=nonstopmode -file-line-error "$NOMBRE.tex"); then
+              # El PDF queda en la carpeta del laboratorio, junto a la guía.
+              mv -f "$DIR/$NOMBRE.pdf" "$DIR/../$NOMBRE.pdf"
               COMPILADOS=$((COMPILADOS+1))
             else
               echo "::error file=$DIR_REL/$NOMBRE.tex::No compiló. Revise el registro de este paso."
@@ -75,7 +77,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          find ./semestres -type f -name 'LABO[0-9]*.pdf' -print0 | xargs -0 -r git add -f
+          find ./semestres -type f -name 'LABO[0-9]*.pdf' -not -path '*/Latex/*' -print0 | xargs -0 -r git add -f
           if git diff --cached --quiet; then
             echo "No hay PDF nuevos."
           else
