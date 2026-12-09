@@ -1,0 +1,40 @@
+﻿* bcaf03a docs: incorporar evidencias de control de versiones Lab 3
+*   1855116 Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+|\  
+| * 260ca97 Create Modelo Entidad-Relacion.pdf
+| * 387d823 Create Enlace Figma.txt
+* | d8981fc Actualizacion estructura guia
+|/  
+* ed70c22 Inclusion PDFs diagramas P&ID
+* a3f7d3b INCLUSION LABORATORIOS 2 y 3
+* 3888afa ORGANIZACION DE LAS CARPETAS
+* 60d6cdf cambios
+*   57064df cambios
+|\  
+| * 73b0c15 Actualizacion despliegue Cloudfare y se agrega vista previa
+| * 877c989 Eliminacion carpetea innecesaria
+| * 27e4c3a Laboratorio 1 Actualizacion
+| * 473c7c2 Laboratorio 1
+| * 64335c4 Actualizacion carpetas semestre
+| *   13c5c9f Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+| |\  
+| * | faa68a5 Actualiazacion organizacion
+* | | 698e4e1 organizaci├│n de los archivos
+| |/  
+|/|   
+* | cc78177 Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+|\| 
+| *   0fc9885 Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+| |\  
+| * | c61b805 actualizacion pagina
+* | | 65ae6c4 BORRAR ESTO
+| |/  
+|/|   
+* | b427dfc Delete PLANO1 RAMIRO.pdf
+* | 06dab86 PLANO 1 RAMIRO PRUEBA
+* | 681d06c PRUEBA CARPETA
+|/  
+* 5583edb Add files via upload
+* fbfc303 Renueva portal con secciones, temas y equipo
+* f9d9a5d Agrega portal documental para Cloudflare
+* 2a0cc5e Organiza documentacion actual e historica

@@ -1,0 +1,46 @@
+\begin{tikzpicture}[auto, node distance = 8mm, aspect=3, every node/.style={scale=0.75, align=center}]
+	% --- Inicio ---
+	\node [block1] (blo1) {DibGRUPO};
+	
+	% --- Cuerpo del Bucle ---
+	\node [block, below of=blo1, node distance=18mm] (blo2) {dx $\leftarrow$ posMen[bx] \\ call pocur \\ call esCad \\ call pocur};
+	\node [block, below of=blo2, node distance=19mm] (blo3) {al $\leftarrow$ [si] \\ call esChar};
+	
+	% --- Toma de Decisión (Bandera DI) ---
+	\node [decision, below of=blo3, node distance=18mm] (dec1) {di = 1};
+	
+	% --- Bloque de Segunda Letra ---
+	\node [block, below of=dec1, node distance=22mm] (blo4) {dl $\leftarrow$ dl + 1 \\ call pocur \\ al $\leftarrow$ [si + 1] \\ call esChar};
+	
+	% --- Actualización de Punteros ---
+	\node [block, below of=blo4, node distance=20mm] (blo5) {si $\leftarrow$ si + bp \\ bx $\leftarrow$ bx + 2};
+	\node [decision, below of=blo5, node distance=18mm] (dec2) {cx = 0};
+	
+	% --- Cierre ---
+	\node [block1, below of=dec2, node distance=15mm] (blo6) {ret};
+	
+	% --- Puntos de Unión (Joints) - Más alejados para evitar colisiones ---
+	\node [joint, left of=blo2, node distance=40mm] (jole1) {};
+	\node [joint, left of=blo5, node distance=40mm] (jole2) {};
+	\node [joint, right of=dec1, node distance=30mm] (jole3) {};
+	\node [joint, right of=blo5, node distance=30mm] (jole4) {};
+	
+	% --- Líneas de Flujo ---
+	\path [line] (blo1) -- (blo2);
+	\path [line] (blo2) -- (blo3);
+	\path [line] (blo3) -- (dec1);
+	
+	% Rama del comparador di=1
+	\path [line] (dec1) -- node [near start, color=red] {si} (blo4);
+	\path [line] (dec1) -| node [near start, color=red] {no} (jole3) -- (jole4) -- (blo5);
+	
+	\path [line] (blo4) -- (blo5);
+	\path [line] (blo5) -- (dec2);
+	
+	% Bucle LOOP (cx)
+	\path [line] (dec2) -| node [near start, color=red] {no} (jole2) -- (jole1) -- (blo2);
+	\path [line] (dec2) -- node [near start, color=red] {si} (blo6);
+	
+	% Etiqueta de ciclo
+	\node [cloud, right of=blo2, color=blue, node distance=30mm] {ciclo:};
+\end{tikzpicture}

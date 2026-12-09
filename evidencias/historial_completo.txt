@@ -1,0 +1,40 @@
+﻿* bcaf03a | 2026-12-05 | Benjamin Mamani | docs: incorporar evidencias de control de versiones Lab 3
+*   1855116 | 2026-12-05 | Benjamin Mamani | Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+|\  
+| * 260ca97 | 2026-11-29 | willams | Create Modelo Entidad-Relacion.pdf
+| * 387d823 | 2026-11-28 | willams | Create Enlace Figma.txt
+* | d8981fc | 2026-12-05 | Benjamin Mamani | Actualizacion estructura guia
+|/  
+* ed70c22 | 2026-11-28 | Benjamin Mamani | Inclusion PDFs diagramas P&ID
+* a3f7d3b | 2026-11-28 | Benjamin Mamani | INCLUSION LABORATORIOS 2 y 3
+* 3888afa | 2026-11-28 | amironinayujra.github.io | ORGANIZACION DE LAS CARPETAS
+* 60d6cdf | 2026-11-28 | amironinayujra.github.io | cambios
+*   57064df | 2026-11-28 | amironinayujra.github.io | cambios
+|\  
+| * 73b0c15 | 2026-11-24 | Benjamin Mamani | Actualizacion despliegue Cloudfare y se agrega vista previa
+| * 877c989 | 2026-11-24 | Benjamin Mamani | Eliminacion carpetea innecesaria
+| * 27e4c3a | 2026-11-23 | Benjamin Mamani | Laboratorio 1 Actualizacion
+| * 473c7c2 | 2026-11-23 | Benjamin Mamani | Laboratorio 1
+| * 64335c4 | 2026-11-23 | Benjamin Mamani | Actualizacion carpetas semestre
+| *   13c5c9f | 2026-11-23 | Benjamin Mamani | Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+| |\  
+| * | faa68a5 | 2026-11-23 | Benjamin Mamani | Actualiazacion organizacion
+* | | 698e4e1 | 2026-11-28 | amironinayujra.github.io | organizaci├│n de los archivos
+| |/  
+|/|   
+* | cc78177 | 2026-10-22 | amironinayujra.github.io | Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+|\| 
+| *   0fc9885 | 2026-10-20 | Benjamin Mamani | Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+| |\  
+| * | c61b805 | 2026-10-20 | Benjamin Mamani | actualizacion pagina
+* | | 65ae6c4 | 2026-10-22 | amironinayujra.github.io | BORRAR ESTO
+| |/  
+|/|   
+* | b427dfc | 2026-10-20 | amironinayujra.github.io | Delete PLANO1 RAMIRO.pdf
+* | 06dab86 | 2026-10-20 | amironinayujra.github.io | PLANO 1 RAMIRO PRUEBA
+* | 681d06c | 2026-10-20 | amironinayujra.github.io | PRUEBA CARPETA
+|/  
+* 5583edb | 2026-10-18 | amironinayujra.github.io | Add files via upload
+* fbfc303 | 2026-10-18 | Benjamin Mamani | Renueva portal con secciones, temas y equipo
+* f9d9a5d | 2026-10-18 | Benjamin Mamani | Agrega portal documental para Cloudflare
+* 2a0cc5e | 2026-10-18 | Benjamin Mamani | Organiza documentacion actual e historica

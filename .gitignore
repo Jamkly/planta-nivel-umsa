@@ -26,3 +26,17 @@ venv/
 # Portal generado en Cloudflare
 dist/
 node_modules/
+
+# Auxiliares de LaTeX (TeXstudio)
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.synctex(busy)
+*.bbl
+*.blg
