@@ -66,41 +66,152 @@ Los datos del variador se organizan en \emph{registros de retención} de 16 bits
 
 \subsection{Puerto del variador: RJ45 (DSI)}
 
-El PowerFlex 4M tiene un conector RJ45 en el frente, rotulado RS485 (DSI). \textbf{Solo se usan los pines 4 y 5}; los demás llevan alimentación para periféricos de Rockwell y no deben conectarse.
+El PowerFlex 4M tiene un conector RJ45 rotulado RS485 (DSI), ubicado a la derecha de la bornera de control, debajo del teclado (Figuras~\ref{fig:vfd_tablero} y~\ref{fig:vfd_rj45}). \textbf{Solo se usan los pines 4 y 5}; los demás llevan alimentación para periféricos de Rockwell Automation y no deben conectarse.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[b]{0.40\textwidth}\centering
+\figura[width=\linewidth]{vfd_powerflex_tablero.jpg}
+\caption{PowerFlex 4M instalado en el tablero de la planta.}
+\label{fig:vfd_tablero}
+\end{minipage}\hfill
+\begin{minipage}[b]{0.56\textwidth}\centering
+\figura[width=\linewidth]{vfd_bornes_rj45.jpg}
+\caption{Bornera de control (01--16) y puerto RJ45 RS485 (DSI) con el teclado levantado.}
+\label{fig:vfd_rj45}
+\end{minipage}
+\end{figure}
 
 \begin{table}[H]
 \centering\small
-\caption{Pines del conector RJ45 del PowerFlex 4M (manual 22F-UM001, apéndice C).}
-\begin{tabular}{@{}c l@{}}
+\caption{Pines del conector RJ45 del PowerFlex 4M (manual 22F-UM001, apéndice C, Figura C.1).}
+\label{tab:rj45}
+\begin{tabular}{@{}c l l@{}}
 \toprule
-\textbf{Pin} & \textbf{Señal} \\
+\textbf{Pin} & \textbf{Señal} & \textbf{Color en un cable T568A/B} \\
 \midrule
-4 & TxRxD+ \\
-5 & TxRxD-- \\
-1, 2, 3, 6, 7, 8 & \textbf{No conectar} \\
+4 & TxRxD+ & Azul \\
+5 & TxRxD-- & Blanco/azul \\
+1, 2, 3, 6, 7, 8 & \textbf{No conectar} & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+Los pines 4 y 5 forman el par azul tanto en la norma T568A como en la T568B, así que en cualquier cable de red armado se usa ese par trenzado. Para contar los pines en el conector macho (Figura~\ref{fig:rj45}): con los contactos hacia uno y la pestaña hacia atrás, el pin~1 es el de la izquierda.
+
+\begin{figure}[H]
+\centering
+\figura[width=0.45\textwidth]{rj45_conector_cable.jpg}
+\caption{Conector RJ45 del cable de comunicación, visto desde los contactos.}
+\label{fig:rj45}
+\end{figure}
+
+El manual del variador indica además:
+\begin{itemize}
+    \item El borne 16 del variador debe estar conectado a tierra (PE).
+    \item El común de la red RS-485 está unido internamente al borne 04 (común digital). Unir el 04 a PE puede mejorar la inmunidad al ruido.
+    \item No hay una norma sobre qué fabricante llama ``+'' o ``--''. Si no hay comunicación al principio, se intercambian los dos cables.
+\end{itemize}
 
 \subsection{Puerto del PLC: canal 0, mini-DIN de 8 pines}
 
-El canal 0 del MicroLogix 1100 es un puerto combinado RS-232/RS-485 con conector mini-DIN de 8 pines.
+El canal 0 del MicroLogix 1100 es un puerto combinado RS-232/RS-485 con conector mini-DIN hembra de 8 pines. Está en el lateral izquierdo del controlador, debajo del puerto Ethernet RJ45 (canal 1), como muestra la Figura~\ref{fig:plc_puertos}.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[b]{0.56\textwidth}\centering
+\figura[width=\linewidth]{plc_micrologix_frente.jpg}
+\caption{MicroLogix 1100 con el módulo 1762-IF2OF2 en el tablero.}
+\label{fig:plc_frente}
+\end{minipage}\hfill
+\begin{minipage}[b]{0.40\textwidth}\centering
+\figura[width=\linewidth]{plc_puertos_canal0_canal1.jpg}
+\caption{Lateral del PLC: Ethernet (canal 1, arriba) y mini-DIN (canal 0, abajo).}
+\label{fig:plc_puertos}
+\end{minipage}
+\end{figure}
+
+La etiqueta junto a los puertos advierte que el canal 0 \textbf{no debe conectarse directamente al canal 0 de otro MicroLogix ni al puerto de red de un 1747-DPS1}, porque se daña de forma permanente.
 
 \begin{table}[H]
 \centering\small
-\caption{Pines RS-485 del canal 0 del MicroLogix 1100 (manual 1763-UM001).}
-\begin{tabular}{@{}c l@{}}
+\caption{Pines del canal 0 del MicroLogix 1100 (manual 1763-UM001F, ``MicroLogix 1100 Channel 0 to Modem Cable Pinout'').}
+\label{tab:minidin}
+\begin{tabular}{@{}c l l@{}}
 \toprule
-\textbf{Pin} & \textbf{Señal} \\
+\textbf{Pin} & \textbf{Señal} & \textbf{Uso en este enlace} \\
 \midrule
-1 & B (+) \\
-8 & A (--) \\
-2 & GND (común) \\
+1 & B (+) & RS-485 \\
+8 & A (--) & RS-485 \\
+2 & GND & Común (opcional) \\
+7 & TXD & RS-232, no se usa \\
+4 & RXD & RS-232, no se usa \\
+6 & CTS & RS-232, no se usa \\
+3 & RTS & RS-232, no se usa \\
+5 & N.C. & No conectar \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Rockwell vende el cable 1763-NC01, que termina en una bornera con B(+), A(--) y común; si no se tiene, se arma uno con un conector mini-DIN de 8 pines.
+\subsubsection{Numeración de los pines y verificación con el manual}
+
+La numeración del mini-DIN de 8 pines depende de si se mira el conector \emph{macho} (el del cable) o el \emph{hembra} (el del PLC), porque uno es el espejo del otro. La Figura~\ref{fig:minidin_pines} muestra ambas caras.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=1.0,
+    pin/.style={circle,draw,fill=gray!15,minimum size=6.5mm,inner sep=0pt,font=\small\bfseries},
+    usa/.style={circle,draw=black,very thick,minimum size=6.5mm,inner sep=0pt,font=\small\bfseries}]
+  % ---- Macho (cable) ----
+  \begin{scope}
+    \draw[thick] (0,0) circle (1.7);
+    \fill[white] (-0.25,1.55) rectangle (0.25,1.75);
+    \draw[thick] (-0.25,1.6) -- (-0.25,1.35) -- (0.25,1.35) -- (0.25,1.6);
+    \node[pin] at (-0.95, 0.75) {6};
+    \node[pin] at ( 0.00, 0.85) {7};
+    \node[usa,fill=blue!25] at ( 0.95, 0.75) {8};
+    \node[pin] at (-1.10,-0.05) {3};
+    \node[pin] at ( 0.00, 0.00) {4};
+    \node[pin] at ( 1.10,-0.05) {5};
+    \node[usa,fill=red!25] at (-0.55,-0.95) {1};
+    \node[usa,fill=gray!45] at ( 0.55,-0.95) {2};
+    \node[font=\small\bfseries,align=center] at (0,-2.25) {Conector macho (cable)\\[-1pt]\footnotesize vista desde los pines};
+  \end{scope}
+  % ---- Hembra (PLC) ----
+  \begin{scope}[xshift=5.2cm]
+    \draw[thick] (0,0) circle (1.7);
+    \draw[thick] (-0.25,1.7) -- (-0.25,1.4) -- (0.25,1.4) -- (0.25,1.7);
+    \node[usa,fill=blue!25] at (-0.95, 0.75) {8};
+    \node[pin] at ( 0.00, 0.85) {7};
+    \node[pin] at ( 0.95, 0.75) {6};
+    \node[pin] at (-1.10,-0.05) {5};
+    \node[pin] at ( 0.00, 0.00) {4};
+    \node[pin] at ( 1.10,-0.05) {3};
+    \node[usa,fill=gray!45] at (-0.55,-0.95) {2};
+    \node[usa,fill=red!25] at ( 0.55,-0.95) {1};
+    \node[font=\small\bfseries,align=center] at (0,-2.25) {Conector hembra (PLC)\\[-1pt]\footnotesize vista de frente};
+  \end{scope}
+  % ---- Leyenda ----
+  \begin{scope}[xshift=8.6cm,yshift=0.6cm,font=\small]
+    \node[usa,fill=red!25,minimum size=5mm] (l1) at (0,0) {};  \node[right=2pt of l1] {Pin 1: B (+) $\rightarrow$ RJ45 pin 4};
+    \node[usa,fill=blue!25,minimum size=5mm] (l8) at (0,-0.7) {}; \node[right=2pt of l8] {Pin 8: A (--) $\rightarrow$ RJ45 pin 5};
+    \node[usa,fill=gray!45,minimum size=5mm] (l2) at (0,-1.4) {}; \node[right=2pt of l2] {Pin 2: GND (común)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Numeración del mini-DIN de 8 pines del canal 0 y pines usados en el enlace RS-485.}
+\label{fig:minidin_pines}
+\end{figure}
+
+\textbf{Verificación.} El manual 1763-UM001F muestra, en el diagrama del cable 1761-CBL-PM02 (pág.~92), la cara del conector macho con los pines en tres filas: 6--7--8 arriba, 3--4--5 al centro y 1--2 abajo. La tabla de la pág.~79 asigna pin~1 = B(+), pin~8 = A(--) y pin~2 = GND. El diagrama de pines usado por el grupo coincide con ambas referencias: en el macho el pin~1 queda abajo a la izquierda y el pin~8 arriba a la derecha; en el hembra del PLC, al revés.
+
+\begin{figure}[H]
+\centering
+\figura[width=0.42\textwidth]{minidin_conector_cable.jpg}
+\caption{Conector mini-DIN macho de 8 pines del cable hacia el canal 0.}
+\label{fig:minidin_foto}
+\end{figure}
+
+\textbf{Precaución con cables comerciales.} En la pág.~92 del manual, el cable de programación 1761-CBL-PM02 usa el pin~1 como 24~V y el pin~8 como GND, porque está pensado para RS-232. En el MicroLogix 1100 esos mismos pines son B(+) y A(--) de RS-485. Además, la pág.~79 advierte que \textbf{no se deben conectar a la vez los pines 1, 8 y 5} en un cable RS-232. Por eso, para el enlace con el variador no se reutiliza un cable de programación: se arma uno que lleve solo los pines 1, 8 y, opcionalmente, 2.
 
 \subsection{Conexión}
 
@@ -108,25 +219,26 @@ Rockwell vende el cable 1763-NC01, que termina en una bornera con B(+), A(--) y 
 \centering\small
 \caption{Conexión punto a punto PLC -- variador.}
 \label{tab:cable}
-\begin{tabular}{@{}l c c l@{}}
+\begin{tabular}{@{}l c l l@{}}
 \toprule
-\textbf{PLC (mini-DIN)} & & \textbf{Variador (RJ45)} & \textbf{Color del par} \\
+\textbf{PLC (mini-DIN, canal 0)} & & \textbf{Variador (RJ45)} & \textbf{Color} \\
 \midrule
-Pin 1 -- B (+) & $\longleftrightarrow$ & Pin 4 -- TxRxD+ & \completar[color] \\
-Pin 8 -- A (--) & $\longleftrightarrow$ & Pin 5 -- TxRxD-- & \completar[color] \\
-Blindaje & $\longleftrightarrow$ & Borne 16 del variador (blindaje RS485) & -- \\
+Pin 1 -- B (+) & $\longleftrightarrow$ & Pin 4 -- TxRxD+ & Azul \\
+Pin 8 -- A (--) & $\longleftrightarrow$ & Pin 5 -- TxRxD-- & Blanco/azul \\
+Pin 2 -- GND (opcional) & $\longleftrightarrow$ & Borne 04 (común) & \completar[color] \\
+Blindaje & $\longrightarrow$ & Tierra (PE) en un solo extremo & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{itemize}
-    \item Usar cable de par trenzado (por ejemplo, un par de un cable UTP Cat5e) y conectar el blindaje a tierra \textbf{en un solo extremo}.
-    \item \textbf{Nunca conectar los pines 1, 8 y 5 del PLC al mismo tiempo}: el manual advierte que puede dañar el canal 0.
-    \item Si no hay comunicación, el primer intento es \textbf{intercambiar A y B}: los fabricantes no coinciden en qué llaman ``+'' y ``--''.
+    \item Usar cable de par trenzado (el par azul de un UTP Cat5e) y, si es blindado, conectar el blindaje a tierra \textbf{en un solo extremo}.
+    \item El cable de red debe ir separado al menos 30~cm de los cables de potencia del variador y cruzarlos en ángulo recto.
+    \item Si no hay comunicación, el primer intento es \textbf{intercambiar A y B}.
 \end{itemize}
 
 \begin{guia}
-Documentar con fotos: (1) el cable UTP pelado y el orden de colores en el RJ45 antes de crimpar, (2) el conector mini-DIN o el 1763-NC01, (3) la prueba de continuidad con el multímetro pin a pin, (4) el cable conectado en ambos equipos.
+Falta documentar: (1) el cable UTP pelado con el par azul identificado antes de crimpar el RJ45, (2) la soldadura o armado del lado mini-DIN, (3) la prueba de continuidad con el multímetro (pin 1 $\leftrightarrow$ pin 4 y pin 8 $\leftrightarrow$ pin 5), (4) el cable conectado en ambos equipos.
 \end{guia}
 
 \subirimagen[0.7]{Fotos del cable fabricado y de la prueba de continuidad.}
