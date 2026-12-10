@@ -232,16 +232,23 @@ Blindaje & $\longrightarrow$ & Tierra (PE) en un solo extremo & -- \\
 \end{table}
 
 \begin{itemize}
-    \item Usar cable de par trenzado (el par azul de un UTP Cat5e) y, si es blindado, conectar el blindaje a tierra \textbf{en un solo extremo}.
+    \item Las dos señales deben ir por los dos hilos de un mismo par trenzado. Si el cable es blindado, el blindaje se conecta a tierra \textbf{en un solo extremo}.
     \item El cable de red debe ir separado al menos 30~cm de los cables de potencia del variador y cruzarlos en ángulo recto.
     \item Si no hay comunicación, el primer intento es \textbf{intercambiar A y B}.
 \end{itemize}
 
-\begin{guia}
-Falta documentar: (1) el cable UTP pelado con el par azul identificado antes de crimpar el RJ45, (2) la soldadura o armado del lado mini-DIN, (3) la prueba de continuidad con el multímetro (pin 1 $\leftrightarrow$ pin 4 y pin 8 $\leftrightarrow$ pin 5), (4) el cable conectado en ambos equipos.
-\end{guia}
+La Figura~\ref{fig:cable} muestra el cable terminado: en un extremo, el conector mini-DIN macho de 8 pines que va al canal 0 del PLC; en el otro, el RJ45 que va al puerto DSI del variador. Dentro del RJ45 solo están conectados los pines 4 y 5.
 
-\subirimagen[0.7]{Fotos del cable fabricado y de la prueba de continuidad.}
+\begin{figure}[H]
+\centering
+\figura[width=0.45\textwidth]{cable_minidin_rj45.jpg}
+\caption{Cable de comunicación terminado: mini-DIN de 8 pines (PLC, canal 0) a RJ45 (PowerFlex 4M, DSI).}
+\label{fig:cable}
+\end{figure}
+
+\begin{guia}
+Falta la prueba de continuidad con el multímetro en modo continuidad: pin 1 del mini-DIN $\leftrightarrow$ pin 4 del RJ45 y pin 8 $\leftrightarrow$ pin 5 (deben sonar), y comprobar que el pin 1 y el pin 8 \emph{no} tengan continuidad entre sí. Una foto de cada medición.
+\end{guia}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Configuración del variador PowerFlex 4M}
@@ -283,21 +290,30 @@ En RSLogix 500: \emph{Controller} $\rightarrow$ \emph{Channel Configuration} $\r
 \begin{table}[H]
 \centering\small
 \caption{Configuración del canal 0 como maestro Modbus RTU.}
-\begin{tabular}{@{}l l@{}}
+\begin{tabular}{@{}l l p{6.2cm}@{}}
 \toprule
-\textbf{Campo} & \textbf{Valor} \\
+\textbf{Campo} & \textbf{Valor} & \textbf{Debe coincidir con} \\
 \midrule
-Driver & Modbus RTU Master \\
-Baud Rate & 19200 \\
-Parity & NONE \\
-Stop Bits & 1 \\
-Protocol Control & No Handshaking (485 Network) \\
-Pre-Transmit Delay & 0 \\
+Driver & Modbus RTU Master & El PLC pregunta, el variador responde \\
+Baud & 19200 & C302 = 4 en el variador \\
+Parity & NONE & C306 = 0 (8-N-1) \\
+Stop Bits & 1 & C306 = 0 (8-N-1) \\
+Data Bits & 8 & C306 = 0 (8-N-1) \\
+Control Line & No Handshaking (485 Network) & Red RS-485 de dos hilos \\
+InterChar. Timeout & 0 & Valor por defecto \\
+Pre Transmit Delay & 0 & Valor por defecto \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subirimagen[0.7]{Captura de la pantalla Channel Configuration con el canal 0 configurado.}
+\begin{figure}[H]
+\centering
+\figura[width=0.62\textwidth]{rslogix_canal0_modbus.png}
+\caption{RSLogix 500, \emph{Channel Configuration}: canal 0 como maestro Modbus RTU a 19\,200~baudios, 8-N-1.}
+\label{fig:canal0}
+\end{figure}
+
+Si la velocidad, la paridad o los bits de parada del PLC no coinciden con los del variador, la MSG termina con error de tiempo agotado aunque el cable esté bien.
 
 \textbf{Importante.} Mientras el canal 0 esté en Modbus RTU Master, ya no se puede usar para conectar la PC por cable serie. La programación se hace por Ethernet (canal 1), así que antes de descargar esta configuración hay que confirmar que la IP del PLC funciona (ver el informe \emph{IP del PLC}).
 
@@ -365,41 +381,82 @@ Valores útiles: \textbf{arrancar en avance} = bit~1 + bit~4 = $2 + 16 = 18$; \t
 \label{sec:piloto}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-Antes de mover el motor, se comprueba que el PLC lee al variador. El piloto solo \emph{lee}; no escribe nada.
+Antes de mover el motor, se comprueba que el PLC lee al variador. El piloto solo \emph{lee}; no escribe nada, así que no puede arrancar la bomba.
 
-\subsection{La instrucción MSG}
+La mejor prueba es leer parámetros cuyo valor ya se conoce porque se ve en la pantalla del variador y en la placa del motor: tensión, frecuencia y corriente nominales, y frecuencias mínima y máxima. Si los valores que llegan al PLC son iguales a los del teclado, quedan comprobados a la vez el cable, la configuración y el desfase de direcciones.
 
-La instrucción \texttt{MSG} envía un mensaje por un canal. Usa un bloque de control (archivo MG, por ejemplo MG9:0) y se configura en su ventana \emph{Setup Screen}:
+\subsection{Parámetros que lee el piloto}
+
+Los parámetros P101 a P105 son consecutivos, así que basta una sola lectura de 5 registros. En el PowerFlex 4M, el parámetro P$xxx$ está en el registro $xxx$; en la MSG del MicroLogix se escribe $xxx+1$ (Tabla~\ref{tab:registros}).
 
 \begin{table}[H]
 \centering\small
-\caption{Configuración de la MSG de lectura del estado.}
-\begin{tabular}{@{}l l@{}}
+\caption{Parámetros de placa leídos por el programa piloto (manual 22F-UM001, capítulo 3).}
+\label{tab:piloto_param}
+\begin{tabular}{@{}l l c c l l@{}}
 \toprule
-Channel & 0 \\
-Modbus Command & 03 Read Holding Registers \\
-Data Table Address (destino en el PLC) & N10:0 \\
-Size in Elements & 4 \\
-Slave Node Address & 1 \\
-Modbus Data Address & 8449 (lee 8448 a 8451) \\
+\textbf{Parám.} & \textbf{Nombre} & \textbf{Destino} & \textbf{Escala} & \textbf{Esperado} & \textbf{Leído} \\
+\midrule
+P101 & Volt placa motor & N10:30 & 1 V & 230 (motor en $\Delta$) & \completar[ ] \\
+P102 & Hz placa motor & N10:31 & 1 Hz & 50 & \completar[ ] \\
+P103 & Intens. SC motor (corriente nominal) & N10:32 & 0,1 A & 34 (= 3,4~A) & \completar[ ] \\
+P104 & Frecuencia mín. & N10:33 & 0,1 Hz & 0 (= 0,0~Hz) & \completar[ ] \\
+P105 & Frecuencia máx. & N10:34 & 1 Hz & 40 & \completar[ ] \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Con una sola lectura de 4 registros se obtienen estado (N10:0), código de falla (N10:1), un registro intermedio (N10:2) y frecuencia de salida (N10:3).
+\textbf{Cómo interpretar el valor.} El variador envía números enteros sin punto decimal. Por ejemplo, P103 llega como 34 y significa 3,4~A, porque su resolución es 0,1~A. Para mostrarlo en el HMI se divide entre 10.
+
+\subsection{Configuración de las MSG}
+
+La instrucción \texttt{MSG} envía un mensaje por un canal. Cada MSG usa su propio bloque de control en el archivo MG y se configura en su ventana \emph{Setup Screen}. El piloto usa dos.
+
+\begin{table}[H]
+\centering\small
+\caption{Configuración de las dos MSG del programa piloto.}
+\label{tab:msg_piloto}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+\textbf{Campo} & \textbf{MSG 1: parámetros de placa} & \textbf{MSG 2: estado} \\
+\midrule
+Bloque de control & MG9:0 & MG9:1 \\
+Channel & 0 & 0 \\
+Modbus Command & 03 Read Holding Registers & 03 Read Holding Registers \\
+Data Table Address & N10:30 & N10:0 \\
+Size in Elements & 5 & 4 \\
+Slave Node Address & 1 & 1 \\
+Modbus Data Address & 102 (lee P101 a P105) & 8449 (lee 8448 a 8451) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La MSG 2 devuelve el estado lógico (N10:0), el código de falla (N10:1), un registro intermedio (N10:2) y la frecuencia de salida (N10:3).
 
 \subsection{Renglones del piloto}
 
 \begin{enumerate}
-    \item \textbf{Disparo periódico:} un temporizador T4:10 de 0,5~s que se reinicia solo genera un pulso.
-    \item \textbf{MSG de lectura:} se ejecuta con el pulso si la MSG anterior ya terminó (bit \texttt{MG9:0/DN} o \texttt{MG9:0/ER}).
-    \item \textbf{Diagnóstico:} si \texttt{MG9:0/ER} se activa, se copia el código de error a N10:20 y se cuenta en N10:21.
+    \item \textbf{Lectura de placa al arrancar:} en el primer barrido (\texttt{S:1/15}) o al activar el bit B3:2/0 desde RSLogix o el HMI, se dispara la MSG 1. Los parámetros de placa no cambian, así que basta leerlos una vez.
+    \item \textbf{Disparo periódico:} un temporizador T4:10 de 0,5~s que se reinicia solo genera el pulso para la MSG 2.
+    \item \textbf{Turnos:} el canal 0 atiende un mensaje a la vez. La MSG 2 solo se dispara si la MSG 1 no está activa (\texttt{MG9:0/EN} = 0), y la MSG 1 espera a que la MSG 2 termine (\texttt{MG9:1/DN} o \texttt{MG9:1/ER}).
+    \item \textbf{Diagnóstico:} si \texttt{MG9:0/ER} o \texttt{MG9:1/ER} se activa, se copia el código de error a N10:20 y se cuenta en N10:21.
+    \item \textbf{Escalado para el HMI:} N10:32 / 10 $\rightarrow$ F8:0 (corriente nominal en A); N10:3 / 10 $\rightarrow$ F8:1 (frecuencia de salida en Hz).
 \end{enumerate}
 
-\textbf{Prueba de éxito.} Con el variador energizado y detenido, N10:0 debe tener el bit~0 (Preparado) en 1. Si N10:0 llega con valores sin sentido, probar leer en 8448 en lugar de 8449 (desfase de base). Si la MSG da error de tiempo agotado, revisar cable, A/B invertidos, velocidad y nodo.
+\textbf{Prueba de éxito.}
+\begin{itemize}
+    \item Los cinco valores de la Tabla~\ref{tab:piloto_param} coinciden con los que muestra el teclado del variador.
+    \item Con el variador energizado y detenido, N10:0 tiene el bit~0 (Preparado) en 1.
+\end{itemize}
+
+\textbf{Si algo falla:}
+\begin{itemize}
+    \item \textbf{Los valores llegan corridos,} por ejemplo en N10:30 aparece lo que debería estar en N10:31: es el desfase de base. Probar con la dirección 101 en lugar de 102 y anotar cuál funcionó.
+    \item \textbf{La MSG da error de tiempo agotado:} revisar el cable, intercambiar A y B, y comprobar velocidad, paridad y nodo en ambos equipos.
+\end{itemize}
 
 \begin{guia}
-Capturar: (1) cada renglón del piloto en RSLogix 500, (2) la ventana de configuración de la MSG, (3) la tabla N10 en línea mostrando el estado y la frecuencia leídos. Si aparece error, capturar el código del bloque MG.
+Capturar: (1) cada renglón del piloto en RSLogix 500, (2) la ventana Setup Screen de cada MSG, (3) la tabla N10 en línea con los valores leídos, (4) la pantalla del variador mostrando P101 a P105 para compararlos. Llenar la columna ``Leído'' de la Tabla~\ref{tab:piloto_param}. Si aparece error, capturar el código del bloque MG.
 \end{guia}
 
 \subirimagen[0.85]{Capturas del programa piloto y de los datos leídos en línea.}
