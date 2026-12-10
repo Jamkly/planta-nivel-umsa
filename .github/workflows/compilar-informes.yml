@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   compilar:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     container: texlive/texlive:latest
     steps:
@@ -84,11 +85,13 @@ jobs:
           if git diff --cached --quiet; then
             echo "No hay PDF nuevos."
           else
-            git commit -m "Actualiza PDF de los informes [skip ci]"
+            git commit -m "Actualiza PDF de los informes"
+            SUBIDO=0
             for i in 1 2 3; do
-              git pull --rebase origin main && git push origin HEAD:main && break
+              git pull --rebase origin main && git push origin HEAD:main && { SUBIDO=1; break; }
               sleep 5
             done
+            [ "$SUBIDO" = 1 ] || exit 1
           fi
 
       - name: Avisar si algún informe no compiló
