@@ -35,7 +35,7 @@ espacio de estados linealizado, $\dot x = Ax+Bu$.
   \item Plantear las leyes físicas que gobiernan cada subsistema: hidráulico, electromecánico y de medición.
   \item Obtener las ecuaciones de estado no lineales y definir el significado físico de cada estado.
   \item Linealizar en torno a un punto de operación y obtener las matrices $A$, $B$, $C$, $D$.
-  \item Validar el modelo con la telemetría de los ensayos escalón (hecha en conjunto con ETN-902).
+  \item Comparar el modelo no lineal con la telemetría de los ensayos escalón mediante RMSE y FIT, y cuantificar el error de la linealización ante perturbaciones de frecuencia.
 \end{enumerate}
 
 \subsection{Bases de Datos (ETN-1000)}
@@ -841,7 +841,19 @@ independiente del nivel, dado que este varía solo unos 20~cm.
 \end{align}
 $H$ es la columna de agua equivalente de la tubería de descarga. Se incluye porque el vaciado
 medido es casi lineal y no se detiene cuando $h\to0$. El término $k_0<0$ representa la altura
-estática que la bomba debe vencer: por debajo de $f_{min}=-k_0/k_f$ no hay caudal.
+estática que la bomba debe vencer. La aproximación afín predice caudal nulo en
+$f_{min}=-k_0/k_f\approx8.39$~Hz; por debajo de ese valor no debe interpretarse
+el caudal negativo como flujo físico. Este umbral de la bomba no equivale al
+umbral de llenado neto del tanque con descarga abierta.
+
+La ecuación mecánica de referencia es
+$J\dot\omega=T_e-T_b-b\omega$, donde $J$ es la inercia equivalente, $T_e$ el
+par electromagnético, $T_b$ el par resistente de la bomba y $b$ el coeficiente
+de fricción viscosa. Las leyes de afinidad aproximan $Q_{in}\propto n$ y
+$T_b\propto n^2$ bajo condiciones semejantes. Como no se dispone de mediciones
+directas de par ni velocidad del rotor, se utiliza la frecuencia de salida
+del variador como variable representativa y una dinámica efectiva de primer
+orden. Esta aproximación no identifica por separado los parámetros mecánicos.
 
 \textbf{Modelo de estado no lineal.} Con $x=[\,h\;\;f_m\,]^T$, $u=f_{ref}$ y la medición del
 sensor ultrasónico como salida:
@@ -854,11 +866,21 @@ sensor ultrasónico como salida:
 \qquad
 y = x_1 }
 \end{equation}
-El modelo es válido para $0\le x_1\le h_{max}\approx20.5$~cm, que es el nivel máximo observado
-con la válvula abierta.
+Las ecuaciones describen la región interior de operación con descarga abierta.
+Para una simulación físicamente admisible fuera de esa región se propone
+limitar $q_{in}=\max(0,k_f x_2+k_0)$ e impedir que $\dot h<0$ cuando $h=0$.
+El nivel observado de saturación, aproximadamente 20.5~cm, no está incorporado
+en las ecuaciones anteriores; su modelado requiere caracterizar el mecanismo
+de limitación. Estas extensiones no se atribuyen a las simulaciones originales.
 
-\textbf{Parámetros identificados.} Se obtuvieron por mínimos cuadrados con los ensayos del
-6/10/2026 (Tabla~\ref{tab:param1034}).
+\textbf{Parámetros identificados.} El informe registra un ajuste por mínimos cuadrados con los ensayos del
+6/10/2026 (Tabla~\ref{tab:param1034}). Para reproducirlo, en el vaciado se puede
+minimizar $\sum_i[\dot h_i+c\sqrt{h_i+H}]^2$; en el llenado con descarga cerrada,
+$\sum_i[\dot h_i-k_f f_{m,i}-k_0]^2$. Para el actuador se puede minimizar el
+error entre la frecuencia registrada y la respuesta de primer orden a la
+consigna. Estas expresiones describen un procedimiento de reproducción;
+los registros originales y el código de ajuste son necesarios para comprobar
+los parámetros tabulados.
 
 \begin{table}[H]
 \centering
@@ -886,7 +908,9 @@ rango de validez (22.5 y 25~Hz), el error RMS frente al nivel medido es de 0.68 
 \begin{equation}
   \bar x_2=\bar u,\qquad \bar x_1=\left(\frac{k_f\,\bar u+k_0}{c}\right)^2-H
 \end{equation}
-Se elige el punto de operación $\bar u=25$~Hz. Para él, $\bar x_1=\bar h=18.21$~cm (medido:
+La solución exige $k_f\bar u+k_0\ge0$ y un nivel de equilibrio dentro de
+la región física. Se elige el punto de operación $\bar u=25$~Hz para evaluar
+las matrices; posteriormente se analiza la linealización a 22.5~Hz. Para él, $\bar x_1=\bar h=18.21$~cm (medido:
 $\approx17.5$~cm) y $\bar x_2=25$~Hz.
 
 %---------------------------------------------------------------------
@@ -908,9 +932,10 @@ Componente & Magnitud & Significado físico & Unidad \\
 $x_1=h$ & Nivel del agua en el tanque superior &
   Volumen almacenado ($V=A_t\,h$) y su energía potencial. Es la variable controlada; la mide
   el sensor ultrasónico (LT). & cm \\[3pt]
-$x_2=f_m$ & Velocidad del motor--bomba, expresada en Hz &
-  Energía cinética del rotor y del impulsor. Fija el caudal que entrega la bomba; se mide con
-  la frecuencia de salida del variador (d001). & Hz \\[3pt]
+$x_2=f_m$ & Frecuencia de salida del variador (Hz) &
+  Variable representativa de la dinámica del rotor y del impulsor, asociada
+  a su energía cinética. La informa el variador (d001); no es una medición
+  directa de velocidad mecánica. & Hz \\[3pt]
 $u=f_{ref}$ & Consigna de frecuencia &
   Entrada manipulable que se envía al variador. & Hz \\
 \bottomrule
@@ -918,7 +943,12 @@ $u=f_{ref}$ & Consigna de frecuencia &
 \end{table}
 
 \textbf{Linealización.} Con las variables de desviación $\delta x=x-\bar x$ y
-$\delta u=u-\bar u$, los jacobianos del modelo no lineal son:
+$\delta u=u-\bar u$, se obtiene mediante Taylor de primer orden
+$\delta\dot x=A\delta x+B\delta u$, $\delta y=C\delta x+D\delta u$.
+En particular, $\partial F_1/\partial x_1=-c/(2\sqrt{x_1+H})$,
+$\partial F_1/\partial x_2=k_f$, $\partial F_2/\partial x_1=0$,
+$\partial F_2/\partial x_2=-1/\tau_a$ y $\partial F_2/\partial u=1/\tau_a$.
+Los jacobianos evaluados en el equilibrio son:
 \begin{equation}
   A=\begin{bmatrix}
       -\dfrac{c}{2\sqrt{\bar x_1+H}} & k_f\\[8pt]
@@ -946,17 +976,19 @@ $\delta u=u-\bar u$, los jacobianos del modelo no lineal son:
         aumenta el caudal de salida y frena la subida. La constante de tiempo es $\tau_h=418$~s.
   \item $a_{12}=k_f$: ganancia de la bomba. Cada Hz extra aumenta la velocidad de llenado en
         $0.0084$~cm/s.
-  \item $a_{21}=0$: el nivel no afecta la velocidad del motor.
+  \item $a_{21}=0$: se desprecia la influencia del nivel sobre la dinámica del actuador.
+  \item $b_1=0$: la consigna actúa sobre el nivel indirectamente mediante el actuador.
   \item $a_{22}=-1/\tau_a$ y $b_2=1/\tau_a$: dinámica de la rampa del variador, con $\tau_a=1.77$~s.
 \end{itemize}
 
 Como $A$ es triangular, sus autovalores son $\lambda_1=-0.002393$ y $\lambda_2=-0.5647$~s$^{-1}$.
-Ambos son reales y negativos, por lo que la planta es estable en lazo abierto. Además, la
+Ambos son reales y negativos, por lo que el equilibrio del modelo linealizado
+es localmente asintóticamente estable en lazo abierto. Además, la
 dinámica del tanque es unas 236 veces más lenta que la del actuador.
 
 \textbf{Función de transferencia equivalente.}
 \begin{equation}
-  G(s)=C\,(sI-A)^{-1}B=\frac{3.53}{(417.9\,s+1)(1.77\,s+1)}
+  G(s)=C\,(sI-A)^{-1}B+D=\frac{3.53}{(417.9\,s+1)(1.77\,s+1)}
   \;\approx\;\frac{3.53}{417.9\,s+1}~~\left[\frac{\mathrm{cm}}{\mathrm{Hz}}\right]
 \end{equation}
 La ganancia incremental $K=k_f\,\tau_h=3.53$~cm/Hz y la constante $\tau_h$ dependen del punto
@@ -1474,14 +1506,17 @@ Ensayo & $u$ [Hz] & RMSE [cm] & FIT [\%] & Nivel final medido / modelo [cm] \\
 \end{table}
 El FIT del modelo de estado (77--79~\%) es menor que el del FOPDT (92~\%) porque es un único
 modelo con cinco parámetros para todos los ensayos, mientras que cada FOPDT se ajusta a su propio
-escalón. A cambio, el modelo de estado explica la zona muerta, la saturación de la ganancia y el
-vaciado, que el FOPDT no describe.
+escalón. El modelo de estado representa la dependencia hidráulica del nivel y el vaciado
+en su región de aplicación, pero no reproduce por sí solo la saturación ni
+la zona muerta completa. Los índices consignados son comparaciones con los
+ensayos empleados en el ajuste, no una validación independiente.
 
 \textbf{Modelo lineal frente al no lineal.} Alrededor de 22.5~Hz, el error del modelo lineal en
 régimen permanente es de $-3.4$~\% y $+3.7$~\% para $\delta u=\pm1$~Hz, y de $-8.1$~\% y
 $+9.7$~\% para $\pm2.5$~Hz. La asimetría se debe a la raíz de Torricelli: al subir el nivel el
 tanque se vuelve más lento y de mayor ganancia. Se fija como rango de validez de la
-linealización $|\delta u|\le1$~Hz ($|\delta h|\lesssim3$~cm), con error menor que el 5~\%.
+linealización $|\delta u|\le1$~Hz ($|\delta h|\lesssim3$~cm), con error menor que el 5~\% en la comparación de modelos reportada, no como
+garantía experimental para cualquier perturbación.
 
 \textbf{Variación de $A$ con el punto de operación.} Como muestra la Tabla~\ref{tab:Avar}, al
 pasar de 20 a 25~Hz el polo del tanque se desplaza de $-0.00342$ a $-0.00239$~s$^{-1}$
