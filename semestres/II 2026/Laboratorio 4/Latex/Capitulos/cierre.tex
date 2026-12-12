@@ -7,6 +7,31 @@ o «el trigger bloqueó las 20 inserciones inválidas de prueba»). Las recomend
 apuntar a problemas concretos que hayan observado: ruido, saturaciones, latencias, etc.
 \end{guia}
 \begin{enumerate}
+  
+  \item \textbf{Identificación experimental (ETN-902):}
+  Los ensayos escalón de 22.5 y 25~Hz, realizados en lazo
+  abierto y con la válvula de descarga abierta, permitieron
+  obtener las curvas de reacción de la planta sin recorte
+  por saturación.
+  
+  La adquisición de las señales de entrada y salida se
+  realizó con un periodo de muestreo de $T_s=0.5$~s,
+  registrando la telemetría en archivos CSV.
+  
+  Mediante los métodos de Smith y Sundaresan--Krishnaswamy
+  se obtuvieron modelos de primer orden con tiempo muerto.
+  Se seleccionó el modelo de Smith para el ensayo de
+  22.5~Hz, con una ganancia estática de 0.437~cm/Hz,
+  una constante de tiempo de 236.2~s y un tiempo muerto
+  de 4.8~s. El modelo presentó un RMSE reportado de
+  0.19~cm y un FIT de 92.8~\%.
+  
+  Se recomienda repetir los ensayos bajo las mismas
+  condiciones de operación, prolongar la adquisición
+  hasta comprobar el régimen permanente y evaluar el
+  modelo con datos experimentales independientes.
+  Asimismo, se recomienda evitar la región de saturación
+  observada en los ensayos de 30 a 40~Hz.
   \item \completar
   \item \textbf{Estructuración física e integridad de base de datos (ETN-1000):} Se implementó exitosamente en PostgreSQL~16 el esquema físico \texttt{plantanivel} compuesto por 9 tablas normalizadas en 3FN y 10 restricciones de llave foránea con reglas \texttt{ON DELETE RESTRICT} y \texttt{ON UPDATE CASCADE}. Las pruebas de inyección y verificación confirmaron el 100\% de bloqueo ante intentos de borrado de entidades padre con registros dependientes y la propagación automática ante actualizaciones de clave, asegurando la trazabilidad temporal con precisión de milisegundos (\texttt{TIMESTAMPTZ(3)}) acorde al periodo de muestreo experimental de $0.5\text{ s}$.
 \end{enumerate}
@@ -21,6 +46,19 @@ Navathe, etc.), las hojas de datos de los equipos y la documentación oficial de
 \end{guia}
 \begin{enumerate}[label={[\arabic*]}]
 
+%------------------ ETN-902
+\bibitem{smith902}
+C. L. Smith, \textit{Digital Computer Process Control}.
+Intext Educational Publishers, 1972.
+
+\bibitem{sk902}
+K. R. Sundaresan y P. R. Krishnaswamy,
+\textit{Estimation of time delay time constant parameters
+	in time, frequency, and Laplace domains},
+The Canadian Journal of Chemical Engineering,
+vol. 56, pp. 257--262, 1978.
+%------------------
+
 %------------------BASE DE DATOS
   \bibitem{elmasri} R. Elmasri y S. B. Navathe, \textit{Fundamentals of Database Systems}, 7.ª ed. Pearson, 2016.
   \bibitem{postgresql} PostgreSQL Global Development Group, \textit{PostgreSQL 16 Documentation: Data Definition, Constraints and Date/Time Types}, 2024. [En línea]. Disponible en: \url{https://www.postgresql.org/docs/16/}
@@ -34,6 +72,22 @@ Incluya aquí el código fuente completo (o el enlace al \emph{commit} de GitHub
 pantalla de ejecución, las hojas de datos y las tablas de datos extensas. En el cuerpo del
 informe deje solo los fragmentos que se explican.
 \end{guia}
+
+\paragraph{Registros experimentales (ETN-902).}
+
+Los archivos CSV correspondientes a los ensayos
+seleccionados para la identificación experimental son:
+
+\begin{itemize}
+	\item \texttt{L4\_escalon\_20261006\_123706.csv}
+	(22.5~Hz).
+	\item \texttt{L4\_escalon\_20261006\_121610.csv}
+	(25~Hz).
+\end{itemize}
+
+El procedimiento de identificación y comparación de
+los modelos mediante MATLAB se presenta en la tarea~3.
+
 \completar[Anexos]
 % BASE DE DATOS
 \begin{itemize}
