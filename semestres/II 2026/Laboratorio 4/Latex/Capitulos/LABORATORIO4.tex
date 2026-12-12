@@ -426,7 +426,7 @@ La salida del tanque cerrada se reconoce porque, al parar la bomba, el nivel no 
 dos ensayos la electroválvula de descarga estaba desenergizada. Para la identificación solo se
 usan los ensayos con la salida abierta y sin saturación (22.5 y 25~Hz). El punto de 25~Hz se
 ensayó dos veces, pero con distinta condición de salida; queda pendiente repetir el escalón con
-la misma condición para comprobar la reproducibilidad.
+la misma condición para comprobar la reproducibilidad. Los ensayos seleccionados duraron aproximadamente 3.55 y 3.54 constantes de tiempo de los modelos elegidos, respectivamente; por ello el promedio final es una estimación del régimen permanente y no una comprobación de equilibrio exacto.
 
 \tarea{2}{Captura de datos de la planta}
 \begin{guia}
@@ -441,8 +441,8 @@ ensayo genera un CSV con las columnas \texttt{t\_s} (tiempo), \texttt{f\_ref\_Hz
 \texttt{f\_salida\_Hz} (entrada), \texttt{nivel\_cm} (salida, sensor ultrasónico),
 \texttt{nivel\_presion\_cm}, \texttt{corriente\_A}, \texttt{tension\_salida\_V} y
 \texttt{evento} (escalón, arranque, paro). Los archivos crudos
-\texttt{L4\_escalon\_20261006\_123706.csv} y \texttt{L4\_escalon\_20261006\_121610.csv} son el
-entregable~14. La Figura~\ref{fig:reaccion} muestra las dos curvas de reacción usadas.
+\texttt{L4\_escalon\_20261006\_123706.csv} y \texttt{L4\_escalon\_20261006\_121610.csv} se identifican como el
+entregable~14; deben adjuntarse en su formato original para permitir la reproducción de los cálculos. La Figura~\ref{fig:reaccion} muestra las dos curvas de reacción usadas.
 \pgfplotstableread{
 t h
 -2 -0.10
@@ -677,20 +677,61 @@ paro. Los tiempos se miden desde el escalón.
         $K=17.73/25=0.709$~cm/Hz; $t_{28.3}=89.0$~s, $t_{35.3}=120.0$~s, $t_{63.2}=291.5$~s,
         $t_{85.3}=512.0$~s.
 \end{itemize}
-Cuando $t_d$ salió negativo se tomó $t_d=0$ para simular. El RMSE y el FIT se calcularon entre
+Sustituyendo los tiempos anteriores en las expresiones del marco teórico se obtiene:
+\begin{align*}
+\tau_{S,22.5}&=1.5(241-83.5)=236.25~\mathrm{s},&
+t_{d,S,22.5}&=241-236.25=4.75~\mathrm{s},\\
+\tau_{SK,22.5}&=0.67(459-99.5)=240.865~\mathrm{s},&
+t_{d,SK,22.5}&=1.3(99.5)-0.29(459)=-3.76~\mathrm{s},\\
+\tau_{S,25}&=1.5(291.5-89)=303.75~\mathrm{s},&
+t_{d,S,25}&=291.5-303.75=-12.25~\mathrm{s},\\
+\tau_{SK,25}&=0.67(512-120)=262.64~\mathrm{s},&
+t_{d,SK,25}&=1.3(120)-0.29(512)=7.52~\mathrm{s}.
+\end{align*}
+Los valores tabulados conservan la precisión del informe original. Cuando $t_d$ salió negativo se tomó $t_d=0$ para simular; ello no demuestra ausencia de retardo físico. El RMSE y el FIT se calcularon entre
 el escalón y el paro de la bomba (Tabla~\ref{tab:modelos902}).
 
-\begin{lstlisting}[language=Matlab,caption={Plantilla en MATLAB para identificar y validar el modelo.}]
-d  = readtable('ensayo.csv');               % columnas: t, u, y
-t  = d.t - d.t(1);  u = d.u;  y = d.y;
-K  = (mean(y(end-60:end)) - y(1)) / (u(end) - u(1));
-yn = (y - y(1)) / (mean(y(end-60:end)) - y(1));
-tx = @(p) t(find(yn >= p, 1));               % instante del porcentaje p
-tau = 1.5*(tx(0.632) - tx(0.283));  td = max(tx(0.632) - tau, 0);   % Smith
-G   = tf(K, [tau 1], 'InputDelay', td);
-ym  = lsim(G, u - u(1), t) + y(1);
-FIT = 100*(1 - norm(y - ym)/norm(y - mean(y)))
+\begin{lstlisting}[language=Matlab,caption={Procedimiento MATLAB propuesto para reproducir la identificacion y el ajuste.}]
+files = {'L4_escalon_20261006_123706.csv', ...
+         'L4_escalon_20261006_121610.csv'};
+uf = [22.5 25]; dur = [840 930];
+for j = 1:2
+    d = readtable(files{j});
+    i0 = find(d.f_ref_Hz >= uf(j)-0.01,1);
+    assert(~isempty(i0),'Escalon no encontrado');
+    t = d.t_s-d.t_s(i0);
+    ix = t>=0 & t<dur(j) & d.f_ref_Hz>=uf(j)-0.01;
+    y = d.nivel_cm(ix); t = t(ix);
+    y0 = d.nivel_cm(i0);
+    yf = mean(y(t>=t(end)-60));
+    K = (yf-y0)/uf(j);
+    yn = (movmean(y,5)-y0)/(yf-y0);
+    p = [.283 .353 .632 .853];
+    tx = zeros(1,4);
+    for k=1:4
+        q=find(yn>=p(k),1);
+        assert(~isempty(q),'Cruce no encontrado');
+        tx(k)=t(q);
+    end
+    tau=[1.5*(tx(3)-tx(1)), ...
+         .67*(tx(4)-tx(2))];
+    td=[tx(3)-tau(1),1.3*tx(2)-.29*tx(4)];
+    assert(all(tau>0),'Constante no valida');
+    figure; plot(t,y,'.'); hold on
+    for m=1:2
+        ym=y0+K*uf(j)*(1-exp(-max(t-max(td(m),0),0)/tau(m)));
+        RMSE=sqrt(mean((y-ym).^2));
+        FIT=100*(1-norm(y-ym)/norm(y-mean(y)));
+        disp([uf(j),m,K,tau(m),td(m),RMSE,FIT])
+        plot(t,ym)
+    end
+    xlabel('Tiempo [s]'); ylabel('Nivel [cm]');
+    legend('Datos','Smith','Sundaresan'); grid on
+end
 \end{lstlisting}
+El listado es una propuesta de reproducción con los CSV originales; debe comprobarse el
+instante de inicio y la definición de $y_0$ antes de contrastar los índices tabulados.
+No constituye evidencia de una nueva ejecución de MATLAB.
 
 \begin{table}[H]
 \centering
@@ -711,13 +752,13 @@ Sundaresan, 25~Hz & 0.709 & 262.6 & 7.5 & 0.38 & 92.0 \\
 
 \textbf{Modelo elegido.} En el ensayo de 22.5~Hz, el más cercano a la zona lineal, los dos
 métodos coinciden ($\tau$ difiere en un 2~\% y el FIT en 0.1 puntos). Se adopta el de Smith
-porque da un tiempo muerto positivo y físicamente coherente con el transporte en la tubería:
+por su FIT ligeramente superior y su retardo no negativo, sin atribuir significancia física a una diferencia tan pequeña:
 \begin{equation}
   \boxed{G(s)=\frac{0.437\,e^{-4.8\,s}}{236.2\,s+1}\quad\left[\frac{\mathrm{cm}}{\mathrm{Hz}}\right]}
 \end{equation}
 En el ensayo de 25~Hz el de Sundaresan es claramente mejor (FIT 92.0~\% frente a 86.4~\%),
-porque la curva tiene una cola más lenta que la de un primer orden y Smith, que solo usa la
-parte inicial, sobrestima $\tau$.
+según los índices consignados. La diferencia entre las constantes de tiempo evidencia la
+dependencia del ajuste respecto a los puntos de la curva empleados.
 
 %=====================================================================
 
@@ -1357,8 +1398,8 @@ efecto del ruido sobre los instantes $t_{28}$ y $t_{35}$? ¿Coinciden los dos m�
         salida abierta (Tabla~\ref{tab:ensayos902}) tiene tres zonas: una zona muerta por debajo
         de unos 20~Hz, una zona útil muy estrecha entre 20 y 25~Hz, donde el nivel pasa de
         $\approx0$ a 17.5~cm, y una saturación en 20--21~cm desde 30~Hz. La ganancia secante
-        cambia de 0.437 (22.5~Hz) a 0.709~cm/Hz (25~Hz). El modelo lineal solo vale para
-        variaciones pequeñas alrededor de un punto de operación de 22.5~Hz.
+        cambia de 0.437 (22.5~Hz) a 0.709~cm/Hz (25~Hz). El FOPDT caracteriza el escalón ensayado; su validez para pequeñas variaciones
+        alrededor de 22.5~Hz requiere ensayos adicionales.
   \item \textbf{Saturaciones.} A 30, 35 y 40~Hz el nivel se recorta en 19.8--20.8~cm. Si se
         aplican igualmente los métodos, salen $\tau$ de 150, 91 y 67~s con FIT de solo 77--82~\%:
         esas constantes miden la llegada a la saturación, no la dinámica del tanque, y no se usan.
@@ -1366,12 +1407,12 @@ efecto del ruido sobre los instantes $t_{28}$ y $t_{35}$? ¿Coinciden los dos m�
         de 0.16--0.18~cm, el 1--2~\% de $\Delta y$. En la zona del 28~\% y del 35~\% la pendiente
         de la curva es de unos 0.04~cm/s, así que sin filtrar el ruido podría adelantar esos
         instantes hasta unos 5--10~s y, con ellos, cambiar $t_d$ en la misma medida. Por eso se
-        suavizó con una media móvil de 2.5~s, mucho menor que $\tau$. El tiempo muerto obtenido
-        (de $-12$ a 7.5~s) está dentro de esa incertidumbre: la planta prácticamente no tiene
-        tiempo muerto.
+        suavizó con una media móvil de 2.5~s, mucho menor que $\tau$. El tiempo muerto estimado
+        (de $-12$ a 7.5~s) es pequeño respecto a la constante de tiempo y sensible al ruido;
+        no se puede establecer con precisión su valor físico.
   \item \textbf{¿Coinciden los dos métodos?} A 22.5~Hz sí (FIT 92.8 y 92.7~\%). A 25~Hz
-        Sundaresan ajusta mejor (92.0 frente a 86.4~\%), porque el nivel se acerca a la zona de
-        saturación y la cola es más lenta que la de un primer orden.
+        Sundaresan ajusta mejor (92.0 frente a 86.4~\%). Los índices corresponden a los
+        mismos ensayos empleados para identificar los modelos, no a una validación independiente.
 \end{itemize}
 
 \subsection{Resultados --- ETN-1034}
