@@ -7,16 +7,24 @@
 Copie los objetivos de la guía (mención Control Automático) y conviértalos en objetivos
 \emph{medibles} para su planta: diga qué método usará y con qué criterio va a aceptar el modelo.
 \end{guia}
+
 \textbf{Objetivo de la materia.} Obtener experimentalmente la función de transferencia en tiempo
-continuo de la \planta{} con ensayos estímulo--respuesta (escalón) en lazo abierto.
+continuo de la \planta{} mediante ensayos estímulo--respuesta en lazo abierto.
 
 \textbf{Objetivos específicos.}
 \begin{enumerate}
-  \item Aplicar un escalón controlado y seguro en la variable manipulada y registrar la curva de reacción.
-  \item Exportar la telemetría (tiempo, entrada y salida) a un archivo CSV.
-  \item Aproximar la planta con un modelo de primer orden con tiempo muerto usando los métodos de
-        Smith y de Sundaresan, y comparar los dos con los datos medidos.
+	\item Obtener las curvas de reacción del nivel mediante escalones controlados
+	en la frecuencia de referencia del variador, respetando los límites
+	operativos de la planta.
+	\item Registrar y exportar las señales de entrada y salida en archivos CSV,
+	con un periodo de adquisición de $T_s=0.5$~s.
+	\item Identificar modelos de primer orden con tiempo muerto mediante los
+	métodos de Smith y Sundaresan--Krishnaswamy, determinando la ganancia
+	estática $K$, la constante de tiempo $\tau$ y el tiempo muerto $t_d$,
+	y seleccionar el modelo con menor RMSE y mayor FIT, considerando
+	la coherencia física de sus parámetros.
 \end{enumerate}
+
 
 \subsection{Aplicación de Técnicas de Control (ETN-1034)}
 \textbf{Objetivo de la materia.} Formular el modelo fenomenológico de la \planta{} y representarlo en
