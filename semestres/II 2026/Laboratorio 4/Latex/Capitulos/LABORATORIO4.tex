@@ -62,9 +62,12 @@ nivel máximo antes de que desborde) y cómo el auxiliar aprobó la señal antes
 
 %=====================================================================
 
-El presente trabajo comprende la formulación analítica del modelo en espacio de estados de la
-planta de nivel y el ajuste de sus parámetros con ensayos escalón en \textbf{lazo abierto}. Los
-ensayos se realizaron el 6 de octubre de 2026, con la frecuencia del variador como entrada
+
+El presente trabajo comprende la identificación experimental de la función de
+transferencia de la planta de nivel, así como la formulación analítica del modelo
+en espacio de estados y el ajuste de sus parámetros mediante ensayos escalón
+en \textbf{lazo abierto}.
+Los ensayos se realizaron el 6 de octubre de 2026, con la frecuencia del variador como entrada
 ($u=f_{ref}$) y un periodo de adquisición de $T_s=0.5$~s, y se registraron en archivos CSV.
 Solo se emplearon los ensayos posteriores al ajuste definitivo de la calibración del sensor
 ultrasónico. Los ensayos previos presentan un desplazamiento de cero de aproximadamente 4.4~cm
@@ -77,7 +80,7 @@ ensayos válidos la corriente del motor en régimen permanente se mantuvo entre 
 picos de arranque de hasta 3.3~A, siempre por debajo de su valor nominal de 3.4~A. El variador arranca el motor con una rampa de aproximadamente 6.3~Hz/s, lo que
 evita picos de corriente en el arranque.
 
-El programa de adquisición incorpora paros automáticos que actuaron durante los ensayos:
+El programa de adquisición incorpora los siguientes paros automáticos de seguridad:
 \begin{itemize}
   \item \textbf{Paro por nivel alto} al alcanzar 33~cm. Se activó, por ejemplo, en un ensayo con
         la válvula de descarga cerrada.
@@ -126,8 +129,10 @@ Explique brevemente, sin copiar libros enteros:
 usar las leyes físicas de la planta. Es rápida y no requiere conocer los parámetros
 constructivos, pero el modelo es válido únicamente en las condiciones del ensayo. El modelado
 fenomenológico (sección de ETN-1034) parte de las leyes físicas y usa los datos solo para
-ajustar parámetros. Los dos enfoques se complementan: la $G(s)$ empírica sirve para validar el
-modelo analítico.
+ajustar parámetros. 
+Los dos enfoques se complementan: la $G(s)$ empírica proporciona una
+referencia experimental para contrastar el modelo analítico.
+
 
 \textbf{Curva de reacción y modelo FOPDT.} Al aplicar un escalón $\Delta u$ en lazo abierto, la
 salida de un proceso autorregulado evoluciona hasta un nuevo régimen permanente; esa respuesta es
@@ -137,8 +142,13 @@ modelo de primer orden con tiempo muerto (FOPDT):
   G(s)=\frac{Y(s)}{U(s)}=\frac{K\,e^{-t_d s}}{\tau s+1},\qquad
   y(t)=y_0+K\,\Delta u\left(1-e^{-(t-t_d)/\tau}\right)\,\mathbf{1}(t-t_d)
 \end{equation}
-donde $K=\Delta y/\Delta u$ es la ganancia estática, $\tau$ la constante de tiempo y $t_d$ el
-tiempo muerto.
+
+donde $K=\Delta y/\Delta u$ es la ganancia estática (cm/Hz), $\tau$ la
+constante de tiempo (s) y $t_d$ el tiempo muerto (s). Para la planta de nivel,
+la entrada $u$ corresponde a la frecuencia de referencia del variador y
+la salida $y$ al nivel del líquido. La función de transferencia relaciona
+las variaciones de entrada y salida respecto a sus valores iniciales.
+
 
 \textbf{Métodos de dos puntos.} Se normaliza la respuesta, $\tilde y=(y-y_0)/(y_\infty-y_0)$, y
 se leen los instantes en que alcanza ciertos porcentajes, medidos desde el escalón. Como la
@@ -149,16 +159,26 @@ respuesta del FOPDT es $\tilde y=1-e^{-(t-t_d)/\tau}$, dos puntos bastan para de
   \item \textbf{Sundaresan--Krishnaswamy} (35.3~\% y 85.3~\%):
         $\tau=0.67\,(t_{85.3}-t_{35.3})$, \quad $t_d=1.3\,t_{35.3}-0.29\,t_{85.3}$.
 \end{itemize}
-Smith usa la zona inicial de la curva y Sundaresan la reparte mejor hacia el final, por lo que
-este último suele ajustar mejor curvas cuya cola es más lenta que la de un primer orden.
+
+El método de Smith utiliza puntos de la zona inicial e intermedia de la
+curva, mientras que Sundaresan--Krishnaswamy considera también una región
+más próxima al régimen permanente. La selección del modelo depende de su
+ajuste a los datos experimentales y de la coherencia física de los
+parámetros obtenidos ($\tau>0$ y $t_d\geq0$).
+
 
 \textbf{Índices de ajuste.} Para comparar el modelo simulado $\hat y$ con los datos $y$ ($N$ muestras):
 \begin{equation}
   \mathrm{RMSE}=\sqrt{\frac{1}{N}\sum_{k=1}^{N}\big(y_k-\hat y_k\big)^2},\qquad
   \mathrm{FIT}=100\left(1-\frac{\|y-\hat y\|}{\|y-\bar y\|}\right)~\%
 \end{equation}
-El RMSE está en las unidades de la salida (cm) y el FIT es adimensional: 100~\% es un ajuste
-perfecto y 0~\% equivale a predecir la media.
+
+El RMSE se expresa en las unidades de la salida (cm) y el FIT en porcentaje.
+Un FIT de 100~\% indica un ajuste perfecto, mientras que un valor de 0~\%
+equivale, en términos de error cuadrático, a predecir la media de los datos.
+Un FIT negativo indica un ajuste inferior a dicha referencia. Para comparar
+modelos sobre un mismo ensayo se busca minimizar el RMSE y maximizar el FIT.
+
 
 %=====================================================================
 
