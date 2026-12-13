@@ -43,3 +43,8 @@ node_modules/
 
 # PDF que genera TeXstudio dentro de Latex/ (el oficial lo genera GitHub en la carpeta del laboratorio)
 **/Latex/*.pdf
+
+# Archivos temporales de AutoCAD
+*.dwl
+*.dwl2
+*.sv$
