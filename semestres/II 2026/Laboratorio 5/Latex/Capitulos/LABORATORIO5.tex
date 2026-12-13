@@ -183,10 +183,34 @@ Hz & $K$ [cm/Hz] & $\tau$ [s] & $t_d$ [s] & FIT [\%] & RMSE [cm]\\\midrule
 Se propone 26 Hz como modelo nominal por su mayor FIT y ausencia de retardo identificado. Los tres ajustes son sobre sus propios registros; no constituyen validación cruzada. A 24 Hz el retardo aproxima la dinámica inicial; a 28 Hz se observa una meseta experimental cercana a 23.3 cm que el modelo no reproduce completamente.
 
 \begin{figure}[H]\centering
-\IfFileExists{Graficos/diagrama_gemelo_nivel.png}{\includegraphics[width=.85\linewidth]{Graficos/diagrama_gemelo_nivel.png}}{\fbox{Diagrama pendiente de incorporación al repositorio}}
+\IfFileExists{Graficos/diagrama_gemelo_nivel.png}{\includegraphics[width=.15\linewidth]{Graficos/diagrama_gemelo_nivel.png}}{\fbox{Diagrama pendiente de incorporación al repositorio}}
 \caption{Gemelo digital de tres ensayos, generado en Simulink R2016a.}\label{fig:sl-gemelo902}
 \end{figure}
 El modelo implementa ramas continua y discreta, entrada escalón común, nivel inicial, registros y Scope. Se ejecutó con ode45, paso máximo 0.5 s y horizonte 1400 s. El uso de escalón nominal en lugar de From Workspace es una diferencia respecto al procedimiento de la guía; queda pendiente la validación con entrada medida y ensayo independiente.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.95\linewidth]{Graficos/diagrama_24Hz.png}
+\caption{Implementación en Simulink de las ramas continua y discreta del ensayo de 24 Hz.}
+\label{fig:sl-902-24}
+\end{figure}
+La rama continua incorpora el retardo de 61.011861 s; la rama discreta representa su efecto mediante los coeficientes ZOH equivalentes.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.95\linewidth]{Graficos/diagrama_26Hz.png}
+\caption{Implementación en Simulink de las ramas continua y discreta del ensayo de 26 Hz.}
+\label{fig:sl-902-26}
+\end{figure}
+El modelo nominal de 26 Hz no requiere tiempo muerto. Ambas ramas reciben el mismo escalón y suman el nivel inicial a la respuesta incremental.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.95\linewidth]{Graficos/diagrama_28Hz.png}
+\caption{Implementación en Simulink de las ramas continua y discreta del ensayo de 28 Hz.}
+\label{fig:sl-902-28}
+\end{figure}
+La rama continua incorpora el retardo de 3.282070 s, inferior al periodo de muestreo. Su efecto se conserva en la función de transferencia discreta equivalente.
 
 \tarea{17}{Discretización analítica}
 \begin{guia}
