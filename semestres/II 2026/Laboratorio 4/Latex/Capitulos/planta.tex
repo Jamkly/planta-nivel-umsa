@@ -32,17 +32,21 @@ apertura de la válvula de descarga y las variaciones de caudal de la bomba.
 
 \begin{table}[H]
 \centering
-\caption{Instrumentación de la planta.}
-\begin{tabularx}{\linewidth}{@{}lXlll@{}}
+\caption{Instrumentación principal y conexiones utilizadas en la adquisición.}
+\small
+\begin{tabularx}{\linewidth}{@{}lXl l X@{}}
 \toprule
-Etiqueta & Instrumento / modelo & Rango & Señal & Canal PLC \\
+Etiqueta & Instrumento / modelo & Rango & Señal & Canal / comunicación \\
 \midrule
-LT-01 & \completar & \completar & \completar & \completar \\
-PT-01 & \completar & \completar & \completar & \completar \\
-M-01  & \completar & \completar & \completar & \completar \\
+LT-01 & A-B 873P-DCAC1S-D5 & Nominal por verificar & 4--20 mA & \texttt{I:0.6} \\
+PT-01 & Cerabar T PMC131 & 0--200 mbar & 4--20 mA & \texttt{I:0.7} \\
+M-01 & Pentax CMT 100/00 + PowerFlex 4M & 0--40 Hz (ensayos) & RS-485 & Modbus RTU directo al variador \\
 \bottomrule
 \end{tabularx}
 \end{table}
+El rango de frecuencia indicado corresponde al límite operativo del programa de adquisición,
+no al rango nominal del motor. El rango nominal del ultrasónico requiere confirmación
+mediante su ficha técnica. La Tabla~\ref{tab:instrumentos} amplía el inventario de campo.
 %=====================================================================
 
 
