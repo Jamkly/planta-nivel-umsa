@@ -3,10 +3,10 @@
  Obtener el modelo de la \planta{}, tanto empírico (función de transferencia) como analítico (espacio de estados), y estructurar físicamente la base de datos que guardará su telemetría.
 
 \subsection{Sistemas de Control II (ETN-902)}
-\begin{guia}
-Copie los objetivos de la guía (mención Control Automático) y conviértalos en objetivos
-\emph{medibles} para su planta: diga qué método usará y con qué criterio va a aceptar el modelo.
-\end{guia}
+% \begin{guia}
+% Copie los objetivos de la guía (mención Control Automático) y conviértalos en objetivos
+% \emph{medibles} para su planta: diga qué método usará y con qué criterio va a aceptar el modelo.
+% \end{guia}
 
 \textbf{Objetivo de la materia.} Obtener experimentalmente la función de transferencia en tiempo
 continuo de la \planta{} mediante ensayos estímulo--respuesta en lazo abierto.
@@ -35,7 +35,7 @@ espacio de estados linealizado, $\dot x = Ax+Bu$.
   \item Plantear las leyes físicas que gobiernan cada subsistema: hidráulico, electromecánico y de medición.
   \item Obtener las ecuaciones de estado no lineales y definir el significado físico de cada estado.
   \item Linealizar en torno a un punto de operación y obtener las matrices $A$, $B$, $C$, $D$.
-  \item Validar el modelo con la telemetría de los ensayos escalón (hecha en conjunto con ETN-902).
+  \item Comparar el modelo no lineal con la telemetría de los ensayos escalón mediante RMSE y FIT, y cuantificar el error de la linealización ante perturbaciones de frecuencia.
 \end{enumerate}
 
 \subsection{Bases de Datos (ETN-1000)}
@@ -53,12 +53,12 @@ en PostgreSQL para guardar la telemetría de la \planta.
 
 %=====================================================================
 \section{Alcance y seguridad}
-\begin{guia}
-La guía \textbf{prohíbe} aplicar a los actuadores escalones manuales de magnitud
-desproporcionada. Describa los límites que usó (frecuencia máxima, corriente máxima del motor,
-nivel máximo antes de que desborde) y cómo el auxiliar aprobó la señal antes del encendido
-(tarea~9 de la guía). Todos los ensayos son en \textbf{lazo abierto}.
-\end{guia}
+% \begin{guia}
+% La guía \textbf{prohíbe} aplicar a los actuadores escalones manuales de magnitud
+% desproporcionada. Describa los límites que usó (frecuencia máxima, corriente máxima del motor,
+% nivel máximo antes de que desborde) y cómo el auxiliar aprobó la señal antes del encendido
+% (tarea~9 de la guía). Todos los ensayos son en \textbf{lazo abierto}.
+% \end{guia}
 
 %=====================================================================
 
@@ -113,17 +113,17 @@ Por ello se adoptó el sensor ultrasónico como medición principal, y el de pre
 %=====================================================================
 \section{Marco teórico}
 \subsection{Sistemas de Control II (ETN-902)}
-\begin{guia}
-Explique brevemente, sin copiar libros enteros:
-\begin{itemize}[itemsep=1pt]
-  \item Identificación por caja negra frente a modelado fenomenológico.
-  \item La curva de reacción del proceso y el modelo de primer orden con tiempo muerto (FOPDT):
-        $G(s)=\dfrac{K e^{-t_d s}}{\tau s+1}$.
-  \item El método de Smith (instantes al 28.3~\% y al 63.2~\%) y el de Sundaresan--Krishnaswamy
-        (instantes al 35.3~\% y al 85.3~\%), con sus fórmulas.
-  \item Los índices de ajuste: RMSE y $\mathrm{FIT}=100\left(1-\frac{\|y-\hat y\|}{\|y-\bar y\|}\right)$~\%.
-\end{itemize}
-\end{guia}
+% \begin{guia}
+% Explique brevemente, sin copiar libros enteros:
+% \begin{itemize}[itemsep=1pt]
+%   \item Identificación por caja negra frente a modelado fenomenológico.
+%   \item La curva de reacción del proceso y el modelo de primer orden con tiempo muerto (FOPDT):
+%         $G(s)=\dfrac{K e^{-t_d s}}{\tau s+1}$.
+%   \item El método de Smith (instantes al 28.3~\% y al 63.2~\%) y el de Sundaresan--Krishnaswamy
+%         (instantes al 35.3~\% y al 85.3~\%), con sus fórmulas.
+%   \item Los índices de ajuste: RMSE y $\mathrm{FIT}=100\left(1-\frac{\|y-\hat y\|}{\|y-\bar y\|}\right)$~\%.
+% \end{itemize}
+% \end{guia}
 \textbf{Identificación por caja negra y modelado fenomenológico.} La identificación por
 \emph{caja negra} obtiene un modelo solo a partir de la relación entrada--salida medida, sin
 usar las leyes físicas de la planta. Es rápida y no requiere conocer los parámetros
@@ -164,7 +164,7 @@ El método de Smith utiliza puntos de la zona inicial e intermedia de la
 curva, mientras que Sundaresan--Krishnaswamy considera también una región
 más próxima al régimen permanente. La selección del modelo depende de su
 ajuste a los datos experimentales y de la coherencia física de los
-parámetros obtenidos ($\tau>0$ y $t_d\geq0$).
+parámetros obtenidos ($\tau>0$ y $t_d\geq0$). Véanse las referencias de Smith y Sundaresan--Krishnaswamy al final del informe.
 
 
 \textbf{Índices de ajuste.} Para comparar el modelo simulado $\hat y$ con los datos $y$ ($N$ muestras):
@@ -183,12 +183,12 @@ modelos sobre un mismo ensayo se busca minimizar el RMSE y maximizar el FIT.
 %=====================================================================
 
 \subsection{Aplicación de Técnicas de Control (ETN-1034)}
-\begin{guia}
-Repase: la representación en espacio de estados; qué es un estado (la memoria del sistema,
-asociada a un elemento que almacena energía); los puntos de equilibrio; la linealización por
-serie de Taylor (jacobianos); y las leyes físicas que usará (conservación de masa, Torricelli,
-leyes de afinidad de bombas, segunda ley de Newton para rotación).
-\end{guia}
+% \begin{guia}
+% Repase: la representación en espacio de estados; qué es un estado (la memoria del sistema,
+% asociada a un elemento que almacena energía); los puntos de equilibrio; la linealización por
+% serie de Taylor (jacobianos); y las leyes físicas que usará (conservación de masa, Torricelli,
+% leyes de afinidad de bombas, segunda ley de Newton para rotación).
+% \end{guia}
 %=====================================================================
 
 
@@ -210,7 +210,7 @@ Cada variable de estado se asocia a un \emph{elemento que almacena energía}:
 El número de elementos almacenadores independientes define el orden $n$ del sistema.
 
 \subsection{Representación en espacio de estados}
-Un sistema dinámico se describe con $n$ ecuaciones diferenciales de primer orden:
+Siguiendo la formulación de Ogata y de Aström y Murray (véanse las referencias), un sistema dinámico se describe con $n$ ecuaciones diferenciales de primer orden:
 \begin{equation}
   \dot x(t)=f\big(x(t),u(t)\big),\qquad y(t)=g\big(x(t),u(t)\big)
 \end{equation}
@@ -381,24 +381,24 @@ PostgreSQL ofrece dos tipos principales para el almacenamiento de marcas de tiem
 \parteasignatura{ETN-902}{Sistemas de Control II}
 \section{Desarrollo}
 \tarea{1}{Prueba de estímulo--respuesta}
-\begin{guia}
-\begin{enumerate}[itemsep=1pt]
-  \item Deje la planta en reposo y en una condición inicial conocida (por ejemplo, el tanque vacío
-        y la válvula de descarga con una apertura fija y anotada).
-  \item Elija la amplitud del escalón $\Delta u$: debe ser lo bastante grande para que la respuesta
-        supere el ruido del sensor, pero sin llegar a desbordes ni a la corriente máxima del motor.
-  \item Mantenga el escalón hasta que la salida llegue a régimen permanente (en la práctica,
-        unas 4 constantes de tiempo).
-  \item Repita el ensayo al menos dos veces para comprobar que se reproduce.
-\end{enumerate}
-Registre las condiciones de cada ensayo en la tabla.
-\end{guia}
-\begin{ejemplo}
-Ensayo \texttt{121610}: escalón de 0 a 25~Hz en el variador con la válvula de descarga abierta.
-El nivel subió de $-0.15$ a $17.55$~cm en unos 900~s y la corriente se mantuvo en $\approx2.1$~A.
-A frecuencias de 30~Hz o más, el nivel se satura en $\approx20.5$~cm. Esos ensayos no sirven
-para identificar un modelo lineal, porque la respuesta queda recortada.
-\end{ejemplo}
+% \begin{guia}
+% \begin{enumerate}[itemsep=1pt]
+%   \item Deje la planta en reposo y en una condición inicial conocida (por ejemplo, el tanque vacío
+%         y la válvula de descarga con una apertura fija y anotada).
+%   \item Elija la amplitud del escalón $\Delta u$: debe ser lo bastante grande para que la respuesta
+%         supere el ruido del sensor, pero sin llegar a desbordes ni a la corriente máxima del motor.
+%   \item Mantenga el escalón hasta que la salida llegue a régimen permanente (en la práctica,
+%         unas 4 constantes de tiempo).
+%   \item Repita el ensayo al menos dos veces para comprobar que se reproduce.
+% \end{enumerate}
+% Registre las condiciones de cada ensayo en la tabla.
+% \end{guia}
+% \begin{ejemplo}
+% Ensayo \texttt{121610}: escalón de 0 a 25~Hz en el variador con la válvula de descarga abierta.
+% El nivel subió de $-0.15$ a $17.55$~cm en unos 900~s y la corriente se mantuvo en $\approx2.1$~A.
+% A frecuencias de 30~Hz o más, el nivel se satura en $\approx20.5$~cm. Esos ensayos no sirven
+% para identificar un modelo lineal, porque la respuesta queda recortada.
+% \end{ejemplo}
 
 \begin{table}[H]
 \centering
@@ -426,23 +426,23 @@ La salida del tanque cerrada se reconoce porque, al parar la bomba, el nivel no 
 dos ensayos la electroválvula de descarga estaba desenergizada. Para la identificación solo se
 usan los ensayos con la salida abierta y sin saturación (22.5 y 25~Hz). El punto de 25~Hz se
 ensayó dos veces, pero con distinta condición de salida; queda pendiente repetir el escalón con
-la misma condición para comprobar la reproducibilidad.
+la misma condición para comprobar la reproducibilidad. Los ensayos seleccionados duraron aproximadamente 3.55 y 3.54 constantes de tiempo de los modelos elegidos, respectivamente; por ello el promedio final es una estimación del régimen permanente y no una comprobación de equilibrio exacto.
 
 \tarea{2}{Captura de datos de la planta}
-\begin{guia}
-Use el software de interfaz local (o un osciloscopio) para registrar $y(t)$ y $u(t)$, y
-exporte a CSV al menos estas columnas: \texttt{tiempo, entrada, salida}. Indique el periodo de
-adquisición. Grafique la curva de reacción con los ejes rotulados y sus unidades, y marque el
-instante del escalón. El CSV crudo es el \textbf{entregable 14}.
-\end{guia}
+% \begin{guia}
+% Use el software de interfaz local (o un osciloscopio) para registrar $y(t)$ y $u(t)$, y
+% exporte a CSV al menos estas columnas: \texttt{tiempo, entrada, salida}. Indique el periodo de
+% adquisición. Grafique la curva de reacción con los ejes rotulados y sus unidades, y marque el
+% instante del escalón. El CSV crudo es el \textbf{entregable 14}.
+% \end{guia}
 La telemetría se registró con el programa \texttt{prueba\_escalon.py}, que lee el PLC
 MicroLogix~1100 y el variador PowerFlex~4M con un periodo de adquisición $T_s=0.5$~s. Cada
 ensayo genera un CSV con las columnas \texttt{t\_s} (tiempo), \texttt{f\_ref\_Hz} y
 \texttt{f\_salida\_Hz} (entrada), \texttt{nivel\_cm} (salida, sensor ultrasónico),
 \texttt{nivel\_presion\_cm}, \texttt{corriente\_A}, \texttt{tension\_salida\_V} y
 \texttt{evento} (escalón, arranque, paro). Los archivos crudos
-\texttt{L4\_escalon\_20261006\_123706.csv} y \texttt{L4\_escalon\_20261006\_121610.csv} son el
-entregable~14. La Figura~\ref{fig:reaccion} muestra las dos curvas de reacción usadas.
+\texttt{L4\_escalon\_20261006\_123706.csv} y \texttt{L4\_escalon\_20261006\_121610.csv} se identifican como el
+entregable~14; deben adjuntarse en su formato original para permitir la reproducción de los cálculos. La Figura~\ref{fig:reaccion} muestra las dos curvas de reacción usadas.
 \pgfplotstableread{
 t h
 -2 -0.10
@@ -644,27 +644,27 @@ t h
 \end{figure}
 
 \tarea{3}{Identificación clásica (Smith / Sundaresan)}
-\begin{guia}
-\begin{enumerate}[itemsep=1pt]
-  \item Calcule la ganancia $K=\dfrac{\Delta y}{\Delta u}=\dfrac{y_\infty-y_0}{u_f-u_0}$.
-  \item Normalice la respuesta y busque los instantes en que alcanza cada porcentaje (medidos desde el escalón).
-  \item \textbf{Smith:} $\tau = 1.5\,(t_{63.2}-t_{28.3})$, $t_d = t_{63.2}-\tau$.
-  \item \textbf{Sundaresan:} $\tau = 0.67\,(t_{85.3}-t_{35.3})$, $t_d = 1.3\,t_{35.3}-0.29\,t_{85.3}$.
-  \item Simule los dos modelos con la misma entrada, superpóngalos a los datos y calcule el RMSE y el FIT.
-        Elija el mejor y justifique la elección.
-\end{enumerate}
-Si $t_d$ sale \emph{negativo}, la curva no tiene un tiempo muerto apreciable y se toma $t_d=0$.
-Coméntelo en el informe.
-\end{guia}
-\begin{ejemplo}
-Con el ensayo \texttt{121610} (escalón de 25~Hz):
-$K = 17.70/25 = 0.708$~cm/Hz; $t_{28.3}=88$~s, $t_{35.3}=119$~s, $t_{63.2}=292$~s, $t_{85.3}=516$~s.
-\begin{itemize}[itemsep=0pt]
-  \item Smith: $\tau=304.5$~s, $t_d=-13$~s $\Rightarrow t_d\approx0$.
-  \item Sundaresan: $\tau=266$~s, $t_d=5.1$~s.
-\end{itemize}
-Resultado (Smith): $G(s)=\dfrac{0.708}{304.5\,s+1}$.
-\end{ejemplo}
+% \begin{guia}
+% \begin{enumerate}[itemsep=1pt]
+%   \item Calcule la ganancia $K=\dfrac{\Delta y}{\Delta u}=\dfrac{y_\infty-y_0}{u_f-u_0}$.
+%   \item Normalice la respuesta y busque los instantes en que alcanza cada porcentaje (medidos desde el escalón).
+%   \item \textbf{Smith:} $\tau = 1.5\,(t_{63.2}-t_{28.3})$, $t_d = t_{63.2}-\tau$.
+%   \item \textbf{Sundaresan:} $\tau = 0.67\,(t_{85.3}-t_{35.3})$, $t_d = 1.3\,t_{35.3}-0.29\,t_{85.3}$.
+%   \item Simule los dos modelos con la misma entrada, superpóngalos a los datos y calcule el RMSE y el FIT.
+%         Elija el mejor y justifique la elección.
+% \end{enumerate}
+% Si $t_d$ sale \emph{negativo}, la curva no tiene un tiempo muerto apreciable y se toma $t_d=0$.
+% Coméntelo en el informe.
+% \end{guia}
+% \begin{ejemplo}
+% Con el ensayo \texttt{121610} (escalón de 25~Hz):
+% $K = 17.70/25 = 0.708$~cm/Hz; $t_{28.3}=88$~s, $t_{35.3}=119$~s, $t_{63.2}=292$~s, $t_{85.3}=516$~s.
+% \begin{itemize}[itemsep=0pt]
+%   \item Smith: $\tau=304.5$~s, $t_d=-13$~s $\Rightarrow t_d\approx0$.
+%   \item Sundaresan: $\tau=266$~s, $t_d=5.1$~s.
+% \end{itemize}
+% Resultado (Smith): $G(s)=\dfrac{0.708}{304.5\,s+1}$.
+% \end{ejemplo}
 
 \textbf{Cálculo con los datos.} Los porcentajes se buscaron sobre el nivel suavizado con una
 media móvil de 5 muestras (2.5~s), y $y_\infty$ es el promedio de los últimos 60~s antes del
@@ -677,20 +677,61 @@ paro. Los tiempos se miden desde el escalón.
         $K=17.73/25=0.709$~cm/Hz; $t_{28.3}=89.0$~s, $t_{35.3}=120.0$~s, $t_{63.2}=291.5$~s,
         $t_{85.3}=512.0$~s.
 \end{itemize}
-Cuando $t_d$ salió negativo se tomó $t_d=0$ para simular. El RMSE y el FIT se calcularon entre
+Sustituyendo los tiempos anteriores en las expresiones del marco teórico se obtiene:
+\begin{align*}
+\tau_{S,22.5}&=1.5(241-83.5)=236.25~\mathrm{s},&
+t_{d,S,22.5}&=241-236.25=4.75~\mathrm{s},\\
+\tau_{SK,22.5}&=0.67(459-99.5)=240.865~\mathrm{s},&
+t_{d,SK,22.5}&=1.3(99.5)-0.29(459)=-3.76~\mathrm{s},\\
+\tau_{S,25}&=1.5(291.5-89)=303.75~\mathrm{s},&
+t_{d,S,25}&=291.5-303.75=-12.25~\mathrm{s},\\
+\tau_{SK,25}&=0.67(512-120)=262.64~\mathrm{s},&
+t_{d,SK,25}&=1.3(120)-0.29(512)=7.52~\mathrm{s}.
+\end{align*}
+Los valores tabulados conservan la precisión del informe original. Cuando $t_d$ salió negativo se tomó $t_d=0$ para simular; ello no demuestra ausencia de retardo físico. El RMSE y el FIT se calcularon entre
 el escalón y el paro de la bomba (Tabla~\ref{tab:modelos902}).
 
-\begin{lstlisting}[language=Matlab,caption={Plantilla en MATLAB para identificar y validar el modelo.}]
-d  = readtable('ensayo.csv');               % columnas: t, u, y
-t  = d.t - d.t(1);  u = d.u;  y = d.y;
-K  = (mean(y(end-60:end)) - y(1)) / (u(end) - u(1));
-yn = (y - y(1)) / (mean(y(end-60:end)) - y(1));
-tx = @(p) t(find(yn >= p, 1));               % instante del porcentaje p
-tau = 1.5*(tx(0.632) - tx(0.283));  td = max(tx(0.632) - tau, 0);   % Smith
-G   = tf(K, [tau 1], 'InputDelay', td);
-ym  = lsim(G, u - u(1), t) + y(1);
-FIT = 100*(1 - norm(y - ym)/norm(y - mean(y)))
+\begin{lstlisting}[language=Matlab,caption={Procedimiento MATLAB propuesto para reproducir la identificacion y el ajuste.}]
+files = {'L4_escalon_20261006_123706.csv', ...
+         'L4_escalon_20261006_121610.csv'};
+uf = [22.5 25]; dur = [840 930];
+for j = 1:2
+    d = readtable(files{j});
+    i0 = find(d.f_ref_Hz >= uf(j)-0.01,1);
+    assert(~isempty(i0),'Escalon no encontrado');
+    t = d.t_s-d.t_s(i0);
+    ix = t>=0 & t<dur(j) & d.f_ref_Hz>=uf(j)-0.01;
+    y = d.nivel_cm(ix); t = t(ix);
+    y0 = d.nivel_cm(i0);
+    yf = mean(y(t>=t(end)-60));
+    K = (yf-y0)/uf(j);
+    yn = (movmean(y,5)-y0)/(yf-y0);
+    p = [.283 .353 .632 .853];
+    tx = zeros(1,4);
+    for k=1:4
+        q=find(yn>=p(k),1);
+        assert(~isempty(q),'Cruce no encontrado');
+        tx(k)=t(q);
+    end
+    tau=[1.5*(tx(3)-tx(1)), ...
+         .67*(tx(4)-tx(2))];
+    td=[tx(3)-tau(1),1.3*tx(2)-.29*tx(4)];
+    assert(all(tau>0),'Constante no valida');
+    figure; plot(t,y,'.'); hold on
+    for m=1:2
+        ym=y0+K*uf(j)*(1-exp(-max(t-max(td(m),0),0)/tau(m)));
+        RMSE=sqrt(mean((y-ym).^2));
+        FIT=100*(1-norm(y-ym)/norm(y-mean(y)));
+        disp([uf(j),m,K,tau(m),td(m),RMSE,FIT])
+        plot(t,ym)
+    end
+    xlabel('Tiempo [s]'); ylabel('Nivel [cm]');
+    legend('Datos','Smith','Sundaresan'); grid on
+end
 \end{lstlisting}
+El listado es una propuesta de reproducción con los CSV originales; debe comprobarse el
+instante de inicio y la definición de $y_0$ antes de contrastar los índices tabulados.
+No constituye evidencia de una nueva ejecución de MATLAB.
 
 \begin{table}[H]
 \centering
@@ -711,13 +752,13 @@ Sundaresan, 25~Hz & 0.709 & 262.6 & 7.5 & 0.38 & 92.0 \\
 
 \textbf{Modelo elegido.} En el ensayo de 22.5~Hz, el más cercano a la zona lineal, los dos
 métodos coinciden ($\tau$ difiere en un 2~\% y el FIT en 0.1 puntos). Se adopta el de Smith
-porque da un tiempo muerto positivo y físicamente coherente con el transporte en la tubería:
+por su FIT ligeramente superior y su retardo no negativo, sin atribuir significancia física a una diferencia tan pequeña:
 \begin{equation}
   \boxed{G(s)=\frac{0.437\,e^{-4.8\,s}}{236.2\,s+1}\quad\left[\frac{\mathrm{cm}}{\mathrm{Hz}}\right]}
 \end{equation}
 En el ensayo de 25~Hz el de Sundaresan es claramente mejor (FIT 92.0~\% frente a 86.4~\%),
-porque la curva tiene una cola más lenta que la de un primer orden y Smith, que solo usa la
-parte inicial, sobrestima $\tau$.
+según los índices consignados. La diferencia entre las constantes de tiempo evidencia la
+dependencia del ajuste respecto a los puntos de la curva empleados.
 
 %=====================================================================
 
@@ -725,61 +766,61 @@ parte inicial, sobrestima $\tau$.
 \parteasignatura{ETN-1034}{Aplicación de Técnicas de Control}
 \section{Desarrollo}
 \tarea{4}{Ecuaciones de estado analíticas}
-\begin{guia}
-\begin{enumerate}[itemsep=1pt]
-  \item Enumere las \textbf{hipótesis} del modelo: fluido incompresible, sección constante, inercia
-        del agua en la tubería despreciable, etc.
-  \item Escriba la ley física de cada elemento:
-  \begin{itemize}[itemsep=0pt]
-    \item Tanque (balance de masa): $A_t\,\dot h = Q_{in}-Q_{out}$.
-    \item Descarga (Torricelli): $Q_{out}=C_d a_o\sqrt{2g(h+H)}$.
-    \item Bomba centrífuga (afinidad): $Q_{in}\propto n$, $T_b\propto n^2$.
-    \item Motor (torque e inercia): $J\dot\omega = T_e - T_b - b\,\omega$.
-  \end{itemize}
-  \item Combine las leyes en la forma $\dot x = F(x,u)$, $y=g(x)$.
-  \item Calcule los puntos de equilibrio ($\dot x=0$).
-  \item Obtenga los parámetros con los datos (descarga libre, ensayos con la válvula cerrada,
-        rampa del variador) y valide el modelo no lineal simulándolo.
-\end{enumerate}
-\end{guia}
-\begin{ejemplo}
-Modelo obtenido para la planta de nivel con $x=[\,h\;\;f_m\,]^T$ y $u=f_{ref}$:
-\[
-\dot x_1 = k_f x_2 + k_0 - c\sqrt{x_1+H},\qquad \dot x_2 = \tfrac{1}{\tau_a}(u-x_2),
-\]
-con $k_f=8.446\times10^{-3}$~cm/(s$\cdot$Hz), $k_0=-0.0708$~cm/s, $c=0.0259$~cm$^{1/2}$/s,
-$H=11.1$~cm y $\tau_a=1.77$~s. El error RMS en la validación es de 0.3 a 1.2~cm. El desarrollo
-completo está en el documento \texttt{modelo\_planta\_nivel.pdf}.
-\end{ejemplo}
+% \begin{guia}
+% \begin{enumerate}[itemsep=1pt]
+%   \item Enumere las \textbf{hipótesis} del modelo: fluido incompresible, sección constante, inercia
+%         del agua en la tubería despreciable, etc.
+%   \item Escriba la ley física de cada elemento:
+%   \begin{itemize}[itemsep=0pt]
+%     \item Tanque (balance de masa): $A_t\,\dot h = Q_{in}-Q_{out}$.
+%     \item Descarga (Torricelli): $Q_{out}=C_d a_o\sqrt{2g(h+H)}$.
+%     \item Bomba centrífuga (afinidad): $Q_{in}\propto n$, $T_b\propto n^2$.
+%     \item Motor (torque e inercia): $J\dot\omega = T_e - T_b - b\,\omega$.
+%   \end{itemize}
+%   \item Combine las leyes en la forma $\dot x = F(x,u)$, $y=g(x)$.
+%   \item Calcule los puntos de equilibrio ($\dot x=0$).
+%   \item Obtenga los parámetros con los datos (descarga libre, ensayos con la válvula cerrada,
+%         rampa del variador) y valide el modelo no lineal simulándolo.
+% \end{enumerate}
+% \end{guia}
+% \begin{ejemplo}
+% Modelo obtenido para la planta de nivel con $x=[\,h\;\;f_m\,]^T$ y $u=f_{ref}$:
+% \[
+% \dot x_1 = k_f x_2 + k_0 - c\sqrt{x_1+H},\qquad \dot x_2 = \tfrac{1}{\tau_a}(u-x_2),
+% \]
+% con $k_f=8.446\times10^{-3}$~cm/(s$\cdot$Hz), $k_0=-0.0708$~cm/s, $c=0.0259$~cm$^{1/2}$/s,
+% $H=11.1$~cm y $\tau_a=1.77$~s. El error RMS en la validación es de 0.3 a 1.2~cm. El desarrollo
+% completo está en el documento \texttt{modelo\_planta\_nivel.pdf}.
+% \end{ejemplo}
 El desarrollo de las tareas~4 y~5 se presenta a continuación de las indicaciones de la tarea~5.
 
 \tarea{5}{Obtención de matrices}
-\begin{guia}
-\begin{enumerate}[itemsep=1pt]
-  \item Defina las variables de desviación $\delta x=x-\bar x$, $\delta u=u-\bar u$.
-  \item Calcule los jacobianos $A=\partial F/\partial x$, $B=\partial F/\partial u$,
-        $C=\partial g/\partial x$, $D=\partial g/\partial u$, primero en forma simbólica y luego
-        evaluados en el punto de operación.
-  \item \textbf{Defina explícitamente el significado físico de cada componente de $x(t)$}
-        (lo pide la guía). Use una tabla con: estado, magnitud, unidad, energía que almacena y
-        sensor que lo mide.
-  \item Explique el significado de cada elemento de $A$ y $B$ (por ejemplo, $a_{11}<0$ es la
-        autorregulación del tanque).
-  \item Compare el modelo lineal con el no lineal ante escalones pequeños y grandes.
-\end{enumerate}
-El docente audita en persona la consistencia de las matrices (tarea~11), así que debe poder
-derivarlas a mano.
-\end{guia}
-\begin{ejemplo}
-Matrices en el punto $\bar u=25$~Hz, $\bar h=18.2$~cm:
-\[
-A=\begin{bmatrix}-0.002393 & 0.008446\\ 0 & -0.5647\end{bmatrix},\;
-B=\begin{bmatrix}0\\0.5647\end{bmatrix},\;
-C=\begin{bmatrix}1&0\\0&1\end{bmatrix},\; D=0 .
-\]
-$x_1=\delta h$ (agua almacenada, energía potencial; la mide el sensor ultrasónico).
-$x_2=\delta f_m$ (velocidad del motor--bomba, energía cinética; la informa el variador).
-\end{ejemplo}
+% \begin{guia}
+% \begin{enumerate}[itemsep=1pt]
+%   \item Defina las variables de desviación $\delta x=x-\bar x$, $\delta u=u-\bar u$.
+%   \item Calcule los jacobianos $A=\partial F/\partial x$, $B=\partial F/\partial u$,
+%         $C=\partial g/\partial x$, $D=\partial g/\partial u$, primero en forma simbólica y luego
+%         evaluados en el punto de operación.
+%   \item \textbf{Defina explícitamente el significado físico de cada componente de $x(t)$}
+%         (lo pide la guía). Use una tabla con: estado, magnitud, unidad, energía que almacena y
+%         sensor que lo mide.
+%   \item Explique el significado de cada elemento de $A$ y $B$ (por ejemplo, $a_{11}<0$ es la
+%         autorregulación del tanque).
+%   \item Compare el modelo lineal con el no lineal ante escalones pequeños y grandes.
+% \end{enumerate}
+% El docente audita en persona la consistencia de las matrices (tarea~11), así que debe poder
+% derivarlas a mano.
+% \end{guia}
+% \begin{ejemplo}
+% Matrices en el punto $\bar u=25$~Hz, $\bar h=18.2$~cm:
+% \[
+% A=\begin{bmatrix}-0.002393 & 0.008446\\ 0 & -0.5647\end{bmatrix},\;
+% B=\begin{bmatrix}0\\0.5647\end{bmatrix},\;
+% C=\begin{bmatrix}1&0\\0&1\end{bmatrix},\; D=0 .
+% \]
+% $x_1=\delta h$ (agua almacenada, energía potencial; la mide el sensor ultrasónico).
+% $x_2=\delta f_m$ (velocidad del motor--bomba, energía cinética; la informa el variador).
+% \end{ejemplo}
 
 %=====================================================================
 
@@ -800,7 +841,19 @@ independiente del nivel, dado que este varía solo unos 20~cm.
 \end{align}
 $H$ es la columna de agua equivalente de la tubería de descarga. Se incluye porque el vaciado
 medido es casi lineal y no se detiene cuando $h\to0$. El término $k_0<0$ representa la altura
-estática que la bomba debe vencer: por debajo de $f_{min}=-k_0/k_f$ no hay caudal.
+estática que la bomba debe vencer. La aproximación afín predice caudal nulo en
+$f_{min}=-k_0/k_f\approx8.39$~Hz; por debajo de ese valor no debe interpretarse
+el caudal negativo como flujo físico. Este umbral de la bomba no equivale al
+umbral de llenado neto del tanque con descarga abierta.
+
+La ecuación mecánica de referencia es
+$J\dot\omega=T_e-T_b-b\omega$, donde $J$ es la inercia equivalente, $T_e$ el
+par electromagnético, $T_b$ el par resistente de la bomba y $b$ el coeficiente
+de fricción viscosa. Las leyes de afinidad aproximan $Q_{in}\propto n$ y
+$T_b\propto n^2$ bajo condiciones semejantes. Como no se dispone de mediciones
+directas de par ni velocidad del rotor, se utiliza la frecuencia de salida
+del variador como variable representativa y una dinámica efectiva de primer
+orden. Esta aproximación no identifica por separado los parámetros mecánicos.
 
 \textbf{Modelo de estado no lineal.} Con $x=[\,h\;\;f_m\,]^T$, $u=f_{ref}$ y la medición del
 sensor ultrasónico como salida:
@@ -813,11 +866,21 @@ sensor ultrasónico como salida:
 \qquad
 y = x_1 }
 \end{equation}
-El modelo es válido para $0\le x_1\le h_{max}\approx20.5$~cm, que es el nivel máximo observado
-con la válvula abierta.
+Las ecuaciones describen la región interior de operación con descarga abierta.
+Para una simulación físicamente admisible fuera de esa región se propone
+limitar $q_{in}=\max(0,k_f x_2+k_0)$ e impedir que $\dot h<0$ cuando $h=0$.
+El nivel observado de saturación, aproximadamente 20.5~cm, no está incorporado
+en las ecuaciones anteriores; su modelado requiere caracterizar el mecanismo
+de limitación. Estas extensiones no se atribuyen a las simulaciones originales.
 
-\textbf{Parámetros identificados.} Se obtuvieron por mínimos cuadrados con los ensayos del
-6/10/2026 (Tabla~\ref{tab:param1034}).
+\textbf{Parámetros identificados.} El informe registra un ajuste por mínimos cuadrados con los ensayos del
+6/10/2026 (Tabla~\ref{tab:param1034}). Para reproducirlo, en el vaciado se puede
+minimizar $\sum_i[\dot h_i+c\sqrt{h_i+H}]^2$; en el llenado con descarga cerrada,
+$\sum_i[\dot h_i-k_f f_{m,i}-k_0]^2$. Para el actuador se puede minimizar el
+error entre la frecuencia registrada y la respuesta de primer orden a la
+consigna. Estas expresiones describen un procedimiento de reproducción;
+los registros originales y el código de ajuste son necesarios para comprobar
+los parámetros tabulados.
 
 \begin{table}[H]
 \centering
@@ -845,7 +908,9 @@ rango de validez (22.5 y 25~Hz), el error RMS frente al nivel medido es de 0.68 
 \begin{equation}
   \bar x_2=\bar u,\qquad \bar x_1=\left(\frac{k_f\,\bar u+k_0}{c}\right)^2-H
 \end{equation}
-Se elige el punto de operación $\bar u=25$~Hz. Para él, $\bar x_1=\bar h=18.21$~cm (medido:
+La solución exige $k_f\bar u+k_0\ge0$ y un nivel de equilibrio dentro de
+la región física. Se elige el punto de operación $\bar u=25$~Hz para evaluar
+las matrices; posteriormente se analiza la linealización a 22.5~Hz. Para él, $\bar x_1=\bar h=18.21$~cm (medido:
 $\approx17.5$~cm) y $\bar x_2=25$~Hz.
 
 %---------------------------------------------------------------------
@@ -867,9 +932,10 @@ Componente & Magnitud & Significado físico & Unidad \\
 $x_1=h$ & Nivel del agua en el tanque superior &
   Volumen almacenado ($V=A_t\,h$) y su energía potencial. Es la variable controlada; la mide
   el sensor ultrasónico (LT). & cm \\[3pt]
-$x_2=f_m$ & Velocidad del motor--bomba, expresada en Hz &
-  Energía cinética del rotor y del impulsor. Fija el caudal que entrega la bomba; se mide con
-  la frecuencia de salida del variador (d001). & Hz \\[3pt]
+$x_2=f_m$ & Frecuencia de salida del variador (Hz) &
+  Variable representativa de la dinámica del rotor y del impulsor, asociada
+  a su energía cinética. La informa el variador (d001); no es una medición
+  directa de velocidad mecánica. & Hz \\[3pt]
 $u=f_{ref}$ & Consigna de frecuencia &
   Entrada manipulable que se envía al variador. & Hz \\
 \bottomrule
@@ -877,7 +943,12 @@ $u=f_{ref}$ & Consigna de frecuencia &
 \end{table}
 
 \textbf{Linealización.} Con las variables de desviación $\delta x=x-\bar x$ y
-$\delta u=u-\bar u$, los jacobianos del modelo no lineal son:
+$\delta u=u-\bar u$, se obtiene mediante Taylor de primer orden
+$\delta\dot x=A\delta x+B\delta u$, $\delta y=C\delta x+D\delta u$.
+En particular, $\partial F_1/\partial x_1=-c/(2\sqrt{x_1+H})$,
+$\partial F_1/\partial x_2=k_f$, $\partial F_2/\partial x_1=0$,
+$\partial F_2/\partial x_2=-1/\tau_a$ y $\partial F_2/\partial u=1/\tau_a$.
+Los jacobianos evaluados en el equilibrio son:
 \begin{equation}
   A=\begin{bmatrix}
       -\dfrac{c}{2\sqrt{\bar x_1+H}} & k_f\\[8pt]
@@ -905,17 +976,19 @@ $\delta u=u-\bar u$, los jacobianos del modelo no lineal son:
         aumenta el caudal de salida y frena la subida. La constante de tiempo es $\tau_h=418$~s.
   \item $a_{12}=k_f$: ganancia de la bomba. Cada Hz extra aumenta la velocidad de llenado en
         $0.0084$~cm/s.
-  \item $a_{21}=0$: el nivel no afecta la velocidad del motor.
+  \item $a_{21}=0$: se desprecia la influencia del nivel sobre la dinámica del actuador.
+  \item $b_1=0$: la consigna actúa sobre el nivel indirectamente mediante el actuador.
   \item $a_{22}=-1/\tau_a$ y $b_2=1/\tau_a$: dinámica de la rampa del variador, con $\tau_a=1.77$~s.
 \end{itemize}
 
 Como $A$ es triangular, sus autovalores son $\lambda_1=-0.002393$ y $\lambda_2=-0.5647$~s$^{-1}$.
-Ambos son reales y negativos, por lo que la planta es estable en lazo abierto. Además, la
+Ambos son reales y negativos, por lo que el equilibrio del modelo linealizado
+es localmente asintóticamente estable en lazo abierto. Además, la
 dinámica del tanque es unas 236 veces más lenta que la del actuador.
 
 \textbf{Función de transferencia equivalente.}
 \begin{equation}
-  G(s)=C\,(sI-A)^{-1}B=\frac{3.53}{(417.9\,s+1)(1.77\,s+1)}
+  G(s)=C\,(sI-A)^{-1}B+D=\frac{3.53}{(417.9\,s+1)(1.77\,s+1)}
   \;\approx\;\frac{3.53}{417.9\,s+1}~~\left[\frac{\mathrm{cm}}{\mathrm{Hz}}\right]
 \end{equation}
 La ganancia incremental $K=k_f\,\tau_h=3.53$~cm/Hz y la constante $\tau_h$ dependen del punto
@@ -1312,8 +1385,7 @@ Constante de tiempo, escalón 0 $\to$ 22.5~Hz [s] & 236 (Smith) & 257 a 355 \\
         ella, y el modelo no lineal reproduce la ganancia secante (0.447~cm/Hz).
   \item La constante de tiempo local del tanque, $\tau_h=2\sqrt{h+H}/c$, crece con el nivel: vale
         257~s con el tanque vacío y 355~s a 10~cm. El escalón 0 $\to$ 22.5~Hz recorre todo ese
-        rango, por lo que la $\tau=236$~s del FOPDT es un valor efectivo del gran escalón, algo
-        menor porque además la bomba entrega su caudal máximo al inicio.
+        rango, por lo que la $\tau=236$~s del FOPDT es un valor efectivo del gran escalón, menor que el intervalo de constantes locales calculadas; esta diferencia requiere comprobación experimental.
   \item Conclusión: los dos modelos son coherentes en el régimen permanente y en la ganancia
         incremental. Para comparar también la constante de tiempo con la linealización, se
         recomienda repetir el ensayo con escalones pequeños ($\pm1$~Hz) alrededor de 22.5~Hz,
@@ -1325,11 +1397,11 @@ La arquitectura de datos diseñada en ETN-1000 articula directamente con las asi
 
 
 \subsection{Resultados --- ETN-902}
-\begin{guia}
-Presente la figura con los datos y los dos modelos superpuestos, y discuta:
-¿se puede considerar lineal la planta en el rango ensayado? ¿Hay saturaciones? ¿Cuál es el
-efecto del ruido sobre los instantes $t_{28}$ y $t_{35}$? ¿Coinciden los dos métodos?
-\end{guia}
+% \begin{guia}
+% Presente la figura con los datos y los dos modelos superpuestos, y discuta:
+% ¿se puede considerar lineal la planta en el rango ensayado? ¿Hay saturaciones? ¿Cuál es el
+% efecto del ruido sobre los instantes $t_{28}$ y $t_{35}$? ¿Coinciden los dos métodos?
+% \end{guia}
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}
@@ -1357,8 +1429,8 @@ efecto del ruido sobre los instantes $t_{28}$ y $t_{35}$? ¿Coinciden los dos m�
         salida abierta (Tabla~\ref{tab:ensayos902}) tiene tres zonas: una zona muerta por debajo
         de unos 20~Hz, una zona útil muy estrecha entre 20 y 25~Hz, donde el nivel pasa de
         $\approx0$ a 17.5~cm, y una saturación en 20--21~cm desde 30~Hz. La ganancia secante
-        cambia de 0.437 (22.5~Hz) a 0.709~cm/Hz (25~Hz). El modelo lineal solo vale para
-        variaciones pequeñas alrededor de un punto de operación de 22.5~Hz.
+        cambia de 0.437 (22.5~Hz) a 0.709~cm/Hz (25~Hz). El FOPDT caracteriza el escalón ensayado; su validez para pequeñas variaciones
+        alrededor de 22.5~Hz requiere ensayos adicionales.
   \item \textbf{Saturaciones.} A 30, 35 y 40~Hz el nivel se recorta en 19.8--20.8~cm. Si se
         aplican igualmente los métodos, salen $\tau$ de 150, 91 y 67~s con FIT de solo 77--82~\%:
         esas constantes miden la llegada a la saturación, no la dinámica del tanque, y no se usan.
@@ -1366,19 +1438,19 @@ efecto del ruido sobre los instantes $t_{28}$ y $t_{35}$? ¿Coinciden los dos m�
         de 0.16--0.18~cm, el 1--2~\% de $\Delta y$. En la zona del 28~\% y del 35~\% la pendiente
         de la curva es de unos 0.04~cm/s, así que sin filtrar el ruido podría adelantar esos
         instantes hasta unos 5--10~s y, con ellos, cambiar $t_d$ en la misma medida. Por eso se
-        suavizó con una media móvil de 2.5~s, mucho menor que $\tau$. El tiempo muerto obtenido
-        (de $-12$ a 7.5~s) está dentro de esa incertidumbre: la planta prácticamente no tiene
-        tiempo muerto.
+        suavizó con una media móvil de 2.5~s, mucho menor que $\tau$. El tiempo muerto estimado
+        (de $-12$ a 7.5~s) es pequeño respecto a la constante de tiempo y sensible al ruido;
+        no se puede establecer con precisión su valor físico.
   \item \textbf{¿Coinciden los dos métodos?} A 22.5~Hz sí (FIT 92.8 y 92.7~\%). A 25~Hz
-        Sundaresan ajusta mejor (92.0 frente a 86.4~\%), porque el nivel se acerca a la zona de
-        saturación y la cola es más lenta que la de un primer orden.
+        Sundaresan ajusta mejor (92.0 frente a 86.4~\%). Los índices corresponden a los
+        mismos ensayos empleados para identificar los modelos, no a una validación independiente.
 \end{itemize}
 
 \subsection{Resultados --- ETN-1034}
-\begin{guia}
-Muestre una figura del modelo no lineal frente a los datos y otra del modelo lineal frente al no
-lineal. Discuta el rango de validez de la linealización y cómo cambia $A$ con el punto de operación.
-\end{guia}
+% \begin{guia}
+% Muestre una figura del modelo no lineal frente a los datos y otra del modelo lineal frente al no
+% lineal. Discuta el rango de validez de la linealización y cómo cambia $A$ con el punto de operación.
+% \end{guia}
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}
@@ -1433,14 +1505,17 @@ Ensayo & $u$ [Hz] & RMSE [cm] & FIT [\%] & Nivel final medido / modelo [cm] \\
 \end{table}
 El FIT del modelo de estado (77--79~\%) es menor que el del FOPDT (92~\%) porque es un único
 modelo con cinco parámetros para todos los ensayos, mientras que cada FOPDT se ajusta a su propio
-escalón. A cambio, el modelo de estado explica la zona muerta, la saturación de la ganancia y el
-vaciado, que el FOPDT no describe.
+escalón. El modelo de estado representa la dependencia hidráulica del nivel y el vaciado
+en su región de aplicación, pero no reproduce por sí solo la saturación ni
+la zona muerta completa. Los índices consignados son comparaciones con los
+ensayos empleados en el ajuste, no una validación independiente.
 
 \textbf{Modelo lineal frente al no lineal.} Alrededor de 22.5~Hz, el error del modelo lineal en
 régimen permanente es de $-3.4$~\% y $+3.7$~\% para $\delta u=\pm1$~Hz, y de $-8.1$~\% y
 $+9.7$~\% para $\pm2.5$~Hz. La asimetría se debe a la raíz de Torricelli: al subir el nivel el
 tanque se vuelve más lento y de mayor ganancia. Se fija como rango de validez de la
-linealización $|\delta u|\le1$~Hz ($|\delta h|\lesssim3$~cm), con error menor que el 5~\%.
+linealización $|\delta u|\le1$~Hz ($|\delta h|\lesssim3$~cm), con error menor que el 5~\% en la comparación de modelos reportada, no como
+garantía experimental para cualquier perturbación.
 
 \textbf{Variación de $A$ con el punto de operación.} Como muestra la Tabla~\ref{tab:Avar}, al
 pasar de 20 a 25~Hz el polo del tanque se desplaza de $-0.00342$ a $-0.00239$~s$^{-1}$
@@ -1480,7 +1555,7 @@ La siguiente lista es la \emph{Definition of Done}: todo debe estar marcado ante
 \end{itemize}
 \textbf{Evidencia adicional --- ETN-1034}
 \begin{itemize}[itemsep=1pt]
-  \item[$\square$] Tabla con el significado físico de cada estado.
+  \item[$\checkmark$] Tabla con el significado físico de cada estado.
   \item[$\square$] Validación del modelo con el CSV del ensayo \textbf{(14)}, compartido con ETN-902.
 \end{itemize}
 \textbf{Evidencia adicional --- ETN-1000}
