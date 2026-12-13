@@ -32,7 +32,41 @@ apuntar a problemas concretos que hayan observado: ruido, saturaciones, latencia
   modelo con datos experimentales independientes.
   Asimismo, se recomienda evitar la región de saturación
   observada en los ensayos de 30 a 40~Hz.
-  \item \completar
+  
+  \item \textbf{Modelado fenomenológico y representación
+  	en espacio de estados (ETN-1034):}
+  
+  Mediante el balance de masa, la ecuación de Torricelli
+  y la aproximación de la dinámica del conjunto
+  variador--motor--bomba, se obtuvo un modelo no lineal
+  de segundo orden, cuyos estados corresponden al nivel
+  del tanque superior y a la frecuencia de salida
+  del variador.
+  
+  La comparación del modelo no lineal con los datos
+  experimentales presentó valores de RMSE de 0.68 y
+  1.15~cm, con índices FIT de 77.0 y 78.5~\% para
+  los ensayos de 22.5 y 25~Hz, respectivamente.
+  
+  Mediante la linealización por jacobianos alrededor
+  del punto de operación de 25~Hz se obtuvieron las
+  matrices $A$, $B$, $C$ y $D$. Los autovalores
+  $\lambda_1=-0.002393$~s$^{-1}$ y
+  $\lambda_2=-0.5647$~s$^{-1}$ demuestran la estabilidad
+  asintótica local del modelo linealizado.
+  
+  Se determinó que la dinámica hidráulica es
+  considerablemente más lenta que la del actuador,
+  con constantes de tiempo de aproximadamente
+  418 y 1.77~s, respectivamente.
+  
+  Se recomienda realizar ensayos con perturbaciones
+  de frecuencia de $\pm1$~Hz alrededor del punto
+  de operación de 22.5~Hz, verificar experimentalmente
+  la linealización e incorporar las restricciones
+  físicas de caudal y saturación en futuras versiones
+  del modelo.
+  
   \item \textbf{Estructuración física e integridad de base de datos (ETN-1000):} Se implementó exitosamente en PostgreSQL~16 el esquema físico \texttt{plantanivel} compuesto por 9 tablas normalizadas en 3FN y 10 restricciones de llave foránea con reglas \texttt{ON DELETE RESTRICT} y \texttt{ON UPDATE CASCADE}. Las pruebas de inyección y verificación confirmaron el 100\% de bloqueo ante intentos de borrado de entidades padre con registros dependientes y la propagación automática ante actualizaciones de clave, asegurando la trazabilidad temporal con precisión de milisegundos (\texttt{TIMESTAMPTZ(3)}) acorde al periodo de muestreo experimental de $0.5\text{ s}$.
 \end{enumerate}
 
@@ -57,6 +91,25 @@ K. R. Sundaresan y P. R. Krishnaswamy,
 	in time, frequency, and Laplace domains},
 The Canadian Journal of Chemical Engineering,
 vol. 56, pp. 257--262, 1978.
+%------------------
+
+%------------------ ETN-1034
+
+\bibitem{ogata1034}
+K. Ogata, \textit{Modern Control Engineering},
+5.ª ed. Prentice Hall, 2010.
+
+\bibitem{astrom1034}
+K. J. Aström y R. M. Murray,
+\textit{Feedback Systems: An Introduction for
+	Scientists and Engineers}.
+Princeton University Press, 2008.
+
+\bibitem{matlab1034}
+MathWorks, \textit{Control System Toolbox Documentation}.
+[En línea]. Disponible en:
+\url{https://www.mathworks.com/help/control/}
+
 %------------------
 
 %------------------BASE DE DATOS
@@ -88,7 +141,33 @@ seleccionados para la identificación experimental son:
 El procedimiento de identificación y comparación de
 los modelos mediante MATLAB se presenta en la tarea~3.
 
-\completar[Anexos]
+
+\paragraph{Modelado en espacio de estados (ETN-1034).}
+
+Los parámetros físicos identificados para el modelo
+fenomenológico son:
+
+\begin{align*}
+	k_f &= 8.446\times10^{-3}
+	~\mathrm{cm/(s\cdot Hz)},\\
+	k_0 &= -0.07084~\mathrm{cm/s},\\
+	c &= 0.02591~\mathrm{cm^{1/2}/s},\\
+	H &= 11.11~\mathrm{cm},\\
+	\tau_a &= 1.77~\mathrm{s}.
+\end{align*}
+
+La comparación del modelo fenomenológico con los
+datos experimentales utiliza los mismos registros
+de telemetría identificados en los anexos de ETN-902,
+evitando la duplicación de archivos.
+
+Las ecuaciones de estado, los puntos de equilibrio,
+las matrices de linealización y los resultados
+gráficos se presentan en las tareas 4 y 5.
+
+La comprobación del código de simulación con los
+registros experimentales originales queda pendiente.
+
 % BASE DE DATOS
 \begin{itemize}
   \item Script DDL Postgre SQL - \texttt{estructura\_telemetria}
