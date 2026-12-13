@@ -163,7 +163,7 @@ diferencia entre \texttt{now()} y \texttt{clock\_timestamp()} para una estampa d
 \end{enumerate}
 El auxiliar verificará el ajuste (tarea~24). Incluya una captura del diagrama de Simulink.
 \end{guia}
-\paragraph{Revisión experimental posterior.} Se conservan los modelos de octubre del Laboratorio 4 como antecedente. Para ETN-902 se emplean los CSV del 12 de noviembre de 2026 (24, 26 y 28 Hz), con intervalo medio de adquisición de aproximadamente 1.04 s. No se ha confirmado que la configuración hidráulica sea idéntica a la de octubre. Los datos de octubre se conservan para el desarrollo histórico de ETN-1034, pendiente de revisión.
+\paragraph{Revisión experimental posterior.} Se conservan los modelos de octubre del Laboratorio 4 como antecedente. Para ETN-902 se emplean los CSV del 12 de noviembre de 2026 (24, 26 y 28 Hz), con intervalo medio de adquisición de aproximadamente 1.04 s. No se ha confirmado que la configuración hidráulica sea idéntica a la de octubre. ETN-1034 también utiliza los registros de noviembre; los datos de octubre quedan como antecedente histórico.
 
 Se ajustó por mínimos cuadrados, mediante \texttt{fminsearch} en MATLAB R2016a, el modelo
 \[
@@ -454,140 +454,52 @@ Construya \textbf{dos versiones} del modelo y compárelas:
 Aliméntelas con la entrada del CSV real y compare las dos salidas con la medición (FIT~\%).
 Incluya capturas de los diagramas.
 \end{guia}
-\begin{ejemplo}
-Planta de nivel con $x=[h\;\;f_m]^T$:
-el integrador 1 recibe $k_f x_2 + k_0 - c\sqrt{x_1+H}$ y el integrador 2 recibe $(u-x_2)/\tau_a$.
-El modelo no lineal reproduce los ensayos con un RMSE de 0.3 a 1.2~cm. El lineal ($\bar u=25$~Hz)
-coincide con él solo para $|\Delta u|\lesssim2$~Hz.
-\end{ejemplo}
-\textbf{Versión no lineal con integradores.} El integrador~1 recibe
-$k_f x_2+k_0-c\sqrt{x_1+H}$ y tiene saturación $0\le x_1\le h_{max}=20.6$~cm, el nivel al que se
-recorta la planta con la salida abierta. El integrador~2 recibe $(u-x_2)/\tau_a$ (Figura~\ref{fig:nl1034}).
-Las condiciones iniciales salen del ensayo: $x_1(0)=y_0\approx0$ y $x_2(0)=0$ (bomba parada).
-Para que el término de la bomba no se vuelva negativo con el motor parado se usa
-$\max(k_f x_2+k_0,\,0)$.
 
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[node distance=0.9cm,
-  blk/.style={draw,rounded corners=2pt,minimum height=8mm,align=center,font=\small,fill=blue!5},
-  >={Latex[length=2mm]}]
-\node[blk] (u) {$u=f_{ref}$};
-\node[blk,right=of u] (g1) {$\dfrac{u-x_2}{\tau_a}$};
-\node[blk,right=of g1] (i2) {$\displaystyle\int$\\[-2pt]\scriptsize $x_2=f_m$};
-\node[blk,right=of i2] (f1) {$\max(k_fx_2+k_0,0)$\\$-\,c\sqrt{x_1+H}$};
-\node[blk,right=of f1] (i1) {$\displaystyle\int$\\[-2pt]\scriptsize $0\le x_1\le20.6$};
-\node[right=0.7cm of i1,font=\small] (y) {$y=h$};
-\draw[->] (u)--(g1); \draw[->] (g1)--(i2); \draw[->] (i2)--(f1); \draw[->] (f1)--(i1); \draw[->] (i1)--(y);
-\draw[->] (i2.south) -- ++(0,-0.45) -| (g1.south);
-\draw[->] (i1.south) -- ++(0,-0.45) -| (f1.south);
-\end{tikzpicture}
-\caption{Modelo no lineal con integradores (\texttt{gemelo\_estado.slx}).}
-\label{fig:nl1034}
+\textbf{Modelo no lineal.} Se emplean los estados $x=[h\;\;f_m]^T$, la entrada $u=f_{\rm ref}$ y la salida $y=h$. Las ecuaciones implementadas son
+\[
+\dot h=\max(k_f f_m+k_0,0)-c\sqrt{h+H},\qquad
+\dot f_m=(u-f_m)/\tau_a .
+\]
+El integrador de nivel tiene límite inferior de cero; no se impone un límite superior sin verificar la configuración hidráulica de noviembre. El modelo no implementa los paros de seguridad de la planta. Se utiliza la media de las 30 muestras de base como $h(0)$ y se supone $f_m(0)=0$. La primera consigna del escalón se mantiene desde $t=0$ y las siguientes se aplican mediante retención de orden cero.
+
+\textbf{Identificación.} Se adoptan los parámetros ajustados con los registros del 12 de noviembre de 2026 a 26 y 28~Hz, reservando el ensayo de 24~Hz para evaluar la generalización. Se mantiene $\tau_a=1.77$~s como hipótesis, sin reidentificarla. El programa versionado reproduce las simulaciones con parámetros fijos; no ejecuta nuevamente la optimización.
+\begin{table}[H]\centering
+\caption{Parámetros adoptados del modelo de estado.}\label{tab:recal1034}
+\begin{tabular}{lrl}\toprule
+Parámetro & Valor & Unidad\\\midrule
+$k_f$ & 0.00844521365 & cm/(s$\cdot$Hz)\\
+$k_0$ & -0.06814226210 & cm/s\\
+$c$ & 0.02796005974 & cm$^{1/2}$/s\\
+$H$ & 8.878927558 & cm\\
+$\tau_a$ & 1.77 & s\\\bottomrule
+\end{tabular}\end{table}
+
+\textbf{Linealización.} Se adopta un único equilibrio $\bar u=\bar f_m=26$~Hz y
+$\bar h=((k_f\bar u+k_0)/c)^2-H=20.454751906$~cm. En la región no saturada,
+\[
+A=\begin{bmatrix}-c/(2\sqrt{\bar h+H})&k_f\\0&-1/\tau_a\end{bmatrix},
+\quad B=\begin{bmatrix}0\\1/\tau_a\end{bmatrix},\quad C=[1\;\;0],\quad D=0.
+\]
+Numéricamente,
+\[
+A=\begin{bmatrix}-0.002581219&0.008445214\\0&-0.564971751\end{bmatrix},
+\qquad B=\begin{bmatrix}0\\0.564971751\end{bmatrix}.
+\]
+Los dos valores propios son negativos, por lo que el equilibrio linealizado es asintóticamente estable. El bloque State-Space recibe $u-\bar u$, su salida se desplaza en $\bar h$ y su estado inicial es $[h(0)-\bar h,\;-\bar u]^T$. No se interpreta la respuesta a grandes escalones como validación local independiente.
+
+\textbf{Implementación.} En MATLAB/Simulink R2016a, \texttt{gemelo\_lab5\_1034.m} lee los CSV de ETN-902 y calcula las respuestas y propiedades estructurales. \texttt{construir\_gemelo\_estado.m} genera \texttt{gemelo\_estado.slx}, con dos integradores en la rama no lineal y un bloque State-Space en la lineal. Las salidas y la medición se registran mediante Scope y To Workspace. Se emplea \texttt{ode45} con paso máximo de 0.1~s.
+\begin{figure}[H]\centering
+\includegraphics[width=.95\linewidth]{Graficos/diagrama_gemelo_estado.png}
+\caption{Diagrama general del gemelo digital en Simulink R2016a.}\label{fig:sl-gemelo}
 \end{figure}
-
-\textbf{Versión lineal con el bloque State-Space.} Usa $A$, $B$, $C=[1\;\;0]$ y $D=0$ en variables
-de desviación: a la entrada se resta $\bar u$, a la salida se suma $\bar h$, y la condición inicial
-es $\delta x(0)=[-\bar h,\;-\bar u]^T$ (tanque vacío y bomba parada). En cada ensayo se linealiza en
-su propio punto final ($\bar u=22.5$ o 25~Hz).
-
-\textbf{Recalibración de parámetros.} Con los parámetros del Laboratorio~4 el modelo no lineal
-quedaba lejos del 95~\% en la zona de operación. Se reajustaron $k_f$, $k_0$, $c$ y $H$ por mínimos
-cuadrados usando a la vez los ensayos de 22.5 y 25~Hz ($\tau_a=1.77$~s se mantiene):
-\begin{table}[H]
-\centering
-\caption{Parámetros del modelo no lineal.}
-\label{tab:recal1034}
-\small
-\begin{tabular}{@{}lccc@{}}
-\toprule
-Parámetro & Lab~4 & Recalibrado (Lab~5) & Unidad \\
-\midrule
-$k_f$ & $8.446\times10^{-3}$ & $10.04\times10^{-3}$ & cm/(s$\cdot$Hz) \\
-$k_0$ & $-0.07084$ & $-0.10343$ & cm/s \\
-$c$ & $0.02591$ & $0.02810$ & cm$^{1/2}$/s \\
-$H$ & 11.11 & 8.58 & cm \\
-$f_{min}=-k_0/k_f$ & 8.4 & 10.3 & Hz \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[H]
-\centering
-\caption{FIT [\%] de cada versión del modelo frente a la telemetría.}
-\label{tab:fit1034}
-\small
-\begin{tabular}{@{}lcccc@{}}
-\toprule
-& \multicolumn{2}{c}{Parámetros Lab~4} & \multicolumn{2}{c}{Recalibrados} \\
-\cmidrule(lr){2-3}\cmidrule(l){4-5}
-Ensayo & No lineal & Lineal & No lineal & Lineal \\
-\midrule
-\texttt{123706} (22.5~Hz) & 77.0 & 55.9 & \textbf{94.7} & 77.0 \\
-\texttt{121610} (25~Hz)   & 78.5 & 56.7 & \textbf{97.3} & 78.1 \\
-\midrule
-\texttt{111508} (30~Hz, saturado) & 87.3 & -- & 74.3 & -- \\
-\texttt{113136} (35~Hz, saturado) & 93.0 & -- & 89.4 & -- \\
-\texttt{114511} (40~Hz, saturado) & 91.9 & -- & 82.1 & -- \\
-\bottomrule
-\end{tabular}
-\end{table}
-El modelo no lineal se evalúa sobre todo el registro (llenado y vaciado tras el paro); el lineal,
-entre el escalón y el paro.
-
-\begin{itemize}
-  \item El modelo no lineal recalibrado alcanza 97.3~\% a 25~Hz y 94.7~\% a 22.5~Hz con un
-        \emph{único} juego de parámetros, y es por eso el gemelo para grandes señales. A 22.5~Hz
-        queda a 0.3 puntos del criterio, dentro del límite que impone el ruido del sensor (tarea~16).
-  \item Con los parámetros del Lab~4 el modelo ajusta mejor los ensayos saturados (87--93~\%)
-        pero peor la zona de operación (77--79~\%). Como el control trabajará entre 20 y 25~Hz,
-        se adoptan los recalibrados.
-  \item El modelo lineal no llega al 95~\% en estos ensayos porque son escalones grandes, desde el
-        tanque vacío: recorre toda la no linealidad de Torricelli. Su validez es para
-        $|\delta u|\le1$~Hz (Laboratorio~4).
-\end{itemize}
-
-\textbf{Matrices actualizadas en el punto de operación} $\bar u=22.5$~Hz,
-$\bar h=10.43$~cm, con los parámetros recalibrados:
-\begin{equation}
-  A=\begin{bmatrix} -0.003222 & 0.010042\\ 0 & -0.5650\end{bmatrix},\quad
-  B=\begin{bmatrix}0\\0.5650\end{bmatrix},\quad C=\begin{bmatrix}1&0\end{bmatrix},\quad D=0,
-\end{equation}
-con $\tau_h=310.4$~s y ganancia incremental $K=k_f\tau_h=3.12$~cm/Hz. Esta ganancia coincide con la
-pendiente medida de la curva estática entre 22.5 y 25~Hz, 3.13~cm/Hz (Laboratorio~4).
-\textbf{Implementación en Simulink (MATLAB R2018a).} El script \texttt{gemelo\_lab5\_1034.m} arma por
-código el modelo \texttt{gemelo\_estado.slx} (figura~\ref{fig:sl-gemelo}). La rama superior integra las
-dos ecuaciones no lineales: el variador de primer orden con $\tau_a$, el caudal de entrada
-$k_f x_2+k_0$ saturado en cero, la descarga de Torricelli $c\sqrt{x_1+H}$ y el integrador del nivel
-limitado a $[0,\,h_{\max}]$. La rama inferior es el bloque State-Space con las matrices $(A,B,C,D)$
-anteriores, alimentado con $u-\bar u$ y desplazado en $\bar h$. Las dos salidas y el nivel medido van
-al Scope y a \texttt{simout} (solver \texttt{ode45}, paso máximo 0.5~s).
-\begin{figure}[H]
-\centering
-\figura[width=\linewidth]{diagrama_gemelo_estado.png}
-\caption{Diagrama de Simulink \texttt{gemelo\_estado.slx}: rama no lineal con integradores (arriba) y
-rama linealizada con el bloque State-Space en $\bar u=22.5$~Hz (abajo).}
-\label{fig:sl-gemelo}
+\begin{figure}[H]\centering
+\includegraphics[width=.95\linewidth]{Graficos/diagrama_estado_no_lineal.png}
+\caption{Subsistema no lineal: dinámica del actuador y balance hidráulico.}\label{fig:nl1034}
 \end{figure}
-\begin{table}[H]
-\centering
-\caption{Resultados de la simulación en Simulink contra los ensayos del 6 de octubre (FIT entre el
-escalón y el paro).}
-\label{tab:sl-fit}
-\begin{tabular}{lccc}
-\toprule
-Ensayo & FIT no lineal (\%) & FIT lineal State-Space (\%) & RMSE no lineal (cm)\\
-\midrule
-\texttt{123706} (22.5~Hz) & 93.6 & 75.3 & 0.17\\
-\texttt{121610} (25~Hz) & 96.9 & 88.0 & 0.15\\
-\bottomrule
-\end{tabular}
-\end{table}
-Simulink confirma lo obtenido arriba: el modelo no lineal reproduce los dos ensayos con un error
-cuadrático medio menor a 0.2~cm. Los valores difieren levemente de la tabla anterior porque aquí el
-FIT se evalúa solo entre el escalón y el paro, y el modelo lineal usa un único punto de operación
-($\bar u=22.5$~Hz) para ambos ensayos. Tras el paro, el modelo lineal sigue bajando a niveles
-negativos porque no incluye el límite físico $h\ge0$; ese tramo no se usa para validarlo.
+\begin{figure}[H]\centering
+\includegraphics[width=.85\linewidth]{Graficos/diagrama_estado_lineal.png}
+\caption{Subsistema lineal en variables de desviación.}\label{fig:lin1034}
+\end{figure}
 
 \tarea{20}{Análisis de propiedades estructurales}
 \begin{guia}
@@ -602,65 +514,35 @@ separado}: si se puede reconstruir todo el estado midiendo solo el nivel, en la 
 un observador. Comente también el número de condición (\texttt{cond}) como medida de qué tan
 cerca está el sistema de perder la propiedad.
 \end{guia}
-\begin{lstlisting}[language=Matlab,caption={Propiedades estructurales.}]
-A = [-0.002393 0.008446; 0 -0.5647];  B = [0; 0.5647];
-C = [1 0];                             % solo sensor de nivel
-Mc = ctrb(A,B);   Mo = obsv(A,C);
-fprintf('rank Mc = %d, rank Mo = %d\n', rank(Mc), rank(Mo));
-fprintf('cond Mc = %.1f\n', cond(Mc));
+
+\textbf{Desarrollo analítico.} Para el modelo de orden dos, en la región no saturada,
+\[
+M_C=[B\;\;AB]=\begin{bmatrix}0&k_f/\tau_a\\1/\tau_a&-1/\tau_a^2\end{bmatrix},
+\qquad \det M_C=-k_f/\tau_a^2\ne0.
+\]
+Para la medición de nivel,
+\[
+M_O=\begin{bmatrix}C\\CA\end{bmatrix}
+=\begin{bmatrix}1&0\\a_{11}&k_f\end{bmatrix},\qquad \det M_O=k_f\ne0.
+\]
+La presión hidrostática proporcional al nivel, $C_p=[\alpha\;\;0]$ con $\alpha\ne0$, conserva el rango. No se ha verificado experimentalmente su calibración. Con solo frecuencia, $C_f=[0\;\;1]$, el rango es uno. Con ambos estados medidos, $C=I_2$, el rango es dos.
+\begin{lstlisting}[language=Matlab,caption={Verificación estructural con las matrices recalibradas.}]
+Mc = ctrb(A,B);
+Mo = obsv(A,[1 0]);
+rank(Mc), cond(Mc)
+rank(Mo), cond(Mo)
 \end{lstlisting}
-\begin{ejemplo}
-$M_C=\begin{bmatrix}0 & 0.004769\\ 0.5647 & -0.3188\end{bmatrix}$ y
-$M_O=\begin{bmatrix}1 & 0\\ -0.002393 & 0.008446\end{bmatrix}$, ambas de rango 2. La planta es
-controlable y observable usando solo el sensor de nivel.
-\end{ejemplo}
-\textbf{Desarrollo analítico.} Con $A=\begin{bmatrix}a_{11}&k_f\\0&-1/\tau_a\end{bmatrix}$ y
-$B=\begin{bmatrix}0\\1/\tau_a\end{bmatrix}$:
-\begin{equation}
-  M_C=[\,B\;\;AB\,]=\begin{bmatrix}0 & k_f/\tau_a\\ 1/\tau_a & -1/\tau_a^2\end{bmatrix},\qquad
-  \det M_C=-\frac{k_f}{\tau_a^2}\neq0 .
-\end{equation}
-Midiendo solo el nivel, $C=[1\;\;0]$:
-\begin{equation}
-  M_O=\begin{bmatrix}C\\CA\end{bmatrix}=\begin{bmatrix}1&0\\a_{11}&k_f\end{bmatrix},\qquad
-  \det M_O=k_f\neq0 .
-\end{equation}
-Los dos determinantes dependen solo de $k_f$ y $\tau_a$, que no cambian con el punto de
-operación. Por eso la planta es controlable y observable en \emph{cualquier} punto de la zona
-útil, siempre que la bomba entregue caudal ($k_f\neq0$).
-
-\textbf{Valores numéricos} (matrices del Laboratorio~4, $\bar u=25$~Hz) en la Tabla~\ref{tab:kalman}.
-\begin{table}[H]
-\centering
-\caption{Rango y número de condición de $M_C$ y $M_O$ ($n=2$).}
-\label{tab:kalman}
-\small
-\begin{tabularx}{\linewidth}{@{}lccX@{}}
-\toprule
-Matriz (sensor) & Rango & \texttt{cond} & Conclusión \\
-\midrule
-$M_C$ & 2 & 156 & Controlable desde la consigna del variador. \\
-$M_O$, solo nivel (ultrasónico, $C=[1\;0]$) & 2 & 118 & Observable: basta el nivel para estimar $f_m$. \\
-$M_O$, solo presión (Cerabar, $C\approx[0.8\;0]$) & 2 & 118 & Observable; sirve como sensor redundante. \\
-$M_O$, solo frecuencia del variador ($C=[0\;1]$) & 1 & $\infty$ & \textbf{No observable}: el motor no ve el nivel ($a_{21}=0$). \\
-$M_O$, nivel y frecuencia & 2 & 1.1 & Estado medido completo. \\
-\bottomrule
-\end{tabularx}
-\end{table}
-$M_C=\begin{bmatrix}0 & 0.004769\\0.5647 & -0.3189\end{bmatrix}$ y
-$M_O=\begin{bmatrix}1 & 0\\-0.002393 & 0.008446\end{bmatrix}$.
-
-\textbf{Número de condición.} Los valores de 118 a 156 no indican que la planta esté cerca de
-perder las propiedades: se deben a que $k_f$ es pequeño frente a los otros elementos (el nivel
-responde en cm, la frecuencia en Hz, y el tanque es unas 200 veces más lento que el variador).
-Si se escalan los estados (por ejemplo, el nivel en mm), el número de condición baja. En la
-práctica significa que la acción de control sobre el nivel es lenta: llevar el nivel de un punto
-a otro rápido exigiría frecuencias que el variador no puede dar (límite de 40~Hz).
-
-\textbf{Conclusión de aptitud.} La planta es apta para el control por realimentación de estados.
-En la Fase~3 se puede medir directamente $x_2=f_m$ (frecuencia de salida del variador, d001) y
-$x_1=h$ (ultrasónico); si se prefiere usar solo el sensor de nivel, un observador de orden
-reducido estima $f_m$.
+\begin{table}[H]\centering
+\caption{Propiedades estructurales verificadas en MATLAB R2016a.}\label{tab:kalman}
+\begin{tabularx}{\linewidth}{@{}lccX@{}}\toprule
+Matriz o medición & Rango & Condición & Resultado\\\midrule
+$M_C$ & 2 & 156.208 & Controlable\\
+Nivel & 2 & 118.411 & Observable\\
+Presión proporcional & 2 & 118.411 & Observable bajo la hipótesis indicada\\
+Frecuencia & 1 & $\infty$ & No observable\\
+Nivel y frecuencia & 2 & 1.149 & Observable\\\bottomrule
+\end{tabularx}\end{table}
+Los números de condición dependen de las unidades: al expresar el nivel en mm mediante $T=\mathrm{diag}(10,1)$, se obtienen 15.641 para controlabilidad y 11.841 para observabilidad con nivel. El rango no cambia. Las propiedades permiten plantear realimentación de estados u observador en la Fase~3, sin constituir una certificación global ni un diseño de controlador.
 
 %=====================================================================
 \parteasignatura{ETN-1000}{Bases de Datos}
@@ -760,7 +642,7 @@ Nivel \texttt{nivel\_cm} & $-2$~cm & 33~cm & 33~cm es el paro automático por ni
   (\texttt{nivel\_max\_cm} del programa de adquisición). Un nivel menor que $-2$~cm indica falla
   del sensor (el cero en vacío está entre $-0.2$ y 0~cm). \\
 Nivel de operación (salida abierta) & 0~cm & 20.6~cm & Saturación física observada desde 30~Hz.
-  Es la saturación del integrador del gemelo; no es una alarma. \\
+  Es un antecedente de octubre, no una alarma ni un límite superior del modelo de noviembre. \\
 Frecuencia \texttt{f\_ref\_Hz} & 0~Hz & 40~Hz & \texttt{frec\_max\_Hz}: el programa rechaza
   consignas mayores. El variador admite 50~Hz, pero a plena carga el motor se acerca a 5~A. \\
 Corriente \texttt{corriente\_A} & 0~A & 4.0~A & Paro por sobrecorriente si se supera durante 3
@@ -768,12 +650,12 @@ Corriente \texttt{corriente\_A} & 0~A & 4.0~A & Paro por sobrecorriente si se su
 \bottomrule
 \end{tabularx}
 \end{table}
-El gemelo digital y la función \texttt{verificar\_limites\_variables()} deben leer estos mismos
+Como requisito de integración futura, el gemelo digital y la función \texttt{verificar\_limites\_variables()} deben leer estos mismos
 valores, idealmente desde una tabla \texttt{limites\_variable} de la base de datos. Así, un
 cambio de umbral se hace en un solo lugar y queda versionado.
 
-El gemelo también fija el periodo con que se guardará la telemetría de control: el lazo se
-ejecuta cada $T_s=40$~s, pero se recomienda seguir registrando a 0.5~s en
+El gemelo también fija el periodo con que se guardará la telemetría de control: se propone que el lazo se
+ejecute cada $T_s=40$~s, pero se recomienda seguir registrando a 0.5~s en
 \texttt{historico\_telemetria} para conservar la resolución de los ensayos.
 
 \subsection{Resultados --- ETN-902}
@@ -806,44 +688,38 @@ El FIT discreto se evalúa en los instantes de muestreo y no es directamente com
 Los tres ajustes superan el umbral del 95~\%, sin que ello implique validación independiente ni conformidad docente. Los resultados de ETN-1034 que siguen corresponden todavía a la campaña histórica de octubre.
 
 \subsection{Resultados --- ETN-1034}
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}
-\begin{axis}[width=.47\linewidth,height=5.4cm,xlabel={Tiempo desde el escalón [s]},xmin=-20,xmax=1110,ymin=-1,ymax=21,
-  title={22.5~Hz},grid=both,grid style={gray!20},ylabel={Nivel [cm]}]
-\addplot[only marks,mark=*,mark size=0.5pt,gray] table[x=t,y=h] {\datosA};
-\addplot[blue,thick] coordinates {(-2,0.00) (18,0.54) (38,1.26) (58,1.92) (78,2.52) (98,3.09) (119,3.60) (139,4.07) (159,4.50) (179,4.91) (199,5.28) (219,5.63) (239,5.95) (259,6.25) (279,6.52) (300,6.79) (320,7.03) (340,7.25) (360,7.46) (380,7.66) (400,7.84) (421,8.01) (441,8.16) (461,8.31) (481,8.45) (502,8.58) (522,8.70) (542,8.81) (562,8.92) (583,9.01) (603,9.10) (623,9.19) (643,9.27) (663,9.34) (683,9.41) (703,9.48) (723,9.54) (743,9.59) (763,9.65) (783,9.70) (803,9.74) (823,9.79) (843,9.59) (863,7.27) (884,5.06) (904,3.06) (924,1.22) (944,0.00) (964,0.00)};
-\addplot[red!80!black,thick,dashed] coordinates {(-2,-0.10) (18,-0.14) (38,0.52) (58,1.14) (78,1.72) (98,2.28) (119,2.79) (139,3.26) (159,3.71) (179,4.13) (199,4.53) (219,4.90) (239,5.25) (259,5.57) (279,5.88) (300,6.17) (320,6.43) (340,6.69) (360,6.92) (380,7.15) (400,7.35) (421,7.54) (441,7.72) (461,7.89) (481,8.06) (502,8.21) (522,8.35) (542,8.48) (562,8.60) (583,8.72) (603,8.83) (623,8.93) (643,9.02) (663,9.11) (683,9.19) (703,9.27) (723,9.34) (743,9.41) (763,9.47) (783,9.53) (803,9.59) (823,9.64) (843,9.43) (863,5.21) (884,1.06) (904,-2.73) (924,-6.29) (944,-9.62) (964,-12.82)};
-\addplot[green!50!black,thin,dotted] coordinates {(-2,0.00) (18,0.44) (38,1.04) (58,1.60) (78,2.12) (98,2.61) (119,3.06) (139,3.48) (159,3.87) (179,4.23) (199,4.58) (219,4.91) (239,5.21) (259,5.49) (279,5.75) (300,6.01) (320,6.24) (340,6.46) (360,6.67) (380,6.87) (400,7.05) (421,7.22) (441,7.38) (461,7.53) (481,7.68) (502,7.81) (522,7.94) (542,8.06) (562,8.17) (583,8.28) (603,8.38) (623,8.47) (643,8.56) (663,8.65) (683,8.72) (703,8.80) (723,8.87) (743,8.93) (763,9.00) (783,9.05) (803,9.11) (823,9.16) (843,8.99) (863,6.74) (884,4.56) (904,2.58) (924,0.73) (944,0.00) (964,0.00)};
-\end{axis}
-\begin{axis}[width=.47\linewidth,height=5.4cm,xlabel={Tiempo desde el escalón [s]},xmin=-20,xmax=1110,ymin=-1,ymax=21,
-  title={25~Hz},grid=both,grid style={gray!20},at={(.53\linewidth,0)}]
-\addplot[only marks,mark=*,mark size=0.5pt,gray] table[x=t,y=h] {\datosB};
-\addplot[blue,thick] coordinates {(-2,0.00) (18,0.95) (39,2.14) (59,3.23) (80,4.21) (100,5.12) (120,5.96) (140,6.74) (160,7.47) (180,8.15) (200,8.78) (220,9.37) (240,9.92) (260,10.45) (280,10.94) (300,11.41) (320,11.83) (341,12.24) (361,12.62) (381,12.97) (401,13.31) (422,13.63) (442,13.92) (462,14.20) (482,14.47) (502,14.72) (522,14.95) (542,15.17) (562,15.38) (582,15.58) (603,15.77) (623,15.94) (644,16.11) (664,16.27) (684,16.42) (704,16.55) (724,16.69) (744,16.81) (764,16.93) (784,17.04) (804,17.15) (824,17.25) (844,17.34) (864,17.43) (884,17.51) (904,17.59) (925,17.67) (945,15.73) (965,13.04) (985,10.50) (1005,8.13) (1025,5.91) (1045,3.85) (1065,1.95) (1085,0.20) (1105,0.00)};
-\addplot[red!80!black,thick,dashed] coordinates {(-2,-0.30) (18,-0.05) (39,0.97) (59,1.93) (80,2.82) (100,3.66) (120,4.46) (140,5.22) (160,5.94) (180,6.62) (200,7.27) (220,7.88) (240,8.46) (260,9.02) (280,9.55) (300,10.05) (320,10.52) (341,10.97) (361,11.39) (381,11.79) (401,12.17) (422,12.53) (442,12.87) (462,13.19) (482,13.50) (502,13.79) (522,14.06) (542,14.32) (562,14.57) (582,14.80) (603,15.03) (623,15.24) (644,15.44) (664,15.62) (684,15.80) (704,15.97) (724,16.13) (744,16.28) (764,16.43) (784,16.56) (804,16.69) (824,16.81) (844,16.93) (864,17.03) (884,17.14) (904,17.24) (925,17.33) (945,14.28) (965,9.64) (985,5.24) (1005,1.07) (1025,-2.89) (1045,-6.64) (1065,-10.19) (1085,-13.56) (1105,-16.83)};
-\addplot[green!50!black,thin,dotted] coordinates {(-2,0.00) (18,0.79) (39,1.79) (59,2.73) (80,3.57) (100,4.37) (120,5.11) (140,5.81) (160,6.46) (180,7.08) (200,7.66) (220,8.20) (240,8.71) (260,9.21) (280,9.67) (300,10.11) (320,10.52) (341,10.91) (361,11.28) (381,11.62) (401,11.95) (422,12.27) (442,12.56) (462,12.84) (482,13.11) (502,13.36) (522,13.59) (542,13.82) (562,14.04) (582,14.24) (603,14.44) (623,14.62) (644,14.80) (664,14.96) (684,15.12) (704,15.26) (724,15.41) (744,15.54) (764,15.67) (784,15.79) (804,15.91) (824,16.02) (844,16.12) (864,16.22) (884,16.32) (904,16.41) (925,16.50) (945,14.68) (965,12.11) (985,9.68) (1005,7.39) (1025,5.22) (1045,3.20) (1065,1.30) (1085,0.00) (1105,0.00)};
-\end{axis}
-\end{tikzpicture}
-\caption{Telemetría (puntos grises) frente al modelo no lineal recalibrado (azul), el lineal
-\emph{State-Space} recalibrado (rojo, discontinuo) y el no lineal con los parámetros del Lab~4
-(verde, punteado).}
-\label{fig:res1034}
+\begin{table}[H]\centering
+\caption{Ajuste frente a la telemetría de noviembre, calculado en MATLAB.}\label{tab:fit1034}
+\begin{tabular}{lrrrr}\toprule
+Hz & FIT NL [\%] & FIT LIN [\%] & RMSE NL [cm] & RMSE LIN [cm]\\\midrule
+24 & 57.774 & 83.322 & 1.5233 & 0.6017\\
+26 & 96.548 & 86.470 & 0.1674 & 0.6562\\
+28 & 95.577 & 90.373 & 0.2845 & 0.6192\\\bottomrule
+\end{tabular}\end{table}
+El FIT se calcula como $100(1-\|y-\hat y\|_2/\|y-\bar y\|_2)$, donde $\bar y$ es la media de las muestras medidas de cada ensayo. El RMSE se calcula sobre las mismas muestras de la fase de escalón.
+\begin{table}[H]\centering
+\caption{Verificación en Simulink y discrepancia máxima respecto a MATLAB.}\label{tab:sl-fit}
+\begin{tabular}{lrrrr}\toprule
+Hz & FIT NL [\%] & FIT LIN [\%] & Error NL [cm] & Error LIN [cm]\\\midrule
+24 & 57.764 & 83.322 & 0.00185507 & $6.22765\,10^{-5}$\\
+26 & 96.549 & 86.470 & 0.00094418 & $8.60664\,10^{-5}$\\
+28 & 95.577 & 90.373 & 0.000252835 & $4.96846\,10^{-5}$\\\bottomrule
+\end{tabular}\end{table}
+\begin{figure}[H]\centering
+\includegraphics[width=.92\linewidth]{Graficos/estado_24Hz.png}
+\caption{Comparación experimental de los modelos no lineal y lineal a 24 Hz.}\label{fig:res1034}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=.92\linewidth]{Graficos/estado_26Hz.png}
+\caption{Comparación experimental de los modelos no lineal y lineal a 26 Hz.}\label{fig:res1034-26}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=.92\linewidth]{Graficos/estado_28Hz.png}
+\caption{Comparación experimental de los modelos no lineal y lineal a 28 Hz.}\label{fig:res1034-28}
 \end{figure}
 
-\begin{itemize}
-  \item El modelo de estado no lineal recalibrado reproduce el llenado y el vaciado de los dos
-        ensayos con FIT de 94.7 y 97.3~\%. A 25~Hz supera el 95~\%; a 22.5~Hz queda en el límite
-        que permite el ruido del sensor.
-  \item El modelo lineal sigue la forma general, pero al inicio del llenado subestima el nivel
-        (usa la constante de tiempo del punto final, más lenta que la del tanque casi vacío) y,
-        tras el paro, predice niveles negativos porque el vaciado está fuera de su zona de
-        validez. Es una herramienta para el diseño alrededor del punto de operación, no un gemelo
-        de grandes señales.
-  \item La planta es controlable y observable con solo el sensor de nivel en toda la zona útil
-        (Tabla~\ref{tab:kalman}): queda certificada para el control por realimentación de estados
-        de la Fase~3.
-\end{itemize}
-
+El modelo no lineal supera el 95~\% en los dos ensayos de identificación, pero no en el ensayo reservado de 24~Hz, donde sobreestima el llenado. El lineal obtiene mejor ajuste a 24~Hz, aunque ninguno supera allí el criterio. A 28~Hz se observa una discrepancia al final del registro. No se ha determinado su causa física. La concordancia MATLAB--Simulink verifica la implementación numérica, no la fidelidad global. Se recomienda repetir ensayos con condiciones hidráulicas documentadas y pequeñas perturbaciones alrededor de 26~Hz antes del diseño de control. La advertencia de nombre del modelo no impidió la ejecución en R2016a.
+ 
 \subsection{Resultados --- ETN-1000}
 \begin{guia}
 Discuta si el trigger es determinista, cuánto penaliza el rendimiento (mida el tiempo de 10\,000
@@ -858,17 +734,17 @@ La siguiente lista es la \emph{Definition of Done}: todo debe estar marcado ante
 
 \textbf{Entregables oficiales de la guía}
 \begin{itemize}[itemsep=1pt]
-  \item[$\square$] \textbf{(28)} Archivos \texttt{.slx} y \texttt{.m} del gemelo digital, versionados en GitHub. --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034}}
+  \item[$\checkmark$] \textbf{(28)} Archivos \texttt{.slx} y \texttt{.m} del gemelo digital, versionados en GitHub. --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034}}
   \item[$\square$] \textbf{(29)} Script SQL de lógica del servidor (funciones + creación de triggers). --- {\footnotesize\textit{Responsable: ETN-1000}}
   \item[$\square$] \textbf{(30)} Informe de cierre de Fase~2 que certifique la precisión del gemelo (FIT $>95~\%$). --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034, ETN-1000}}
 \end{itemize}
 \textbf{Evidencia adicional --- ETN-902}
 \begin{itemize}[itemsep=1pt]
-  \item[$\square$] Desarrollo analítico de $G(z)$ y justificación de $T_s$.
+  \item[$\checkmark$] Desarrollo analítico de $G(z)$ y justificación de $T_s$.
 \end{itemize}
 \textbf{Evidencia adicional --- ETN-1034}
 \begin{itemize}[itemsep=1pt]
-  \item[$\square$] Tabla con los rangos de $M_C$ y $M_O$ y la conclusión de aptitud para el control por estados.
+  \item[$\checkmark$] Tabla con los rangos de $M_C$ y $M_O$ y la conclusión de aptitud para el control por estados.
 \end{itemize}
 \textbf{Evidencia adicional --- ETN-1000}
 \begin{itemize}[itemsep=1pt]
