@@ -1,17 +1,17 @@
 % Descripción de la planta y de la telemetría (común a todas las materias)
 \section{Descripción de la planta y del sistema de adquisición}
 
-\begin{guia}
-Describa la planta \textbf{con sus propias palabras y fotografías}. Como mínimo, incluya:
-\begin{itemize}[itemsep=1pt]
-  \item Un diagrama P\&ID (norma ISA 5.1) con tanque, bomba, válvulas, sensores y actuador,
-        con sus etiquetas (LT, PT, M, FV, etc.).
-  \item Una tabla de instrumentos: modelo, rango, tipo de señal (4--20~mA, 0--10~V) y entrada o
-        salida del PLC a la que está conectado cada uno.
-  \item La variable controlada $y(t)$, la manipulada $u(t)$ y las perturbaciones principales.
-  \item La arquitectura de adquisición: PLC $\rightarrow$ PC industrial $\rightarrow$ archivo CSV o base de datos.
-\end{itemize}
-\end{guia}
+% \begin{guia}
+% Describa la planta \textbf{con sus propias palabras y fotografías}. Como mínimo, incluya:
+% \begin{itemize}[itemsep=1pt]
+%   \item Un diagrama P\&ID (norma ISA 5.1) con tanque, bomba, válvulas, sensores y actuador,
+%         con sus etiquetas (LT, PT, M, FV, etc.).
+%   \item Una tabla de instrumentos: modelo, rango, tipo de señal (4--20~mA, 0--10~V) y entrada o
+%         salida del PLC a la que está conectado cada uno.
+%   \item La variable controlada $y(t)$, la manipulada $u(t)$ y las perturbaciones principales.
+%   \item La arquitectura de adquisición: PLC $\rightarrow$ PC industrial $\rightarrow$ archivo CSV o base de datos.
+% \end{itemize}
+% \end{guia}
 
 % \begin{ejemplo}
 % \textbf{Planta de nivel L4.} Es un tanque abierto que se llena con una bomba centrífuga.
@@ -84,6 +84,32 @@ XV & Bürkert 6211 (×2) & Electroválvulas de habilitación del llenado & 230 V
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.46\linewidth,height=.32\textheight,keepaspectratio]{../../Laboratorio 1/Latex/Graficos/nivel_vista_frontal.png}
+\hfill
+\includegraphics[width=.46\linewidth,height=.32\textheight,keepaspectratio]{../../Laboratorio 1/Latex/Graficos/nivel_vista_interior.png}
+\caption{Vistas frontal e interior de la planta, procedentes del registro gráfico del Laboratorio 1.}
+\label{fig:planta-vistas}
+\end{figure}
+
+La Figura~\ref{fig:planta-vistas} documenta la disposición física de la maqueta.
+Para los detalles de instrumentación y conexiones de proceso se reutiliza el
+plano P\&ID del Laboratorio 2 (Figura~\ref{fig:pid-l4}), sin duplicar el archivo
+original del repositorio.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=.80\textheight,keepaspectratio]{../../../documentacion/planos_isa/02_PID_A3-Modelo.pdf}
+\caption{Plano P\&ID de la planta de nivel, elaborado en el Laboratorio 2.}
+\label{fig:pid-l4}
+\end{figure}
+
+La variable manipulada es la referencia de frecuencia $u=f_{ref}$ [Hz] y
+la variable controlada es el nivel $y=h$ [cm]. Las perturbaciones principales
+son las variaciones de apertura de la válvula de descarga y del caudal de
+alimentación.
 
 \subsection{Sistema de adquisición de datos}
 Para los ensayos escalón la planta se operó en \textbf{lazo abierto} desde una laptop, con un
