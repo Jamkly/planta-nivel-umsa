@@ -7,7 +7,9 @@ o «el trigger bloqueó las 20 inserciones inválidas de prueba»). Las recomend
 apuntar a problemas concretos que hayan observado: ruido, saturaciones, latencias, etc.
 \end{guia}
 \begin{enumerate}
-  \item \completar
+  \item \textbf{Gemelo digital y discretización (ETN-902):} Los modelos FOPDT de noviembre alcanzaron FIT continuo de 95.661, 96.242 y 96.113~\% a 24, 26 y 28~Hz. Se obtuvo la discretización ZOH con $T_s=40$~s como propuesta para la siguiente fase, verificada numéricamente en R2016a. El ajuste corresponde a los ensayos identificados y no certifica generalización independiente.
+  \item \textbf{Modelo de estado (ETN-1034):} El modelo no lineal alcanzó FIT de 96.549 y 95.577~\% en Simulink a 26 y 28~Hz, respectivamente; a 24~Hz, reservado para evaluación, obtuvo 57.764~\%. La máxima discrepancia entre implementaciones fue 0.00185507~cm. Se recomienda repetir el ensayo reservado y documentar las condiciones hidráulicas antes de ampliar el dominio de validez.
+  \item \textbf{Propiedades estructurales (ETN-1034):} En el equilibrio de 26~Hz y 20.455~cm, las matrices de controlabilidad y observabilidad con nivel tienen rango 2. La frecuencia sola tiene rango de observabilidad 1. Se recomienda validar el modelo con perturbaciones pequeñas alrededor del equilibrio antes de diseñar el controlador.
   \item \textbf{Estructuración física e integridad de base de datos (ETN-1000):} Se implementó exitosamente en PostgreSQL~16 el esquema físico \texttt{plantanivel} compuesto por 9 tablas normalizadas en 3FN y 10 restricciones de llave foránea con reglas \texttt{ON DELETE RESTRICT} y \texttt{ON UPDATE CASCADE}. Las pruebas de inyección y verificación confirmaron el 100\% de bloqueo ante intentos de borrado de entidades padre con registros dependientes y la propagación automática ante actualizaciones de clave, asegurando la trazabilidad temporal con precisión de milisegundos (\texttt{TIMESTAMPTZ(3)}) acorde al periodo de muestreo experimental de $0.5\text{ s}$.
 \end{enumerate}
 
@@ -34,7 +36,14 @@ Incluya aquí el código fuente completo (o el enlace al \emph{commit} de GitHub
 pantalla de ejecución, las hojas de datos y las tablas de datos extensas. En el cuerpo del
 informe deje solo los fragmentos que se explican.
 \end{guia}
-\completar[Anexos]
+\subsection*{Entregables de control y telemetría}
+Los programas y modelos ejecutados en MATLAB/Simulink R2016a están versionados en el repositorio \url{https://github.com/Jamkly/planta-nivel-umsa}, rama \texttt{main}, bajo \texttt{semestres/II 2026/Laboratorio 5/Entregables}.
+\begin{itemize}
+\item ETN-902: \texttt{gemelo\_lab5\_902.m}, \texttt{construir\_gemelo\_nivel.m}, \texttt{gemelo\_nivel.slx} y carpeta \texttt{Telemetria}.
+\item ETN-1034: \texttt{gemelo\_lab5\_1034.m}, \texttt{construir\_gemelo\_estado.m} y \texttt{gemelo\_estado.slx}. Ejecutar primero el programa de análisis para generar \texttt{datos\_estado.mat}, luego el constructor. Los CSV se leen desde ETN-902.
+\item Las figuras editables se conservan en \texttt{Recursos adicionales}; las gráficas y diagramas exportados están en \texttt{Latex/Graficos}.
+\end{itemize}
+La aprobación docente del cierre de Fase~2 y la certificación global de precisión permanecen pendientes.
 % BASE DE DATOS
 \begin{itemize}
   \item Script DDL Postgre SQL - \texttt{estructura\_telemetria}
