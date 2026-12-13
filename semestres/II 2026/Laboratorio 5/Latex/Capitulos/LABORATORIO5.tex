@@ -44,10 +44,10 @@ Este laboratorio es \textbf{solo de simulación}: no se toca el hardware. El gem
 filtro de seguridad obligatorio. Ningún grupo pasa a la Fase~3 si la simulación no supera el
 95~\% de precisión y el docente no firma la conformidad (tarea~27).
 \end{guia}
-Este laboratorio es solo de simulación: no se operó la planta. Todo el trabajo parte de la
+Este laboratorio es solo de simulación: no se operó la planta. El desarrollo histórico parte de la
 telemetría registrada el 6 de octubre de 2026 en el Laboratorio~4 (periodo de adquisición
 $T_s=0.5$~s) y de los dos modelos obtenidos allí: la función de transferencia empírica (ETN-902) y
-el modelo de estado fenomenológico (ETN-1034).
+el modelo de estado fenomenológico (ETN-1034). La revisión de ETN-902 incorpora registros preexistentes de noviembre; no se realizaron ensayos nuevos para esta revisión. Los rangos descritos a continuación corresponden a octubre.
 
 \begin{itemize}
   \item \textbf{Ensayos usados.} Para construir y certificar el gemelo se usan los ensayos con la
@@ -163,14 +163,78 @@ diferencia entre \texttt{now()} y \texttt{clock\_timestamp()} para una estampa d
 \end{enumerate}
 El auxiliar verificará el ajuste (tarea~24). Incluya una captura del diagrama de Simulink.
 \end{guia}
-\begin{lstlisting}[language=Matlab,caption={Preparación de datos y cálculo del ajuste.}]
-d = readtable('L4_escalon_ensayo.csv');
-t = d.t_s - d.t_s(1);   u = d.f_salida_Hz;   y = d.nivel_cm;
-entrada = [t, u - u(1)];              % para el bloque From Workspace
-out = sim('gemelo_nivel.slx');       % el modelo guarda ysim con To Workspace
-ysim = out.ysim + y(1);
-FIT = 100*(1 - norm(y - ysim)/norm(y - mean(y)))
-\end{lstlisting}
+\paragraph{Revisión experimental posterior.} Se conservan los modelos de octubre del Laboratorio 4 como antecedente. Para ETN-902 se emplean los CSV del 12 de noviembre de 2026 (24, 26 y 28 Hz), con intervalo medio de adquisición de aproximadamente 1.04 s. No se ha confirmado que la configuración hidráulica sea idéntica a la de octubre. Los datos de octubre se conservan para el desarrollo histórico de ETN-1034, pendiente de revisión.
+
+Se ajustó por mínimos cuadrados, mediante \texttt{fminsearch} en MATLAB R2016a, el modelo
+\[
+G(s)=\frac{K e^{-t_d s}}{\tau s+1},\qquad
+\hat h(t)=h_0+K f(1-e^{-\max(t-t_d,0)/\tau}).
+\]
+El nivel inicial es el promedio de las 30 muestras de línea base. La entrada es el escalón nominal de frecuencia. El FIT se calcula sobre las muestras de la fase de escalón sin filtrado.
+
+\begin{table}[H]\centering
+\caption{Identificación FOPDT de noviembre.}\label{tab:gemelo902}
+\begin{tabular}{lrrrrr}\toprule
+Hz & $K$ [cm/Hz] & $\tau$ [s] & $t_d$ [s] & FIT [\%] & RMSE [cm]\\\midrule
+24 & 0.519779 & 373.388586 & 61.011861 & 95.661 & 0.1565\\
+26 & 0.743013 & 340.101933 & 0 & 96.242 & 0.1822\\
+28 & 0.907239 & 345.831638 & 3.282070 & 96.113 & 0.2501\\\bottomrule
+\end{tabular}\end{table}
+Se propone 26 Hz como modelo nominal por su mayor FIT y ausencia de retardo identificado. Los tres ajustes son sobre sus propios registros; no constituyen validación cruzada. A 24 Hz el retardo aproxima la dinámica inicial; a 28 Hz se observa una meseta experimental cercana a 23.3 cm que el modelo no reproduce completamente.
+
+\begin{figure}[H]\centering
+\IfFileExists{Graficos/diagrama_gemelo_nivel.png}{\includegraphics[width=.85\linewidth]{Graficos/diagrama_gemelo_nivel.png}}{\fbox{Diagrama pendiente de incorporación al repositorio}}
+\caption{Gemelo digital de tres ensayos, generado en Simulink R2016a.}\label{fig:sl-gemelo902}
+\end{figure}
+El modelo implementa ramas continua y discreta, entrada escalón común, nivel inicial, registros y Scope. Se ejecutó con ode45, paso máximo 0.5 s y horizonte 1400 s. El uso de escalón nominal en lugar de From Workspace es una diferencia respecto al procedimiento de la guía; queda pendiente la validación con entrada medida y ensayo independiente.
+
+\tarea{17}{Discretización analítica}
+\begin{guia}
+Desarrolle \textbf{a mano}, paso a paso, la transformación ZOH. Para un primer orden:
+\[
+G(z)=(1-z^{-1})\,\mathcal{Z}\!\left\{\frac{K}{s(\tau s+1)}\right\}
+     =\frac{K\,(1-a)}{z-a},\qquad a=e^{-T_s/\tau}.
+\]
+Si hay tiempo muerto $t_d=d\,T_s$ con $d$ entero, multiplique por $z^{-d}$. Después verifique el
+resultado con \texttt{c2d(G,Ts,'zoh')} y compare los polos de $G(s)$ y $G(z)$ usando $z=e^{sT_s}$.
+\end{guia}
+Para $T_s=40$ s, sea $t_d=mT_s+\delta$, $0\leq\delta<T_s$. La integración exacta con entrada retenida da
+\[
+a=e^{-T_s/\tau},\quad b_0=K(1-e^{-(T_s-\delta)/\tau}),\quad b_1=K(e^{-(T_s-\delta)/\tau}-a).
+\]
+\[
+G(z)=\frac{b_0z+b_1}{z^{m+1}(z-a)}.
+\]
+Para retardo nulo se cancela el factor común $z$. Los coeficientes se verificaron con \texttt{c2d} en R2016a.
+\[
+G_{24}(z)=\frac{0.025771769z+0.027031773}{z^2(z-0.898411565)}
+\]
+\[
+G_{26}(z)=\frac{0.082443874}{z-0.889041113},\qquad
+G_{28}(z)=\frac{0.091386891z+0.007706111}{z(z-0.890775170)}.
+\]
+Los polos principales y los polos adicionales en el origen están dentro del círculo unitario.
+
+\tarea{18}{Selección del periodo de muestreo}
+\begin{guia}
+Use la constante de tiempo dominante de \emph{su} modelo y aplique $\tau/10\le T_s\le\tau/4$.
+Compruebe además Nyquist--Shannon con el ancho de banda $\omega_b\approx 1/\tau$. Discuta el
+compromiso: con $T_s$ pequeño hay más esfuerzo de cómputo y más ruido en la derivada; con $T_s$
+grande se pierde información y aparece más retardo efectivo ($T_s/2$). Indique también la
+capacidad real del PLC y de la adquisición (por ejemplo, la adquisición actual es de 0.5~s).
+\end{guia}
+Se adopta preliminarmente el criterio $\tau/10\leq T_s\leq\tau/4$.
+\begin{table}[H]\centering
+\caption{Intervalos orientativos de muestreo.}\label{tab:ts902}
+\begin{tabular}{lrr}\toprule
+Ensayo & $\tau/10$ [s] & $\tau/4$ [s]\\\midrule
+24 Hz & 37.34 & 93.35\\
+26 Hz & 34.01 & 85.03\\
+28 Hz & 34.58 & 86.46\\\bottomrule
+\end{tabular}\end{table}
+El valor común de 40 s es coherente con la dinámica lenta del nivel y debe verificarse en el diseño de lazo cerrado. No equivale al intervalo de adquisición de 1.04 s ni al paso máximo del integrador de 0.5 s.
+
+% Datos históricos utilizados por ETN-1034; no corresponden a noviembre.
 \pgfplotstableread{
 t h
 -2 -0.09
@@ -349,180 +413,7 @@ t h
 1092 0.20
 1104 0.08
 }\datosB
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[node distance=1.1cm,
-  blk/.style={draw,rounded corners=2pt,minimum height=9mm,align=center,font=\small,fill=blue!5},
-  >={Latex[length=2mm]}]
-\node[blk] (fw) {From Workspace\\[-1pt]\scriptsize $[t,\ u-u_0]$};
-\node[blk,right=of fw] (tf) {Transfer Fcn\\[-1pt]\scriptsize $\dfrac{K}{\tau s+1}$};
-\node[draw,circle,inner sep=1pt,right=0.8cm of tf] (sum) {$+$};
-\node[above=0.5cm of sum,font=\small] (y0) {$y_0$};
-\node[blk,right=0.8cm of sum] (tw) {To Workspace\\[-1pt]\scriptsize \texttt{ysim}};
-\draw[->] (fw)--(tf); \draw[->] (tf)--(sum); \draw[->] (y0)--(sum); \draw[->] (sum)--(tw);
-\end{tikzpicture}
-\caption{Estructura del gemelo digital lineal de ETN-902 (\texttt{gemelo\_nivel.slx}). No se usa
-\emph{Transport Delay} porque el ajuste dio $t_d=0$.}
-\label{fig:gemelo902}
-\end{figure}
-\textbf{Desarrollo.} El gemelo se alimenta con la consigna registrada del ensayo, en variables de
-desviación, y se le suma el nivel inicial $y_0$ (Figura~\ref{fig:gemelo902}). Con los modelos de
-Smith y Sundaresan del Laboratorio~4 el FIT quedó entre 86.4 y 92.8~\%, por debajo del 95~\%.
-Por eso se afinaron $K$, $\tau$ y $t_d$ por mínimos cuadrados no lineales sobre todo el tramo del
-escalón, que es lo que hace \texttt{tfest} con la estructura FOPDT fija
-(Tabla~\ref{tab:gemelo902}).
 
-\begin{table}[H]
-\centering
-\caption{Gemelo FOPDT afinado por mínimos cuadrados (FIT entre el escalón y el paro de la bomba).}
-\label{tab:gemelo902}
-\small
-\begin{tabular}{@{}lcccccc@{}}
-\toprule
-Ensayo & $K$ [cm/Hz] & $\tau$ [s] & $t_d$ [s] & RMSE [cm] & FIT [\%] & FIT máx. por ruido [\%] \\
-\midrule
-\texttt{123706} (22.5~Hz) & 0.450 & 255.1 & 0 & 0.16 & 94.0 & 96.1 \\
-\texttt{121610} (25~Hz)   & 0.752 & 314.6 & 0 & 0.17 & 96.4 & 97.8 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{itemize}
-  \item A 25~Hz el gemelo supera el criterio: FIT de 96.4~\%.
-  \item A 22.5~Hz el FIT es de 94.0~\%. El escalón de nivel es pequeño (9.8~cm) frente al ruido del
-        sensor (desviación de 0.18~cm), de modo que incluso un modelo perfecto no pasaría de
-        96.1~\%. Comparado con la medición filtrada (media móvil de 10~s), el FIT es de 95.5~\%.
-  \item \textbf{Validación cruzada.} El modelo de 22.5~Hz aplicado al ensayo de 25~Hz da un FIT
-        negativo ($-3$~\%), porque la ganancia secante cambia de 0.45 a 0.75~cm/Hz entre los dos
-        puntos. Un único FOPDT no puede ser el gemelo de toda la zona útil: cada uno vale en su
-        punto de operación. Para grandes señales el gemelo debe ser el modelo no lineal de
-        ETN-1034, que con los parámetros recalibrados ajusta los dos ensayos con el mismo juego de
-        parámetros (tarea~19).
-\end{itemize}
-\textbf{Implementación en Simulink (MATLAB R2018a).} El script \texttt{gemelo\_lab5\_902.m} arma por
-código el modelo \texttt{gemelo\_nivel.slx} (figura~\ref{fig:sl-gemelo902}) con dos ramas alimentadas
-por la misma consigna: la rama continua $G(s)=K/(\tau s+1)$ de la tabla~\ref{tab:gemelo902} y la rama
-discreta \emph{Zero-Order Hold} $+$ $G(z)=b/(z-a)$ con $T_s=40$~s (tarea~17). A ambas se les suma el
-nivel inicial $y_0$; sus salidas y el nivel medido van al Scope y a \texttt{ysim}. El tiempo se refiere
-al instante del escalón, de modo que la rejilla del ZOH ($kT_s$) arranca con él; la rama discreta se
-compara con la medición en esos instantes, donde el equivalente ZOH es exacto.
-\begin{figure}[H]
-\centering
-\figura[width=\linewidth]{diagrama_gemelo_nivel.png}
-\caption{Diagrama de Simulink \texttt{gemelo\_nivel.slx}: gemelo FOPDT continuo (arriba) y su
-discretización ZOH con $T_s=40$~s (abajo).}
-\label{fig:sl-gemelo902}
-\end{figure}
-\begin{table}[H]
-\centering
-\caption{Resultados de la simulación en Simulink del gemelo FOPDT (entre el escalón y el paro).}
-\label{tab:sl-fit902}
-\begin{tabular}{lcccc}
-\toprule
-Ensayo & $G(z)$ & FIT $G(s)$ (\%) & FIT $G(z)$ en $kT_s$ (\%) & RMSE $G(s)$ (cm)\\
-\midrule
-\texttt{123706} (22.5~Hz) & $\dfrac{0.0653}{z-0.8549}$ & 94.0 & 93.2 & 0.16\\[8pt]
-\texttt{121610} (25~Hz) & $\dfrac{0.0898}{z-0.8806}$ & 96.4 & 96.9 & 0.17\\
-\bottomrule
-\end{tabular}
-\end{table}
-Simulink reproduce los valores de la tabla~\ref{tab:gemelo902}: 94.0~\% a 22.5~Hz y 96.4~\% a 25~Hz.
-La versión discreta con $T_s=40$~s conserva el ajuste (93.2 y 96.9~\% en los instantes de muestreo),
-lo que confirma que ese periodo no degrada el gemelo. Si la rejilla del ZOH no se alinea con el
-escalón, la salida discreta aparece hasta un periodo tarde y el FIT cae a 65--70~\%; es un efecto
-del instante de muestreo, no del modelo.
-
-\tarea{17}{Discretización analítica}
-\begin{guia}
-Desarrolle \textbf{a mano}, paso a paso, la transformación ZOH. Para un primer orden:
-\[
-G(z)=(1-z^{-1})\,\mathcal{Z}\!\left\{\frac{K}{s(\tau s+1)}\right\}
-     =\frac{K\,(1-a)}{z-a},\qquad a=e^{-T_s/\tau}.
-\]
-Si hay tiempo muerto $t_d=d\,T_s$ con $d$ entero, multiplique por $z^{-d}$. Después verifique el
-resultado con \texttt{c2d(G,Ts,'zoh')} y compare los polos de $G(s)$ y $G(z)$ usando $z=e^{sT_s}$.
-\end{guia}
-\begin{ejemplo}
-Con el modelo de Smith del Laboratorio~4, $G(s)=0.708/(304.5s+1)$, y $T_s=40$~s:
-$a=e^{-40/304.5}=0.8769$, luego
-$G(z)=\dfrac{0.0872}{z-0.8769}$. El polo $s=-1/304.5$ se convierte en $z=0.8769$, dentro del
-círculo unitario, así que el sistema discreto es estable.
-\end{ejemplo}
-\textbf{Desarrollo analítico.} Para $G(s)=\dfrac{K}{\tau s+1}$ se descompone $G(s)/s$ en fracciones parciales:
-\begin{equation}
-  \frac{G(s)}{s}=\frac{K}{s(\tau s+1)}=K\left(\frac{1}{s}-\frac{1}{s+1/\tau}\right).
-\end{equation}
-Con las transformadas $\mathcal{Z}\{1/s\}=\dfrac{z}{z-1}$ y $\mathcal{Z}\{1/(s+1/\tau)\}=\dfrac{z}{z-a}$,
-donde $a=e^{-T_s/\tau}$:
-\begin{equation}
-  \mathcal{Z}\!\left\{\frac{G(s)}{s}\right\}=K\left(\frac{z}{z-1}-\frac{z}{z-a}\right)=\frac{K(1-a)\,z}{(z-1)(z-a)}.
-\end{equation}
-Multiplicando por $(1-z^{-1})=\dfrac{z-1}{z}$:
-\begin{equation}
-  G(z)=\frac{K(1-a)}{z-a}.
-\end{equation}
-Como $t_d=0$, no hay factor $z^{-d}$. Con $T_s=40$~s (tarea~18):
-\begin{itemize}
-  \item 22.5~Hz: $a=e^{-40/255.1}=0.8549$, \quad
-        $G(z)=\dfrac{0.450\,(1-0.8549)}{z-0.8549}=\boxed{\dfrac{0.0653}{z-0.8549}}$.
-  \item 25~Hz: $a=e^{-40/314.6}=0.8806$, \quad
-        $G(z)=\dfrac{0.0898}{z-0.8806}$.
-\end{itemize}
-\textbf{Comprobación de polos.} El polo continuo $s=-1/\tau=-0.00392$~s$^{-1}$ (22.5~Hz) se
-transforma en $z=e^{sT_s}=0.8549$, que es el polo de $G(z)$; está dentro del círculo unitario, así
-que el modelo discreto es estable. La ganancia estática se conserva: $G(1)=K(1-a)/(1-a)=K$. El
-resultado se verifica en MATLAB con \texttt{c2d(tf(0.450,[255.1 1]),40,'zoh')}.
-
-\tarea{18}{Selección del periodo de muestreo}
-\begin{guia}
-Use la constante de tiempo dominante de \emph{su} modelo y aplique $\tau/10\le T_s\le\tau/4$.
-Compruebe además Nyquist--Shannon con el ancho de banda $\omega_b\approx 1/\tau$. Discuta el
-compromiso: con $T_s$ pequeño hay más esfuerzo de cómputo y más ruido en la derivada; con $T_s$
-grande se pierde información y aparece más retardo efectivo ($T_s/2$). Indique también la
-capacidad real del PLC y de la adquisición (por ejemplo, la adquisición actual es de 0.5~s).
-\end{guia}
-\begin{ejemplo}
-Con $\tau=304.5$~s, la regla da $30.4\le T_s\le76.1$~s. Si se usa el modelo fenomenológico
-($\tau_h=418$~s), el rango es $41.8\le T_s\le104.5$~s. Un $T_s$ de 40 a 50~s cumple los dos
-criterios, y Shannon ($T_s<\pi\tau\approx957$~s) se cumple con mucha holgura.
-\end{ejemplo}
-\begin{table}[H]
-\centering
-\caption{Rango de $T_s$ según la constante de tiempo dominante de cada modelo.}
-\label{tab:ts902}
-\small
-\begin{tabular}{@{}lccc@{}}
-\toprule
-Modelo & $\tau$ [s] & $\tau/10\le T_s\le\tau/4$ [s] & Shannon, $T_s<\pi\tau$ [s] \\
-\midrule
-FOPDT 22.5~Hz (ETN-902) & 255.1 & 25.5 -- 63.8 & 801 \\
-FOPDT 25~Hz (ETN-902) & 314.6 & 31.5 -- 78.7 & 988 \\
-Linealizado 22.5~Hz, parámetros recalibrados (ETN-1034) & 310.4 & 31.0 -- 77.6 & 975 \\
-Linealizado 25~Hz, parámetros del Lab~4 (ETN-1034) & 418.0 & 41.8 -- 104.5 & 1313 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Se elige $\boxed{T_s=40~\text{s}}$, porque está dentro del rango de los cuatro modelos y deja entre
-6 y 10 muestras por constante de tiempo.
-\begin{itemize}
-  \item \textbf{Shannon.} Con $\omega_b\approx1/\tau$, el límite es $T_s<\pi\tau\approx800$~s; con
-        40~s se muestrea unas 20 veces más rápido de lo mínimo.
-  \item \textbf{Retardo efectivo.} El ZOH añade un retardo medio de $T_s/2=20$~s, un 8~\% de
-        $\tau$, aceptable para el diseño en la Fase~3. Un $T_s$ mayor que $\tau/4$ ($\approx64$~s)
-        ya lo haría notable.
-  \item \textbf{Ruido.} Con $T_s$ pequeño, las diferencias $y(k)-y(k-1)$ quedan dominadas por el
-        ruido del ultrasónico (0.18~cm). En 40~s el nivel cambia típicamente 1--2~cm, muy por
-        encima del ruido.
-  \item \textbf{Dinámica del variador.} Su constante ($\tau_a=1.77$~s) es mucho menor que $T_s$:
-        su polo discreto, $e^{-40/1.77}\approx0$, no influye y se justifica el modelo de primer orden.
-  \item \textbf{Capacidad del equipo.} La adquisición actual es de 0.5~s y la interrupción
-        temporizada (STI) del MicroLogix~1100 trabaja en milisegundos, así que $T_s=40$~s no
-        tiene restricciones de hardware. Se recomienda adquirir a 0.5~s, filtrar y ejecutar el
-        lazo de control cada 40~s.
-\end{itemize}
-
-%=====================================================================
 \parteasignatura{ETN-1034}{Aplicación de Técnicas de Control}
 \section{Desarrollo}
 \tarea{19}{Simulación en espacio de estados}
@@ -867,66 +758,28 @@ Incluya: la figura del gemelo frente a la planta real con el FIT; una tabla con 
 $T_s$ y los polos; y la respuesta al escalón de $G(s)$ y de $G(z)$ superpuestas, para mostrar
 que los dos modelos son equivalentes en los instantes de muestreo.
 \end{guia}
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}
-\begin{axis}[width=.47\linewidth,height=5.2cm,xlabel={Tiempo desde el escalón [s]},xmin=-20,xmax=840,ymin=-1,
-  title={22.5~Hz: FIT 94.0~\%},grid=both,grid style={gray!20},legend pos=south east,legend style={font=\scriptsize},ylabel={Nivel [cm]}]
-\addplot[only marks,mark=*,mark size=0.6pt,gray] table[x=t,y=h,restrict x to domain=-20:840] {\datosA};
-\addplot[blue,thick,domain=0:840,samples=80] {-0.10+10.1185*(1-exp(-x/255.1))};
-\legend{Planta (medido),Gemelo}
-\end{axis}
-\begin{axis}[width=.47\linewidth,height=5.2cm,xlabel={Tiempo desde el escalón [s]},xmin=-20,xmax=930,ymin=-1,
-  title={25~Hz: FIT 96.4~\%},grid=both,grid style={gray!20},legend pos=south east,legend style={font=\scriptsize},at={(.53\linewidth,0)}]
-\addplot[only marks,mark=*,mark size=0.6pt,gray] table[x=t,y=h,restrict x to domain=-20:930] {\datosB};
-\addplot[blue,thick,domain=0:930,samples=80] {-0.18+18.8100*(1-exp(-x/314.6))};
-\legend{Planta (medido),Gemelo}
-\end{axis}
-\end{tikzpicture}
-\caption{Gemelo digital FOPDT frente a la planta real.}
-\label{fig:gemelo_fit}
+\begin{table}[H]\centering
+\caption{Fidelidad y verificación numérica en MATLAB/Simulink R2016a.}\label{tab:sl-fit902}
+\begin{tabular}{lrrrr}\toprule
+Hz & FIT continuo [\%] & FIT discreto [\%] & Error continuo [cm] & Error discreto [cm]\\\midrule
+24 & 95.661 & 96.551 & $3.746\,10^{-8}$ & $1.776\,10^{-15}$\\
+26 & 96.242 & 96.630 & $3.197\,10^{-14}$ & $5.329\,10^{-15}$\\
+28 & 96.113 & 96.475 & $9.303\,10^{-9}$ & $7.105\,10^{-15}$\\\bottomrule
+\end{tabular}\end{table}
+El FIT discreto se evalúa en los instantes de muestreo y no es directamente comparable con el FIT continuo de todas las muestras. Los errores numéricos corresponden a la comparación con la solución analítica, no con la planta.
+\begin{figure}[H]\centering
+\IfFileExists{Graficos/ensayo_24Hz.png}{\includegraphics[width=.92\linewidth]{Graficos/ensayo_24Hz.png}}{\fbox{Gráfica pendiente de incorporación}}
+\caption{Respuesta experimental, continua y discreta a 24 Hz.}
 \end{figure}
-
-\begin{table}[H]
-\centering
-\caption{Modelos continuo y discreto ($T_s=40$~s, ZOH).}
-\label{tab:gz902}
-\small
-\begin{tabular}{@{}lcccc@{}}
-\toprule
-Punto & $G(s)$ [cm/Hz] & $G(z)$ & Polo en $s$ [1/s] & Polo en $z$ \\
-\midrule
-22.5~Hz & $\dfrac{0.450}{255.1\,s+1}$ & $\dfrac{0.0653}{z-0.8549}$ & $-0.00392$ & 0.8549 \\[8pt]
-25~Hz & $\dfrac{0.752}{314.6\,s+1}$ & $\dfrac{0.0898}{z-0.8806}$ & $-0.00318$ & 0.8806 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}
-\begin{axis}[width=.8\linewidth,height=5cm,xlabel={Tiempo [s]},ylabel={Nivel [cm] por Hz},xmin=0,xmax=800,
-  grid=both,grid style={gray!20},legend pos=south east,legend style={font=\scriptsize}]
-\addplot[blue,thick,domain=0:800,samples=100] {0.4497*(1-exp(-x/255.1))};
-\addplot[red!80!black,thick,const plot,mark=*,mark size=1.2pt] coordinates {(0,0.00) (40,0.07) (80,0.12) (120,0.17) (160,0.21) (200,0.24) (240,0.27) (280,0.30) (320,0.32) (360,0.34) (400,0.36) (440,0.37) (480,0.38) (520,0.39) (560,0.40) (600,0.41) (640,0.41) (680,0.42) (720,0.42) (760,0.43) (800,0.43)};
-\legend{$G(s)$ continuo,$G(z)$ con ZOH ($T_s=40$~s)}
-\end{axis}
-\end{tikzpicture}
-\caption{Respuesta al escalón unitario de $G(s)$ y $G(z)$ (22.5~Hz): coinciden exactamente en los
-instantes de muestreo $kT_s$.}
-\label{fig:escalon_gz}
+\begin{figure}[H]\centering
+\IfFileExists{Graficos/ensayo_26Hz.png}{\includegraphics[width=.92\linewidth]{Graficos/ensayo_26Hz.png}}{\fbox{Gráfica pendiente de incorporación}}
+\caption{Respuesta experimental, continua y discreta a 26 Hz.}
 \end{figure}
-
-\begin{itemize}
-  \item El gemelo FOPDT cumple el criterio a 25~Hz (FIT 96.4~\%). A 22.5~Hz da 94.0~\%, limitado
-        por el ruido del sensor; frente a la medición filtrada llega a 95.5~\%.
-  \item $G(z)$ reproduce $G(s)$ sin error en los instantes de muestreo, como corresponde al ZOH,
-        y conserva la ganancia estática. Los polos discretos (0.85 y 0.88) están dentro del círculo
-        unitario: el modelo discreto es estable.
-  \item Los modelos lineales solo valen alrededor de su punto: para la Fase~3 se recomienda diseñar
-        con el modelo incremental en 22.5~Hz ($K\approx3.1$~cm/Hz, $\tau\approx310$~s, tarea~19) y
-        repetir un ensayo con escalones de $\pm1$~Hz para identificarlo directamente.
-\end{itemize}
+\begin{figure}[H]\centering
+\IfFileExists{Graficos/ensayo_28Hz.png}{\includegraphics[width=.92\linewidth]{Graficos/ensayo_28Hz.png}}{\fbox{Gráfica pendiente de incorporación}}
+\caption{Respuesta experimental, continua y discreta a 28 Hz.}
+\end{figure}
+Los tres ajustes superan el umbral del 95~\%, sin que ello implique validación independiente ni conformidad docente. Los resultados de ETN-1034 que siguen corresponden todavía a la campaña histórica de octubre.
 
 \subsection{Resultados --- ETN-1034}
 \begin{figure}[H]
