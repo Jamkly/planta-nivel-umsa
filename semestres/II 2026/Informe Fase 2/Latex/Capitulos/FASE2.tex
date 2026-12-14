@@ -1,0 +1,394 @@
+%=====================================================================
+\section{Resumen ejecutivo}
+%=====================================================================
+La Fase~2 (semanas 7 a 13, Laboratorios 4 y 5) tuvo como meta pasar de la planta física a un
+modelo matemático confiable, construir con él un gemelo digital en MATLAB/Simulink y preparar el
+backend de base de datos que guardará y vigilará la telemetría. Este informe reúne los resultados
+de ambos laboratorios, certifica la precisión del gemelo frente al criterio de la guía
+(FIT $>95$~\%) e indica qué queda pendiente antes de la Fase~3.
+
+\begin{table}[H]
+\centering
+\caption{Estado de la Fase~2 por asignatura.}
+\label{tab:resumen}
+\small
+\begin{tabularx}{\linewidth}{@{}l Y c@{}}
+\toprule
+Asignatura & Resultado principal & Estado \\
+\midrule
+ETN-902 & Función de transferencia identificada (Smith/Sundaresan) y gemelo FOPDT discretizado con
+  $T_s=40$~s. FIT de 95.7, 96.2 y 96.1~\% a 24, 26 y 28~Hz. & Cumple \\
+ETN-1034 & Modelo de estado no lineal y linealizado; sistema controlable y observable con el
+  sensor de nivel. FIT no lineal de 96.5 y 95.6~\% a 26 y 28~Hz; 57.8~\% en el ensayo reservado
+  de 24~Hz. & Cumple parcialmente \\
+ETN-1000 & Esquema físico \texttt{plantanivel} (9 tablas, 10 llaves foráneas). Triggers de
+  seguridad: \completar[estado]. & \completar[estado] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{guia}
+Este informe es una síntesis: no repite el desarrollo de los Laboratorios 4 y 5, sino que toma sus
+resultados finales y remite a ellos. ETN-1000 debe completar las secciones marcadas en rojo con el
+estado de los triggers (entregable 29) y la matriz de pruebas de inyección.
+\end{guia}
+
+%=====================================================================
+\section{Alcance de la Fase 2}
+%=====================================================================
+\subsection{Objetivos de la fase}
+\begin{itemize}
+  \item \textbf{ETN-902:} identificar la función de transferencia de la planta a partir de la curva
+        de reacción, construir el gemelo digital y llevarlo al dominio discreto con un periodo de
+        muestreo justificado.
+  \item \textbf{ETN-1034:} obtener el modelo de estado fenomenológico, linealizarlo, simularlo en
+        Simulink y comprobar que es apto para la realimentación de estados (controlabilidad y
+        observabilidad).
+  \item \textbf{ETN-1000:} construir la base de datos física de telemetría con integridad
+        referencial y proteger el backend con funciones y triggers PL/pgSQL.
+\end{itemize}
+
+\subsection{Ensayos realizados}
+\begin{table}[H]
+\centering
+\caption{Campañas experimentales de la fase.}
+\label{tab:campanas}
+\small
+\begin{tabularx}{\linewidth}{@{}p{1.75cm} p{4.4cm} p{3.4cm} Y@{}}
+\toprule
+Fecha & Ensayos & Programa & Uso \\
+\midrule
+6/10/2026 & 14 escalones de 20 a 40~Hz (salida abierta y cerrada), $T_s=0.5$~s &
+  {\footnotesize\texttt{prueba\_escalon.py}} & Lab~4: identificación (22.5 y 25~Hz) y parámetros del modelo de estado \\
+12/11/2026 & Escalones 0 $\to$ 24, 26 y 28~Hz, salida abierta, $T_s\approx1.04$~s &
+  {\footnotesize\texttt{mapa\_equilibrio.py}} & Lab~5: gemelo digital y modelo de estado recalibrado \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Entre ambas campañas cambió el comportamiento hidráulico de la planta: en octubre el nivel se
+saturaba en unos 20.6~cm a partir de 30~Hz, mientras que en noviembre llegó a 23.3~cm a 28~Hz.
+Por eso el gemelo del Laboratorio~5 se construyó con los ensayos de noviembre, y los modelos de
+octubre quedan como antecedente.
+
+%=====================================================================
+\section{ETN-902: identificación y gemelo digital}
+%=====================================================================
+\subsection{Identificación clásica (Laboratorio 4)}
+Con los escalones 0 $\to$ 22.5~Hz y 0 $\to$ 25~Hz se aplicaron los métodos de Smith y
+Sundaresan, que obtienen $\tau$ y $t_d$ a partir de dos instantes de la curva de reacción
+(Figura~\ref{fig:lab4}). El procedimiento paso a paso está en el Laboratorio~4, tarea~3.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.95\linewidth]{Graficos/lab4_curvas_reaccion.png}
+\caption{Curvas de reacción del 6/10/2026 y modelos identificados.}
+\label{fig:lab4}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Modelos FOPDT del Laboratorio~4.}
+\label{tab:lab4_902}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Ensayo & Método & $K$ [cm/Hz] & $\tau$ [s] & $t_d$ [s] & RMSE [cm] & FIT [\%] \\
+\midrule
+0 $\to$ 22.5~Hz & Smith & 0.437 & 236.2 & 4.8 & 0.19 & 92.8 \\
+0 $\to$ 25~Hz & Sundaresan & 0.709 & 262.6 & 7.5 & 0.38 & 92.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Gemelo digital y discretización (Laboratorio 5)}
+Con los ensayos de noviembre se ajustó un FOPDT por mínimos cuadrados para cada escalón y se
+implementó en Simulink con una rama continua $G(s)$ y una discreta $G(z)$ (ZOH) en paralelo
+(Figura~\ref{fig:gemelo902}).
+
+\begin{table}[H]
+\centering
+\caption{Modelos FOPDT del gemelo digital (12/11/2026).}
+\label{tab:lab5_902}
+\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Ensayo & $K$ [cm/Hz] & $\tau$ [s] & $t_d$ [s] & FIT [\%] \\
+\midrule
+24~Hz & 0.520 & 373.4 & 61.0 & 95.66 \\
+26~Hz & 0.743 & 340.1 & 0    & 96.24 \\
+28~Hz & 0.907 & 345.8 & 3.3  & 96.11 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Con retenedor de orden cero y $T_s=40$~s (el retardo se reparte entre potencias de $z^{-1}$ y un
+término adicional del numerador):
+\begin{equation}
+G_{24}(z)=\frac{0.02577z+0.02703}{z^2(z-0.8984)},\qquad
+G_{26}(z)=\frac{0.08244}{z-0.8890},\qquad
+G_{28}(z)=\frac{0.09139z+0.00771}{z(z-0.8908)}.
+\end{equation}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.9\linewidth]{Graficos/diagrama_26Hz.png}\\[2mm]
+\includegraphics[width=.85\linewidth]{Graficos/ensayo_26Hz.png}
+\caption{Gemelo de 26~Hz (modelo nominal): diagrama en Simulink y respuesta medida, continua y discreta.}
+\label{fig:gemelo902}
+\end{figure}
+
+\textbf{Periodo de muestreo.} Con $\tau\approx340$--$373$~s, la regla $\tau/10\le T_s\le\tau/4$
+da un intervalo de 34 a 93~s; se adoptó $T_s=40$~s, que deja unas 8.5 muestras por constante de
+tiempo y está muy por debajo del límite de Nyquist--Shannon ($T_s<\pi\tau\approx1070$~s). El polo
+continuo $s=-1/\tau$ pasa a $z=e^{-T_s/\tau}\approx0.89$, dentro del círculo unitario.
+
+%=====================================================================
+\section{ETN-1034: modelo de estado}
+%=====================================================================
+\subsection{Modelo fenomenológico}
+Con los estados $x=[h\;\;f_m]^T$ (nivel y frecuencia real del motor), la entrada $u=f_{ref}$ y la
+salida $y=h$:
+\begin{equation}
+  \dot h=\max(k_f f_m+k_0,\,0)-c\sqrt{h+H},\qquad
+  \dot f_m=\frac{u-f_m}{\tau_a}.
+\end{equation}
+
+\begin{table}[H]
+\centering
+\caption{Parámetros del modelo de estado en cada laboratorio.}
+\label{tab:param}
+\small
+\begin{tabular}{@{}lccl@{}}
+\toprule
+Parámetro & Lab~4 (octubre) & Lab~5 (noviembre) & Unidad \\
+\midrule
+$k_f$ & 0.008446 & 0.008445 & cm/(s$\cdot$Hz) \\
+$k_0$ & $-0.07084$ & $-0.06814$ & cm/s \\
+$c$ & 0.02591 & 0.02796 & cm$^{1/2}$/s \\
+$H$ & 11.11 & 8.879 & cm \\
+$\tau_a$ & 1.77 & 1.77 & s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La bomba ($k_f$, $k_0$) prácticamente no cambió; lo que cambió entre campañas es la descarga
+($c$, $H$), coherente con el cambio hidráulico observado.
+
+\subsection{Linealización y propiedades estructurales}
+En el equilibrio $\bar u=\bar f_m=26$~Hz, $\bar h=20.45$~cm (Laboratorio~5):
+\begin{equation}
+  A=\begin{bmatrix}-0.002581 & 0.008445\\ 0 & -0.5650\end{bmatrix},\qquad
+  B=\begin{bmatrix}0\\ 0.5650\end{bmatrix},\qquad C=\begin{bmatrix}1 & 0\end{bmatrix},\qquad D=0.
+\end{equation}
+Ambos autovalores son negativos ($-0.0026$ y $-0.565$~s$^{-1}$): el equilibrio es estable, con
+un polo lento del tanque ($\tau_h\approx387$~s) y uno rápido del variador ($\tau_a=1.77$~s).
+
+\begin{table}[H]
+\centering
+\caption{Criterio de Kalman (MATLAB R2016a).}
+\label{tab:kalman}
+\small
+\begin{tabular}{@{}lccl@{}}
+\toprule
+Matriz / sensor & Rango & Condición & Resultado \\
+\midrule
+$M_C=[B\;\;AB]$ & 2 & 156.2 & Controlable \\
+$M_O$ con nivel ($C=[1\;0]$) & 2 & 118.4 & Observable \\
+$M_O$ con frecuencia ($C=[0\;1]$) & 1 & $\infty$ & No observable \\
+$M_O$ con nivel y frecuencia & 2 & 1.15 & Observable \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Con el sensor de nivel basta para reconstruir los dos estados, de modo que en la Fase~3 se puede
+aplicar realimentación de estados con un observador.
+
+\subsection{Simulación en Simulink}
+El gemelo de estado (\texttt{gemelo\_estado.slx}) tiene un subsistema no lineal con dos
+integradores y uno lineal con el bloque \emph{State-Space}, alimentados con la consigna medida
+(Figura~\ref{fig:gemelo1034}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.95\linewidth]{Graficos/diagrama_gemelo_estado.png}\\[2mm]
+\includegraphics[width=.48\linewidth]{Graficos/estado_26Hz.png}\hfill
+\includegraphics[width=.48\linewidth]{Graficos/estado_24Hz.png}
+\caption{Gemelo de estado: diagrama en Simulink y resultados a 26~Hz (ensayo de ajuste) y 24~Hz (ensayo reservado).}
+\label{fig:gemelo1034}
+\end{figure}
+
+%=====================================================================
+\section{ETN-1000: base de datos y backend}
+%=====================================================================
+\textbf{Esquema físico (Laboratorio 4, entregable 13).} Se implementó en PostgreSQL~16 el esquema
+\texttt{plantanivel} con 9 tablas normalizadas en 3FN y 10 llaves foráneas con
+\texttt{ON DELETE RESTRICT} y \texttt{ON UPDATE CASCADE}. Las estampas de tiempo usan
+\texttt{TIMESTAMPTZ(3)}, con precisión de milisegundos, suficiente para el muestreo de 0.5~s.
+
+\textbf{Lógica del servidor (Laboratorio 5, entregable 29).} \completar[Describir la función de verificación de límites, el trigger BEFORE INSERT, los
+umbrales usados y el resultado de la matriz de pruebas de inyección: cuántos casos y cuántos
+bloqueados.]
+
+\begin{table}[H]
+\centering
+\caption{Resiliencia del backend ante transacciones inválidas.}
+\label{tab:resiliencia}
+\small
+\begin{tabularx}{\linewidth}{@{}l Y c@{}}
+\toprule
+Prueba & Resultado & ¿OK? \\
+\midrule
+Borrado de padre con registros dependientes & Bloqueado (\texttt{RESTRICT}) & $\checkmark$ \\
+Actualización de clave primaria & Propagada (\texttt{CASCADE}) & $\checkmark$ \\
+Nivel fuera de rango ($>33$~cm) & \completar & \\
+Corriente $>4$~A & \completar & \\
+Valor \texttt{NULL} en variable crítica & \completar & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%=====================================================================
+\section{Certificación del gemelo digital}
+%=====================================================================
+El criterio de la guía es un FIT mayor al 95~\% frente a la planta real. La
+Tabla~\ref{tab:certificacion} reúne todos los índices de la fase.
+
+\begin{table}[H]
+\centering
+\caption{Índices de ajuste frente al criterio FIT $>95$~\%.}
+\label{tab:certificacion}
+\small
+\begin{tabularx}{\linewidth}{@{}l l c c Y@{}}
+\toprule
+Modelo & Ensayo & FIT [\%] & $>95$~\% & Observación \\
+\midrule
+FOPDT (902) & 24~Hz & 95.66 & $\checkmark$ & Ajustado con el mismo ensayo \\
+FOPDT (902) & 26~Hz & 96.24 & $\checkmark$ & Modelo nominal; ajustado con el mismo ensayo \\
+FOPDT (902) & 28~Hz & 96.11 & $\checkmark$ & Ajustado con el mismo ensayo \\
+\midrule
+No lineal (1034) & 26~Hz & 96.55 & $\checkmark$ & Ensayo de ajuste \\
+No lineal (1034) & 28~Hz & 95.58 & $\checkmark$ & Ensayo de ajuste \\
+No lineal (1034) & 24~Hz & 57.76 & $\times$ & Ensayo reservado: sobreestima el llenado \\
+Lineal (1034) & 24 / 26 / 28~Hz & 83.3 / 86.5 / 90.4 & $\times$ & Escalones grandes desde 0~Hz, lejos del equilibrio \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Dictamen.}
+\begin{itemize}
+  \item El gemelo de \textbf{ETN-902} cumple el criterio en los tres ensayos. Como cada modelo se
+        ajustó con su propio ensayo, la prueba más exigente pendiente es la validación cruzada
+        (usar el modelo de 26~Hz para predecir 24 y 28~Hz) con la entrada medida.
+  \item El modelo no lineal de \textbf{ETN-1034} cumple en los ensayos de ajuste, pero no en el
+        ensayo reservado de 24~Hz. El modelo lineal no alcanza el 95~\%, lo que es esperable:
+        solo es válido para pequeñas variaciones alrededor de 26~Hz, y los ensayos son escalones
+        desde la bomba apagada.
+  \item En ningún caso el límite se debe a la implementación: MATLAB y Simulink coinciden con
+        diferencias menores a 0.002~cm.
+\end{itemize}
+
+\textbf{Acciones antes de la Fase 3.}
+\begin{enumerate}
+  \item Ensayos de pequeña señal alrededor de 26~Hz (por ejemplo, 24 $\to$ 26 $\to$ 28~Hz sin
+        apagar la bomba) para validar el modelo lineal donde realmente se usará.
+  \item Repetir el ensayo de 24~Hz documentando la condición hidráulica (válvulas, nivel del
+        tanque inferior).
+  \item Validación cruzada del gemelo de ETN-902 con la entrada medida (\emph{From Workspace}).
+\end{enumerate}
+
+%=====================================================================
+\section{Integración entre asignaturas}
+%=====================================================================
+El gemelo digital y los triggers comparten los mismos límites físicos, de modo que una condición
+que detiene la simulación también rechaza el dato en la base.
+
+\begin{table}[H]
+\centering
+\caption{Límites físicos únicos de la planta.}
+\label{tab:limites}
+\small
+\begin{tabularx}{\linewidth}{@{}lccY@{}}
+\toprule
+Variable & Mínimo & Máximo & Origen \\
+\midrule
+Nivel \texttt{nivel\_cm} & $-2$~cm & 33~cm & Paro automático por nivel alto; $<-2$~cm indica falla del sensor \\
+Nivel de operación & 0~cm & $\approx$24~cm & Máximo alcanzable con salida abierta (noviembre) \\
+Frecuencia \texttt{f\_ref\_Hz} & 0~Hz & 40~Hz & Límite de los programas de adquisición \\
+Corriente \texttt{corriente\_A} & 0~A & 4.0~A & Paro por sobrecorriente; nominal 3.4~A \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+El periodo $T_s=40$~s fijado por ETN-902 es el del lazo de control; la telemetría se seguirá
+guardando a 0.5--1~s para conservar la resolución de los ensayos.
+
+%=====================================================================
+\section{Entregables consolidados}
+%=====================================================================
+Todos los archivos están en el repositorio \url{https://github.com/Jamkly/planta-nivel-umsa},
+carpeta \texttt{semestres/II 2026}.
+
+\begin{table}[H]
+\centering
+\caption{Entregables de la Fase 2 y su ubicación.}
+\label{tab:entregables}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}c l Y c@{}}
+\toprule
+N.\textsuperscript{o} & Entregable & Ubicación & Estado \\
+\midrule
+13 & Script SQL de la base física & \nolinkurl{Laboratorio 4/Entregables/ETN-1000/estructura_telemetria.sql} & $\checkmark$ \\
+14 & Telemetría cruda (CSV) & \nolinkurl{Laboratorio 4/Entregables/ETN-902/Telemetria} (octubre) y \nolinkurl{Laboratorio 5/Entregables/ETN-902/Telemetria} (noviembre) & $\checkmark$ \\
+15 & Modelo continuo identificado & Informe del Lab~4 y \nolinkurl{Laboratorio 4/Entregables/ETN-902/lab4_smith_sundaresan.m} & $\checkmark$ \\
+28 & Gemelo digital (\texttt{.slx}, \texttt{.m}) & \nolinkurl{Laboratorio 5/Entregables/ETN-902} y \nolinkurl{ETN-1034} & $\checkmark$ \\
+29 & Script SQL de funciones y triggers & \completar & \completar \\
+30 & Informe de cierre de Fase~2 & Este documento (\nolinkurl{Informe Fase 2/FASE2.pdf}) & $\checkmark$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%=====================================================================
+\section{Conclusiones y paso a la Fase 3}
+%=====================================================================
+\begin{enumerate}
+  \item La planta se describe bien con un primer orden de constante de tiempo entre 236 y 373~s
+        según el punto de operación; el retardo es despreciable frente a $\tau$. Los modelos FOPDT
+        del gemelo superan el 95~\% de ajuste en los tres ensayos de noviembre.
+  \item El periodo de muestreo de control $T_s=40$~s cumple la regla $\tau/10\le T_s\le\tau/4$ y
+        deja el polo discreto en $z\approx0.89$.
+  \item El modelo de estado es controlable y observable con el sensor de nivel, por lo que la
+        realimentación de estados con observador es viable en la Fase~3.
+  \item La no linealidad de la planta (zona muerta de la bomba y descarga tipo Torricelli) hace que
+        la ganancia cambie mucho con el punto de operación: 0.52 a 0.91~cm/Hz medida desde 0~Hz, y
+        unos 3.5~cm/Hz como ganancia incremental cerca de 25~Hz. El controlador de la Fase~3 debe
+        diseñarse para un punto de operación (26~Hz) y probarse con pequeñas variaciones.
+  \item \completar[Conclusión de ETN-1000 sobre los triggers y la resiliencia del backend.]
+\end{enumerate}
+
+%=====================================================================
+\section{Conformidad del gemelo digital (tarea 27)}
+%=====================================================================
+Con la firma siguiente se da conformidad al gemelo digital y se habilita al grupo para la
+implementación física de la Fase~3.
+
+\vspace{1.5cm}
+\noindent
+\begin{tabular}{@{}p{7.5cm}p{7.5cm}@{}}
+\rule{6.5cm}{0.4pt} & \rule{6.5cm}{0.4pt}\\
+Ing. Jorge Antonio Nava Amador & Aux. Fabian Plata Vargas (ETN 902)\\
+Docente & Auxiliar\\[1.5cm]
+\rule{6.5cm}{0.4pt} & \\
+Aux. Limber Ajnota Cahuaya (ETN 1034) & \\
+Auxiliar & \\
+\end{tabular}
+
+\section*{Referencias}
+\addcontentsline{toc}{section}{Referencias}
+\begin{enumerate}[label={[\arabic*]}]
+  \item Grupo planta de nivel, \emph{Informe de laboratorio N.\textsuperscript{o} 4: identificación y modelado}, UMSA, 2026.
+  \item Grupo planta de nivel, \emph{Informe de laboratorio N.\textsuperscript{o} 5: gemelo digital, discretización y triggers}, UMSA, 2026.
+  \item K. Ogata, \emph{Ingeniería de control moderna}, 5.ª ed. Pearson, 2010.
+  \item C. A. Smith y A. B. Corripio, \emph{Principles and Practice of Automatic Process Control}, 3.ª ed. Wiley, 2006.
+  \item R. Elmasri y S. B. Navathe, \emph{Fundamentals of Database Systems}, 7.ª ed. Pearson, 2016.
+\end{enumerate}
