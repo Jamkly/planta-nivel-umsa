@@ -130,7 +130,10 @@ Las letras posteriores indican la función que cumple el dispositivo dentro del 
         \texttt{T} & \textit{Transmitter} & Transmisor \\ 
         \texttt{I} & \textit{Indicator}   & Indicador \\ 
         \texttt{C} & \textit{Controller}  & Controlador \\  
-        \texttt{V} & \textit{Valve}       & Válvula \\ 
+        \texttt{V} & \textit{Valve}       & Válvula \\
+        \texttt{S} & \textit{Switch} & Interruptor \\
+        \texttt{H} & \textit{High} & Alto (modificador) \\
+        \texttt{L} & \textit{Low} & Bajo (modificador) \\ 
  
         \hline
     \end{tabular}
@@ -153,55 +156,60 @@ Los tags de la Tabla~\ref{tab:tags_isa_planta} reproducen la nomenclatura del P\
 \textbf{Tag del plano} & \textbf{Instrumento físico asociado} \\
 \midrule
 LT-100 & Ultrasónico Allen-Bradley 873P \\
-LH-100 / LL-100 & Detectores de nivel alto y bajo Liquiphant FTL20 \\
+LSH-100 / LSL-100 & Detectores de nivel alto y bajo Liquiphant FTL20 \\
 PT-100 & Transmisor de presión Cerabar T-PMC131 \\
 FI-100 & Indicador de caudal Bürkert 8035 \\
 FCV-100A/B & Electroválvulas Bürkert 6211 \\
 PLC-100 & MicroLogix 1100 \\
-VDF-100 & Variador PowerFlex 4M (VFD en la leyenda) \\
+VFD-100 & Variador PowerFlex 4M \\
 TT-101A/B & Sensores de temperatura TC12 y TST487 \\
-TIC-101 & Controlador indicador Bulletin 900-TC \\
+TIT-101 & Indicación y transmisión de temperatura \\
+TIC-101 & Función de control térmico en PLC-100 \\
+Sin tag visible & Calentador del tanque superior \\
 Sin tag visible & Conjunto motor-bomba Pentax CMT 100 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \subsection{Metodología del levantamiento en AutoCAD Electrical}
-El levantamiento se desarrolló a partir de la identificación de equipos y del recorrido hidráulico documentado en el Laboratorio 1. En AutoCAD se representaron los tanques, la bomba, las válvulas y las tuberías; posteriormente se incorporaron los instrumentos y las conexiones de señal. La lámina de simbología diferencia las tuberías de agua mediante líneas continuas y las señales eléctricas mediante líneas discontinuas. La versión del software, los espesores y la configuración efectiva de capas quedan pendientes de verificación en el archivo DWG.
+El levantamiento se desarrolló a partir de la identificación de equipos y del recorrido hidráulico documentado en el Laboratorio 1. En AutoCAD se representaron los tanques, la bomba, las válvulas y las tuberías; posteriormente se incorporaron los instrumentos y las conexiones de señal. La lámina de simbología diferencia las tuberías de agua mediante líneas continuas y las señales eléctricas mediante líneas discontinuas. Se emplean espesores de 1,0 mm para las tuberías de proceso y 0,25 mm para las señales eléctricas, comprobados en CAD. La documentación se organiza en tres láminas A3 con cajetín y registro de revisiones.
 
 \subsection{Plano P\&ID de la planta de nivel (Versión 2.0)}
 \label{subsec:pid_v2}
 
+El conjunto documental comprende el PFD (Figura~\ref{fig:pfd_planta}), el P\&ID (Figura~\ref{fig:pid_final}) y la simbología (Figura~\ref{fig:simbologia_pid}). Se conserva la denominación V2.0 solicitada en la guía, incorporando las revisiones posteriores registradas en los cajetines. El PFD resume la circulación del agua; el P\&ID desarrolla la instrumentación y las señales de control; la tercera lámina facilita su interpretación.
+
+\begin{landscape}
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.9\textwidth]{Graficos/pidv21.png}
-    \caption{PFD Planta de Nivel V2}
+    \includegraphics[width=\linewidth,height=0.88\textwidth,keepaspectratio]{../../../../documentacion/planos_isa/01_PFD_A3-Modelo.pdf}
+    \caption{PFD de la planta de nivel, lámina 01.}
     \label{fig:pfd_planta}
 \end{figure}
+\end{landscape}
 
-
+\begin{landscape}
 \begin{figure}[H]
     \centering
-    % Reemplazar con la ruta correspondiente
-    \includegraphics[angle=90,origin=c,width=\textwidth]{Graficos/DIAGRAMA_PID.pdf}
-    \caption{P\&ID de la Planta de Nivel, versión 2.0.}
+    \includegraphics[width=\linewidth,height=0.88\textwidth,keepaspectratio]{../../../../documentacion/planos_isa/02_PID_A3-Modelo.pdf}
+    \caption{P\&ID de la planta de nivel, lámina 02.}
     \label{fig:pid_final}
 \end{figure}
+\end{landscape}
 
-
-
-
-
-El PFD (Figura~\ref{fig:pfd_planta}) presenta los equipos y el recorrido del agua. El P\&ID (Figura~\ref{fig:pid_final}) incorpora la instrumentación y las señales de control. La lámina complementaria muestra la identificación funcional y la simbología empleada.
+\begin{landscape}
 \begin{figure}[H]
-\centering
-\includegraphics[angle=90,origin=c,width=\textwidth]{Graficos/DESCRIPCION.pdf}
-\caption{Descripción y simbología del P\&ID.}
+    \centering
+    \includegraphics[width=\linewidth,height=0.88\textwidth,keepaspectratio]{../../../../documentacion/planos_isa/03_DESCRIPCION_A3-Modelo.pdf}
+    \caption{Descripción y simbología del P\&ID, lámina 03.}
+    \label{fig:simbologia_pid}
 \end{figure}
+\end{landscape}
+
 
 \subsection{Identificación y numeración de lazos de control}
 \label{subsec:lazos}
-Se asignó el número 100 al sistema de nivel y circulación hidráulica, y el número 101 a la rama de temperatura. La numeración agrupa los instrumentos por función dentro del proceso. El grupo 100 dispone de realimentación de nivel; el grupo 101 se limita a la medición e indicación de temperatura.
+Se asignó el número 100 al sistema de nivel y circulación hidráulica, y el número 101 a la rama de temperatura. La numeración agrupa los instrumentos por función dentro del proceso. El grupo 100 dispone de realimentación de nivel; el grupo 101 incorpora medición, indicación y actuación térmica mediante el PLC.
 
 \subsubsection{Lazo 100 -- Nivel (cerrado)}
 \label{subsubsec:lazo100}
@@ -213,12 +221,12 @@ Se asignó el número 100 al sistema de nivel y circulación hidráulica, y el n
 \textbf{Tag} & \textbf{Instrumento y función} & \textbf{Ubicación} \\
 \midrule
 LT-100 & Ultrasónico 873P: medición continua & Campo \\
-LH-100 & Liquiphant FTL20: límite alto & Campo \\
-LL-100 & Liquiphant FTL20: límite bajo & Campo \\
+LSH-100 & Liquiphant FTL20: límite alto & Campo \\
+LSL-100 & Liquiphant FTL20: límite bajo & Campo \\
 PT-100 & Cerabar PMC131: medición de presión & Campo \\
 FI-100 & Bürkert 8035: indicación de caudal & Campo \\
 PLC-100 & MicroLogix 1100: lógica de control & Panel / PLC \\
-VDF-100 & PowerFlex 4M: regulación de frecuencia & Panel \\
+VFD-100 & PowerFlex 4M: regulación de frecuencia & Panel \\
 FCV-100A/B & Bürkert 6211: habilitación del flujo & Campo \\
 Sin tag visible & Pentax CMT 100: motor-bomba & Campo \\
 \bottomrule
@@ -226,22 +234,23 @@ Sin tag visible & Pentax CMT 100: motor-bomba & Campo \\
 \end{table}
 El ultrasónico entrega una señal de 4--20 mA al PLC, que compara el nivel medido con la consigna y genera la orden al variador. Este modifica la frecuencia del motor y el caudal de entrada al tanque superior, cerrando la realimentación. Los detectores alto y bajo permiten supervisar los límites de nivel; la presión es una variable auxiliar y el caudal se indica localmente. Las electroválvulas son gobernadas por el PLC. La función de control se representa mediante el símbolo PLC-100 del plano.
 
-\subsubsection{Lazo 101 -- Temperatura (indicativo, sin cierre de causalidad)}
+\subsubsection{Lazo 101 -- Temperatura (cerrado)}
 \label{subsubsec:lazo101}
 \begin{table}[H]
 \centering\small
-\caption{Instrumentación asociada a la rama 101.}
+\caption{Instrumentación asociada al lazo 101.}
 \begin{tabularx}{\textwidth}{l X l}
 \toprule
 \textbf{Tag} & \textbf{Instrumento y función} & \textbf{Ubicación} \\
 \midrule
-TT-101A & Sensor de temperatura (TC12 o TST487) & Campo \\
-TT-101B & Segundo sensor de temperatura & Campo \\
-TIC-101 & Bulletin 900-TC: indicación de temperatura & Panel \\
+TT-101A/B & Sensores de temperatura TC12 y TST487 & Campo \\
+TIT-101 & Indicación y transmisión de temperatura & Panel \\
+TIC-101 & Función de control de temperatura & PLC-100 \\
+Sin tag visible & Calentador: actuación térmica & Tanque superior \\
 \bottomrule
 \end{tabularx}
 \end{table}
-Los sensores corresponden a la termocupla Omnigrad M TC12 y la RTD Omnigrad T TST487. La correspondencia física de los sufijos A/B y la selección de entrada deben verificarse en campo; el dibujo no demuestra adquisición simultánea. El 900-TC cumple una función indicativa, ya que no existe un elemento final de control térmico cableado a su salida. Por tanto, no puede modificar la temperatura del agua ni cerrar la causalidad del proceso, conforme al escenario B de la Sección 7.2.2 del Laboratorio 1.
+Los sensores corresponden a la termocupla Omnigrad M TC12 y la RTD Omnigrad T TST487. La lámina 02 representa sus señales hacia TIT-101 y la función TIC-101 en PLC-100, desde la cual se establece el mando térmico hacia el calentador instalado en la parte inferior izquierda del tanque superior. La actuación modifica la temperatura del agua y la medición proporciona la realimentación del proceso. El mando térmico se encuentra implementado; el P\&ID documenta su arquitectura funcional sin especificar el algoritmo, la asignación de entradas ni los bornes de potencia. Esta configuración actualiza el escenario indicativo registrado en el Laboratorio 1.
 
 \subsection{Trazabilidad Kaizen: cambios respecto al plano V1.0}
 \label{subsec:kaizen_v2}
@@ -257,16 +266,16 @@ K01 & Identificación de instrumentos por grupos 100 y 101. & Tags y señales vi
 K02 & Representación del variador y PLC. & Identificación funcional visible; modelos consignados en la tabla de equipos. \\
 K03 & Diferenciación de las dos electroválvulas. & FCV-100A/B visibles; modelo Bürkert 6211 documentado en Lab 1. \\
 K04 & Salidas discretas P1/P2 sin cablear. & Hallazgo Lab 1; el P\&ID no detalla bornes ni tipos de salida. \\
-K05 & Sensores térmicos inicialmente desconectados y reconectados para lectura. & TT-101A/B vinculados al TIC-101; no demuestra cableado simultáneo. \\
+K05 & Sensores térmicos inicialmente desconectados y reconectados para lectura. & TT-101A/B vinculados a TIT-101 y a la función TIC-101 en PLC-100. \\
 K06 & Protección marcada 5 A y corriente nominal del motor 3,4 A. & Hallazgo eléctrico; requiere verificación de protección y ajuste P103, no visible en P\&ID. \\
-K07 & Rama térmica sin actuador conectado. & TIC-101 sin salida de actuación representada. \\
+K07 & Rama térmica inicialmente sin actuador conectado. & Mando térmico implementado y representado desde PLC-100 hacia el calentador. \\
 K08 & Zona ciega del ultrasónico de 150 mm. & Restricción de medición documentada en Lab 1; no acotada en el plano. \\
 K09 & Flujómetro como indicador local. & FI-100 sin conexión de señal al PLC. \\
 K10 & Mantenimiento de electroválvula y reajuste de uniones. & Acciones de campo del Lab 1; no verificables gráficamente. \\
 \bottomrule
 \end{tabularx}
 \end{table}
-Se documentan diez registros de trazabilidad, de los cuales cinco tienen representación gráfica directa (K01, K02, K03, K07 y K09); K05 tiene evidencia gráfica parcial. Los restantes corresponden a hallazgos o acciones de campo que deben conservarse en la documentación complementaria. No se dispone aquí de una comparación directa con el archivo DWG histórico.
+Se documentan diez registros de trazabilidad, de los cuales cinco tienen representación gráfica directa (K01, K02, K03, K07 y K09); K05 tiene evidencia gráfica de la cadena de medición, sin detalle de bornes. Los restantes corresponden a hallazgos o acciones de campo que deben conservarse en la documentación complementaria. No se dispone aquí de una comparación directa con el archivo DWG histórico.
 
 \parteasignatura{ETN-1034}{Aplicación de Técnicas de Control}
 \section{Esquemas eléctricos industriales}
@@ -941,7 +950,7 @@ Estos nombres de campo se coordinaron con el esquema entidad-relación definido 
 \section{Control de versiones y flujo SDLC}
 \label{sec:sdlc}
 
-El proyecto sigue un ciclo de vida en cascada con retroalimentación: cada laboratorio cierra una fase, pero los hallazgos de una fase posterior pueden obligar a corregir documentos de una fase anterior. Es lo que ocurrió con el P\&ID: el plano heredado (V1.0) se corrigió en este laboratorio a partir de lo observado en la auditoría física del Laboratorio~1.
+El proyecto sigue un ciclo de vida en cascada con retroalimentación: cada laboratorio cierra una fase, pero los hallazgos de una fase posterior pueden obligar a corregir documentos de una fase anterior. Es lo que ocurrió con el P\&ID: el plano heredado (V1.0) se corrigió en este laboratorio a partir de lo observado en la auditoría física del Laboratorio~1. Las revisiones posteriores de las tres láminas incorporan la configuración térmica implementada y mantienen la trazabilidad del diseño mediante el cajetín y el repositorio Git.
 
 \subsection{Diagrama del SDLC del proyecto}
 
@@ -996,7 +1005,7 @@ Todo el material del grupo se mantiene en el repositorio Git \texttt{Jamkly/plan
 \toprule
 \textbf{Entregable} & \textbf{V1.0 (Lab 1)} & \textbf{V2.0 (Lab 2)} & \textbf{Cambios} \\
 \midrule
-P\&ID & Plano heredado y boceto Kaizen & Plano ISA 5.1 en AutoCAD & Tags ISA, lazos numerados, cajetín y 10 registros Kaizen. \\
+P\&ID & Plano heredado y boceto Kaizen & Plano ISA 5.1 en AutoCAD & Tags ISA, lazos 100 y 101, mando térmico, tres láminas A3 y 10 registros Kaizen. \\
 Planos eléctricos & Plano heredado sin bornes & Hojas 01--05 en AutoCAD Electrical & Separación potencia/mando, tabla de E/S, bornera y lista de componentes. \\
 Ficha de hardware & Cuadro unificado & Referencia & Sin cambios; se usa como fuente de datos. \\
 Diagrama de bloques & Bloques causales & Bloques con tags ISA & Se agregan los tags del P\&ID. \\
@@ -1010,7 +1019,7 @@ Base de datos & No existía & Cuadro de campos & Campos de la interfaz asociados
 \section{Conclusiones}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\textbf{ETN-902.} La formalización del P\&ID con la norma ANSI/ISA-S5.1-2009 permitió documentar diez discrepancias respecto al plano heredado (Tabla Kaizen). Cinco de ellas quedaron corregidas directamente en el plano V2.0 y el resto se conserva como hallazgo de campo. El plano ahora distingue el lazo cerrado de nivel de la rama de temperatura, que solo indica.
+\textbf{ETN-902.} La actualización documental del P\&ID conforme al marco ANSI/ISA-S5.1-2009 consolida tres láminas A3 y diez registros de trazabilidad Kaizen. Se identifican el lazo de nivel 100 y el lazo térmico 101, incluyendo la función TIC-101 en el PLC y el calentador implementado en el tanque superior. Los espesores de línea diferenciados y la identificación funcional facilitan la interpretación del proceso y sus señales de control.
 
 \textbf{ETN-1034.} Separar el esquema eléctrico en potencia y mando hizo visible cómo está armado realmente el tablero: dos buses independientes (220~VAC y 24~VDC), cuatro ramas protegidas y los lazos de 4--20~mA hacia el módulo 1762-IF2OF2. La tabla de E/S, la bornera (Tabla~\ref{tab:bornera}) y la lista de componentes forman un manual que permite seguir cualquier conductor del PLC al instrumento sin abrir el tablero. Además, quedó documentado el disparo de la protección de 5~A del variador como un punto a corregir.
 
@@ -1027,9 +1036,9 @@ Con los planos y las interfaces definidos, el Laboratorio~3 puede pasar a la imp
 Los archivos se encuentran en el repositorio \texttt{github.com/Jamkly/planta-nivel-umsa}, carpeta \texttt{semestres/II 2026/Laboratorio 2/Entregables/ETN-902}:
 
 \begin{itemize}
-    \item \texttt{P\&ID Diagram.dwg} y su versión en PDF \texttt{DIAGRAMA\_P\&ID.pdf}.
-    \item \texttt{NIVEL\_DESCRIPCION.dwg} y \texttt{DESCRIPCION.pdf}.
-    \item Proyecto de AutoCAD Electrical del sistema de nivel (hojas 01 a 05).
+    \item \texttt{01\_PFD\_A3.dwg} y \texttt{01\_PFD\_A3-Modelo.pdf}.
+    \item \texttt{02\_PID\_A3.dwg} y \texttt{02\_PID\_A3-Modelo.pdf}.
+    \item \texttt{03\_DESCRIPCION\_A3.dwg} y \texttt{03\_DESCRIPCION\_A3-Modelo.pdf}.
 \end{itemize}
 
 \subsection{Anexo B -- Enlaces a prototipos de Mockups}
