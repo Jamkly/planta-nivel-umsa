@@ -1,0 +1,166 @@
+* bc2237b Actualiza PDF de los informes
+* 970fa70 Agrega informe de cierre de la Fase 2 (entregable 30)
+* 9f777e6 Actualiza PDF de los informes
+* 92041e0 Lab 5: quita la descripción repetida de la planta, ordena resultados junto a sus diagramas y limpia entregables
+* 5e86163 adición de imagenes de las salidas de los programas
+* 0e6ec9a Actualiza PDF de los informes
+*   4792175 Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+|\  
+| * 911f03e Actualiza PDF de los informes
+* | 5a34fa7 Actualizacion informe 2 ETN 902
+|/  
+* 355b5f4 Actualizar informe ETN-902 del laboratorio 2 con planos ISA y mando térmico
+* cc6a593 Habilitar páginas horizontales para planos del laboratorio 2
+* 29a18f8 Actualiza PDF de los informes
+* c037cd2 Lab 4: CSV crudos, script de identificación y explicación paso a paso de Smith y Sundaresan
+* 3bc4bf4 Actualiza PDF de los informes
+* eef94e7 cambios en la sintaxis y ordenamiento del laboratorio 4
+* 24564a1 Entregables completos Lab 2 ETN 902
+* 4c5603c Actualiza PDF de los informes
+* eb7ce13 Completar conclusiones y anexos de ETN-902 y ETN-1034
+* 05d4fca Actualizar tareas 19 y 20 y resultados ETN-1034 con ensayos de noviembre
+* 1d27e52 Actualiza PDF de los informes
+* 6fdf208 Entregables LAB5 parte 2
+* aa97427 Actualiza PDF de los informes
+* 62b32e2 Incorpora diagramas internos de los tres ensayos Simulink en tarea 16
+* 44bf980 Actualiza PDF de los informes
+*   1d2a1a1 Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+|\  
+| * c4af4fb Actualiza PDF de los informes
+| * 3cd7818 Actualiza tareas 16-18 y resultados ETN-902 con ensayos de noviembre
+| * e8f2dc0 Actualiza PDF de los informes
+* | aec204e Entregables ETN 902
+|/  
+* 14a72d2 Ampliar plano PID en pagina horizontal
+* 03c7eec Actualiza PDF de los informes
+* aa68fb4 Presentar plano P&ID en pagina horizontal
+* 78412be Habilitar paginas horizontales en informe 4
+* c8b9b8d Actualiza PDF de los informes
+* caeccb2 Corregir ruta relativa del P&ID y ampliar vistas de planta
+* 505a50c Incorporar P&ID y vistas existentes de planta al informe 4
+* 38f33d7 Ignorar archivos temporales de AutoCAD
+*   b57df67 Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+|\  
+| * 079ec36 Actualiza PDF de los informes
+* | 8575df9 Planos PDFs
+|/  
+*   bae4889 Merge pull request #2 from Jamkly/completar-informe-4-etn902
+|\  
+| * ff003ba Ocultar ejemplo redundante de descripcion de planta
+| * f1957ef Limpiar instrucciones de control y vincular referencias del informe 4
+| * bec6ef0 Acualizacion informe 4
+| * fa6ba55 Completar tabla de instrumentacion con conexiones documentadas
+| * b8d7d87 Precisar modelo fenomenologico, jacobianos y limites ETN-1034 laboratorio 4
+| * c2478aa Cierre informe 4
+| * 4397e0e Completar metodologia, identificacion y resultados ETN-902 del laboratorio 4
+|/  
+* e917a5f Actualiza PDF de los informes
+*   4a4ce84 Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+|\  
+| * 9d3983f Actualiza PDF de los informes
+* | 39010ee Actualizacion Informe 4
+|/  
+* ffb426b Actualizacion informe 4 ETN 902
+* 27ddc61 Eliiminacion documentos viejos
+* 17b46f7 Inclusion Planos pid finales
+* 5b81ea4 Actualiza PDF de los informes
+* f872448 Modbus: foto del cable, captura del canal 0 y piloto que lee P101 a P105
+* a8d1478 Actualiza PDF de los informes
+*   8cc3788 Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+|\  
+| * 7ffb466 Actualiza PDF de los informes
+* | c28a095 MODIFICACION DE COLORES DEL CABLE DE COMUNICACION
+|/  
+* 2dcbd74 Modbus: fotos del variador y del PLC, diagrama de pines del canal 0 verificado con el manual
+* 9866ffc Actualizacion planos pid
+*   f47dd2a Portal académico 2.0
+|\  
+| * d4bf975 Añade puntos interactivos preliminares en fotografías de Planta
+| * b9d8437 Anima superficie del agua y retorno hidráulico conceptual
+| * 494d437 Añade tendencias SCADA y mejora lectura del calendario de contribuciones
+| * 68eb33d Estiliza componentes técnicos, simulador, dashboard y búsqueda adaptable
+| * 8c28588 Rediseña estadísticas, añade búsqueda global, vistas de carpetas y controles del visor
+| * 825ea28 Amplía Planta con documentación técnica, instrumentación, planos y simulador PI
+| * 682f6e9 Permite despliegue de PDF y detecta fallos de push
+| * 0584406 Selecciona vistas documentadas de la planta de nivel
+| * feb6469 Añade calendario de actividad y separa accesos favoritos del menú
+| * 35afe09 Añade dashboard de contribuciones por semestre e historial
+| * c6c7d5c Genera historial de actividad y nombres públicos de colaboradores
+| * fd328fd Incluye archivos versionados en explorador y mejora manejo de errores
+| * 1d9dba9 Actualiza menú principal a siete secciones
+| * cba6d2e Implementa navegación de semestre y sección Planta preliminar
+| * 7147f49 Corrige semestre duplicado y favoritos obsoletos
+|/  
+* 73dd797 Delete semestres pasados directory
+* e17da9c Actualiza PDF de los informes [skip ci]
+* 71213e5 Agrega informes técnicos: control de temperatura, Modbus PLC-variador e IP del PLC
+* 8510eaa Actualiza PDF de los informes [skip ci]
+* 5d054cc Ordena cada laboratorio en Latex, Entregables y Recursos adicionales
+* 8574bd3 Actualiza actions/checkout a v5
+* 6b30968 Actualiza PDF de los informes [skip ci]
+* f8efded Reorganiza informes: LABO<n>.tex directo en cada carpeta de laboratorio y compilación automática
+* 41bbb9d Labs 4 a 8: mismo formato visual que los Labs 1 y 2
+* 9ef4a79 Agrega informes de los Laboratorios 4 a 8 con la estructura de los Labs 1 y 2
+* 1f6d2a1 Laboratorio 1: elimina ficha técnica y reporte Kaizen sueltos (ya incluidos en el informe)
+* 4642938 Agrega proyecto LaTeX del informe de Laboratorio 1 y unifica estructura por asignatura
+*   81202d0 Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+|\  
+| * 1f41873 Informe Lab 2: completa esquemas eléctricos, SDLC, conclusiones y anexos
+| * e26faee Agrega proyecto LaTeX del informe de Laboratorio 2
+| * e05fa61 Prueba1
+| * 37932e1 Create Bulletin 900 Temperature Controllers User Manual.pdf
+| * c772485 modelo lógico traducido del diagrama MER
+| * e051521 feat(db): agregar script DDL estructura_telemetria.sql (Lab 4)
+| * b5e470a docs(db): agregar registro de ejecucion exitosa Lab 4
+| * 0bd4332 feat(db): agregar carga de datos maestros ISA-S5.1
+| * d4fb4da feat(db): agregar script DDL estructura_telemetria.sql (Lab 4)
+| * eb746e6 docs: incorporar evidencias de control de versiones Lab 3
+| * bcaf03a docs: incorporar evidencias de control de versiones Lab 3
+| *   1855116 Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+| |\  
+| * | d8981fc Actualizacion estructura guia
+* | |   e6622f9 Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+|\ \ \  
+| | |/  
+| |/|   
+| * | 260ca97 Create Modelo Entidad-Relacion.pdf
+| * | 387d823 Create Enlace Figma.txt
+| |/  
+| * ed70c22 Inclusion PDFs diagramas P&ID
+* | 653a3e1 CAMBIOS
+* | dbe514a Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+|\| 
+| * a3f7d3b INCLUSION LABORATORIOS 2 y 3
+* | 720490c cambios a las presentaciones
+|/  
+* 3888afa ORGANIZACION DE LAS CARPETAS
+* 60d6cdf cambios
+*   57064df cambios
+|\  
+| * 73b0c15 Actualizacion despliegue Cloudfare y se agrega vista previa
+| * 877c989 Eliminacion carpetea innecesaria
+| * 27e4c3a Laboratorio 1 Actualizacion
+| * 473c7c2 Laboratorio 1
+| * 64335c4 Actualizacion carpetas semestre
+| *   13c5c9f Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+| |\  
+| * | faa68a5 Actualiazacion organizacion
+* | | 698e4e1 organización de los archivos
+| |/  
+|/|   
+* | cc78177 Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+|\| 
+| *   0fc9885 Merge branch 'main' of https://github.com/Jamkly/planta-nivel-umsa
+| |\  
+| * | c61b805 actualizacion pagina
+* | | 65ae6c4 BORRAR ESTO
+| |/  
+|/|   
+* | b427dfc Delete PLANO1 RAMIRO.pdf
+* | 06dab86 PLANO 1 RAMIRO PRUEBA
+* | 681d06c PRUEBA CARPETA
+|/  
+* 5583edb Add files via upload
+* fbfc303 Renueva portal con secciones, temas y equipo
+* f9d9a5d Agrega portal documental para Cloudflare
+* 2a0cc5e Organiza documentacion actual e historica
