@@ -8,12 +8,12 @@ El informe está en `Latex/MODBUS.tex`. Ya tiene el cable, la configuración de 
 - [x] Programa piloto: MSG MG11:0, disparo con S:4/6, lectura de P101–P105 (capturas de la MSG, de N10 y del ladder).
 - [x] Desfase de direcciones confirmado: en la MSG se escribe registro + 1.
 
-## Falta (etapa de escritura)
-- [ ] Anotar y fotografiar P106 y P108 antes de cambiarlos (hoy P108 = 3).
-- [ ] Fotos de la pantalla del variador con C304 = 0, C305 = 5.0, P106 = 5, P108 = 5.
-- [ ] Captura de la MSG de escritura MG11:1 (comando 16, N10:10, 2 elementos, dirección 8193) y de sus renglones.
-- [ ] Prueba de marcha/paro desde el PLC (foto o video corto).
-- [ ] Tabla: referencia escrita vs. frecuencia leída (d001) en 20, 25 y 30 Hz.
-- [ ] Prueba de seguridad: desconectar el cable con el motor girando y verificar la falla F081.
+## Falta (etapa de escritura) — seguir la sección 8 del PDF, pasos 1 a 5
+- [ ] Paso 1: anotar P106, P108, P109, P110, C304, C305 antes de cambiar; foto con P106 = 5, P108 = 5, C304 = 0, C305 = 5.0; apagar y encender el variador.
+- [ ] Paso 3: captura de la Setup Screen de MG11:1 (escritura) y MG11:2 (lectura de estado).
+- [ ] Paso 4: capturas de los 15 renglones en línea.
+- [ ] Prueba 1: marcha y paro con B3:0/2 (anotar N10:0).
+- [ ] Prueba 2: N10:12 = 200, 250, 300 → captura de N10 y foto de d001 en cada una.
+- [ ] Prueba 3: desconectar el RJ45 con el motor a 20 Hz → tiempo hasta F081, foto de F081, captura de la MSG con error.
 
 Con esos datos se llenan los campos en rojo de la sección "Pruebas y resultados" y la última conclusión. Al terminar, en `MODBUS.tex` cambiar `\guiastrue` por `\guiasfalse`. GitHub compila el PDF solo (`MODBUS.pdf` en esta carpeta).
