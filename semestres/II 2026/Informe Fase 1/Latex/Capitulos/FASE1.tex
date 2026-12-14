@@ -1,0 +1,401 @@
+%=====================================================================
+\section{Resumen ejecutivo}
+%=====================================================================
+La Fase~1 (semanas 1 a 6, Laboratorios 1, 2 y 3) tuvo como meta conocer la planta de nivel tal como
+está, documentarla con normas industriales y dejar esa documentación bajo control de versiones.
+En el Laboratorio~1 se hizo el diagnóstico y la ingeniería inversa del hardware; en el
+Laboratorio~2 se elaboraron los planos oficiales (P\&ID, potencia y mando) y las interfaces de
+usuario; en el Laboratorio~3 todo se llevó a un repositorio Git compartido y se formalizó el
+modelo de datos. Esta bitácora reúne los logros técnicos de los tres laboratorios, como pide el
+entregable~4 de la guía del Laboratorio~3, y remite a cada informe para el detalle.
+
+\begin{table}[H]
+\centering
+\caption{Resultado de la Fase~1 por laboratorio.}
+\label{tab:resumen1}
+\small
+\begin{tabularx}{\linewidth}{@{}p{2.1cm} Y Y Y@{}}
+\toprule
+Laboratorio & ETN-902 & ETN-1034 & ETN-1000 \\
+\midrule
+1 (sem.~1--2) & Variables SP, PV, MV y DV; diagrama de bloques fenomenológico del lazo de nivel. &
+  Ingeniería inversa del hardware, ficha técnica, análisis de causalidad, perturbaciones y plan de mantenimiento. &
+  Arquitectura cliente-servidor de 3 capas, evaluación de la infraestructura local y requerimientos de persistencia. \\
+2 (sem.~3--4) & P\&ID versión 2.0 (ANSI/ISA-S5.1-2009) en tres láminas A3 y diez registros Kaizen. &
+  Esquemas de potencia y de mando (IEC 60617), tabla de E/S del PLC y lista de componentes. &
+  Mockups de la HMI PanelView C600 y del dashboard web; cuadro de campos para la base de datos. \\
+3 (sem.~5--6) & Estructura normalizada del repositorio y planos versionados con Git. &
+  Flujo colaborativo en GitHub (ramas e integración). &
+  Modelo entidad-relación de la planta en MySQL Workbench. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{guia}
+Esta bitácora es una síntesis y no reemplaza a los informes de cada laboratorio. Los campos en rojo
+(ORCID, firmas, evidencias de Pull Requests) los debe completar el equipo antes de la entrega.
+\end{guia}
+
+%=====================================================================
+\section{Alcance de la Fase 1}
+%=====================================================================
+\begin{table}[H]
+\centering
+\caption{Calendario de la fase según las guías.}
+\label{tab:calendario1}
+\small
+\begin{tabularx}{\linewidth}{@{}c l l Y@{}}
+\toprule
+Lab. & Inicio & Entrega & Tema \\
+\midrule
+1 & 4/08/2026 & 18/08/2026 & Diagnóstico de campo, ingeniería inversa y arquitectura de datos \\
+2 & 18/08/2026 & 1/09/2026 & Documentación de ingeniería (P\&ID, planos eléctricos) e interfaces \\
+3 & 1/09/2026 & 15/09/2026 & Control de versiones (Git/GitHub) y modelo entidad-relación \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La fase no incluyó ensayos dinámicos ni modelos matemáticos ajustados con datos: esos son el
+objeto de la Fase~2. Aquí se fijaron la nomenclatura (tags ISA), los límites físicos y la
+estructura de información sobre la que se construyó todo lo posterior.
+
+%=====================================================================
+\section{Laboratorio 1: diagnóstico e ingeniería inversa}
+%=====================================================================
+\subsection{La planta}
+La planta bombea agua desde un tanque inferior de plástico hacia un tanque superior metálico. Una
+bomba centrífuga Pentax, movida por un motor trifásico y regulada por un variador PowerFlex~4M,
+fija el caudal de entrada; el nivel se mide con un sensor ultrasónico y dos interruptores
+vibratorios. Un PLC MicroLogix~1100 con módulo analógico 1762-IF2OF2 ejecuta la lógica y una HMI
+PanelView C600 sirve de interfaz de operador.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.55\linewidth,height=0.45\textheight,keepaspectratio]{Graficos/nivel_vista_frontal}
+\caption{Planta de nivel con la ubicación de sus componentes (Laboratorio~1).}
+\label{fig:planta1}
+\end{figure}
+
+\subsection{ETN-902: variables y diagrama de bloques}
+Se clasificaron las variables del lazo y se dibujó el diagrama de bloques fenomenológico, que
+sigue la cadena causal
+\begin{equation}
+u(t)\;\to\; f(t)\;\to\; n(t)\;\to\; q_{\mathrm{in}}(t)\;\to\; h(t),
+\end{equation}
+es decir, señal del PLC $\to$ frecuencia del variador $\to$ velocidad del motor $\to$ caudal de la
+bomba $\to$ nivel.
+
+\begin{table}[H]
+\centering
+\caption{Variables fundamentales del lazo de nivel.}
+\label{tab:variables1}
+\small
+\begin{tabularx}{\linewidth}{@{}l l Y@{}}
+\toprule
+Variable & Símbolo & En la planta \\
+\midrule
+Referencia (SP) & $r(t)$ & Nivel deseado en el tanque superior \\
+Controlada (PV) & $h(t)$ & Nivel real, medido por el ultrasónico 873P \\
+Manipulada (MV) & $u(t)$ & Señal de 4--20~mA del PLC al variador \\
+Perturbación (DV) & $d(t)$ & Variaciones hidráulicas: válvula de salida, fugas, succión \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+El diagrama separa el lazo activo (nivel) de la instrumentación indicativa (presión, temperatura y
+caudal), que se muestra al operador pero no cierra lazo con ningún actuador.
+
+\subsection{ETN-1034: ingeniería inversa, causalidad y mantenimiento}
+\textbf{Ficha técnica.} Se identificaron marca, modelo, señal y rango de cada equipo
+(Tabla~\ref{tab:ficha1}). Los sensores analógicos se caracterizaron midiendo la altura con cinta
+métrica y la corriente con multímetro.
+
+\begin{table}[H]
+\centering
+\caption{Resumen de la ficha técnica unificada.}
+\label{tab:ficha1}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}l l l Y@{}}
+\toprule
+Función & Equipo & Señal & Dato clave \\
+\midrule
+Nivel continuo & Allen-Bradley 873P-DCAC1S-D5 & 4--20~mA & $I\approx0.393\,h+3.49$~mA; zona ciega $\approx$15~cm \\
+Nivel puntual & E+H Liquiphant T FTL20-0024 (2) & Digital 24~VDC & Nivel alto y nivel bajo \\
+Presión & E+H Cerabar T-PMC131 & 4--20~mA & $I\approx0.0745\,h+3.73$~mA; 0--200~mbar \\
+Temperatura & E+H Omnigrad M TC12 / T TST487 & mV / $\Omega$ & Termocupla J y Pt100 a 4 hilos \\
+Variador & Allen-Bradley PowerFlex 4M & 4--20~mA de entrada & 230~V, 50~Hz, 3.4~A (P101--P104); relación V/f lineal \\
+Bomba & Pentax CMT 100/00 & Trifásica & Accionada por el variador \\
+Electroválvulas & Bürkert 6211 (2) & 24~VDC & Normalmente cerradas \\
+Caudal & Bürkert 8035 & Indicación local & Sin señal hacia el PLC \\
+Controlador & MicroLogix 1100 + 1762-IF2OF2 & -- & Lógica Ladder en RSLogix 500 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Análisis de causalidad.} La planta tiene un solo lazo cerrado real, el de nivel. La rama de
+temperatura funcionaba en ruptura de causalidad: el controlador 900-TC leía la temperatura pero no
+tenía un actuador cableado, de modo que su salida no influía en el proceso (lazo abierto ciego).
+Este diagnóstico se corrigió en el Laboratorio~2, cuando se documentó el calentador como actuador
+de la rama térmica.
+
+\textbf{Perturbaciones y mantenimiento.} Se catalogaron ocho perturbaciones (variación de caudal de
+entrada y de salida, fugas, obstrucciones, suciedad en sensores, alimentación, régimen de la bomba
+e inestabilidad del soporte) y se propuso un plan de mantenimiento preventivo. En campo se
+encontraron y atendieron fugas en uniones de PVC y una electroválvula obstruida, que recuperó su
+funcionamiento tras desmontarla y limpiarla; además se registró una fractura en un soporte de la
+HMI. Estos hallazgos forman el reporte de discrepancias Kaizen.
+
+\subsection{ETN-1000: arquitectura de datos}
+Se propuso una arquitectura cliente-servidor de tres capas: campo (PLC, sensores y actuadores),
+comunicaciones (middleware que lee al PLC por Ethernet/IP) y persistencia y supervisión
+(PostgreSQL, HMI y dashboard). Se evaluó la laptop del laboratorio como servidor: es viable para
+pruebas y prototipos, pero no para producción, donde se recomienda una PC industrial con
+disponibilidad continua. Se levantaron los requerimientos de persistencia y un modelo
+entidad-relación preliminar.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\linewidth,height=0.5\textheight,keepaspectratio]{Graficos/arquitectura3capas}
+\caption{Arquitectura cliente-servidor de tres capas (Laboratorio~1).}
+\label{fig:arq1}
+\end{figure}
+
+%=====================================================================
+\section{Laboratorio 2: documentación de ingeniería e interfaces}
+%=====================================================================
+\subsection{ETN-902: P\&ID versión 2.0}
+El P\&ID se rehízo en AutoCAD Electrical bajo ANSI/ISA-S5.1-2009, en tres láminas A3 con cajetín
+de la carrera: diagrama de flujo de proceso (01), P\&ID (02) y descripción (03). Los instrumentos se
+agruparon en el lazo~100 (nivel y circulación) y el lazo~101 (temperatura).
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{../../../../documentacion/planos_isa/02_PID_A3-Modelo.pdf}
+\caption{Lámina 02: P\&ID versión 2.0 de la planta de nivel.}
+\label{fig:pid1}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Instrumentación del lazo de nivel.}
+\label{tab:lazo100}
+\small
+\begin{tabularx}{\linewidth}{@{}l Y@{}}
+\toprule
+Tag & Instrumento y función \\
+\midrule
+LT-100 & Ultrasónico 873P: medición continua de nivel \\
+LSH-100 / LSL-100 & Liquiphant FTL20: nivel alto y nivel bajo \\
+PT-100 & Cerabar PMC131: presión \\
+FI-100 & Bürkert 8035: indicación local de caudal \\
+PLC-100 & MicroLogix 1100: lógica de control \\
+VFD-100 & PowerFlex 4M: regulación de frecuencia \\
+FCV-100A/B & Bürkert 6211: habilitación del flujo \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La trazabilidad del plano V1.0 al V2.0 quedó en diez registros Kaizen (K01 a K10). Entre ellos: la
+identificación por grupos 100 y 101, las salidas P1/P2 del ultrasónico sin cablear, la zona ciega
+de 150~mm, el caudalímetro sin señal al PLC y la diferencia entre la protección de 5~A y la
+corriente nominal del motor de 3.4~A.
+
+\subsection{ETN-1034: esquemas de potencia y mando}
+El juego de planos eléctricos se separó por nivel de tensión y función:
+
+\begin{table}[H]
+\centering
+\caption{Organización del juego de planos eléctricos.}
+\label{tab:hojas1}
+\small
+\begin{tabularx}{\linewidth}{@{}c l Y@{}}
+\toprule
+Hoja & Contenido & Elementos \\
+\midrule
+01 & Portada e índice & Datos del proyecto, lista de hojas y cajetín UMSA \\
+02 & Potencia & Interruptor principal, protecciones, PowerFlex 4M, motor-bomba y fuente \\
+03 & Mando y control & Bus 24~VDC, entradas y salidas del PLC, módulo 1762-IF2OF2, lazos 4--20~mA, 900-TC \\
+04 & Tabla de E/S & Dirección, tag ISA, señal y equipo de cada punto \\
+05 & Lista de componentes & Tag, fabricante, catálogo y datos técnicos \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Separar potencia y mando hizo visible cómo está armado el tablero: dos buses independientes
+(220~VAC y 24~VDC), cuatro ramas protegidas y los lazos de 4--20~mA hacia el módulo analógico. Con
+la tabla de E/S y la bornera se puede seguir cualquier conductor del PLC al instrumento sin abrir
+el tablero. Quedó registrado como punto a corregir el disparo de la protección de 5~A del variador.
+
+\subsection{ETN-1000: interfaces y campos de almacenamiento}
+Se diseñaron wireframes y mockups para la HMI PanelView C600 (bienvenida, inicio de sesión,
+operación automática y manual, detalle del motor, alarmas y planta detenida) y para un dashboard
+web, con su organigrama de navegación. El cuadro descriptivo de campos asigna a cada indicador de
+pantalla una tabla y una columna de la base de datos.
+
+\begin{figure}[H]\centering
+\begin{subfigure}{0.48\linewidth}\centering
+\includegraphics[width=\linewidth]{Graficos/hmi_operacion_auto}
+\caption{HMI: operación automática.}
+\end{subfigure}\hfill
+\begin{subfigure}{0.48\linewidth}\centering
+\includegraphics[width=\linewidth]{Graficos/dash00_gris}
+\caption{Dashboard web: vista general.}
+\end{subfigure}
+\caption{Mockups de interfaces del Laboratorio~2.}
+\label{fig:mockups1}
+\end{figure}
+
+%=====================================================================
+\section{Laboratorio 3: control de versiones y modelo de datos}
+%=====================================================================
+\subsection{Repositorio del equipo}
+La documentación de la planta vive en el repositorio
+\url{https://github.com/Jamkly/planta-nivel-umsa}, con la jerarquía que pide la guía:
+
+\begin{table}[H]
+\centering
+\caption{Estructura principal del repositorio.}
+\label{tab:repo1}
+\small
+\begin{tabularx}{\linewidth}{@{}l Y@{}}
+\toprule
+Carpeta & Contenido \\
+\midrule
+\nolinkurl{documentacion/planos_isa/} & Láminas 01 a 03 en \texttt{.dwg} y \texttt{.pdf} (P\&ID V2.0) \\
+\nolinkurl{database/scripts/} & Scripts SQL de la base de datos \\
+\nolinkurl{semestres/II 2026/Laboratorio N/} & Guía, informe compilado, \nolinkurl{Latex/}, \nolinkurl{Entregables/} y \nolinkurl{Recursos adicionales/} por asignatura \\
+\nolinkurl{.github/workflows/} & Compilación automática de los informes LaTeX en cada \texttt{push} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{ETN-902.} Los planos se versionan con \texttt{git add} y \texttt{git commit}; cada corrección del
+P\&ID o del esquema eléctrico queda como un commit con mensaje descriptivo.
+
+\textbf{ETN-1034.} El flujo de ramas e integración debe evidenciarse con los Pull Requests revisados
+en GitHub: \completar[enlaces a las ramas y Pull Requests, y quién actuó como revisor].
+
+\subsection{ETN-1000: modelo entidad-relación}
+El modelo se diseñó en MySQL Workbench (\nolinkurl{Planta de Nivel.mwb}) con la notación del libro
+\emph{Diseño de bases de datos: problemas resueltos}. Sus entidades son PLANTA, OPERADORES,
+DISPOSITIVOS\_CAMPO (especializada de forma exclusiva y total en SENSORES y ACTUADORES), LECTURA y
+ALARMA. Las relaciones \emph{Manipulada} (operador--planta) y \emph{establecen} (operador--actuador,
+con \texttt{setpoint} y \texttt{setpoint\_anterior}) son N:M; \emph{Genera} enlaza cada dispositivo
+con sus lecturas y \emph{Proporciona} cada lectura con la alarma que dispara.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\linewidth]{Graficos/modelo_er_lab3}
+\caption{Modelo entidad-relación de la planta de nivel (Laboratorio~3).}
+\label{fig:er1}
+\end{figure}
+
+El modelo cubre lo que pide la guía: telemetría (LECTURA con \texttt{valor}, \texttt{tipo\_valor} y
+\texttt{time\_stamp}), alarmas (ALARMA con tipo y estado) y registro de operadores (intervalos
+\texttt{tin\_operacion} y \texttt{tout\_operacion}). El atributo \texttt{tag\_isa} de cada dispositivo
+lleva la misma nomenclatura del P\&ID, lo que conecta la base de datos con los planos. Este modelo
+conceptual se convirtió en la Fase~2 en el esquema físico \texttt{plantanivel}
+(\nolinkurl{database/scripts/estructura_telemetria.sql}).
+\completar[Justificación de 1FN, 2FN y 3FN y modelo lógico con tipos de datos, si el docente lo exige en esta entrega.]
+
+%=====================================================================
+\section{Integración entre asignaturas}
+%=====================================================================
+El criterio de la guía es que el código, la base de datos y los planos hablen el mismo lenguaje
+ISA~5.1. La Tabla~\ref{tab:hilo1} muestra cómo un mismo instrumento aparece en cada documento.
+
+\begin{table}[H]
+\centering
+\caption{Un mismo instrumento en los entregables de la fase.}
+\label{tab:hilo1}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}l Y Y Y@{}}
+\toprule
+Tag & Plano (ETN-902) & Tablero (ETN-1034) & Datos (ETN-1000) \\
+\midrule
+LT-100 & Transmisor de nivel en lámina 02 & Entrada analógica del 1762-IF2OF2, 4--20~mA & Dispositivo sensor; sus lecturas son la PV \\
+VFD-100 & Variador en lámina 02 & Hoja de potencia y referencia 4--20~mA en hoja de mando & Actuador; los cambios de consigna quedan en \emph{establecen} \\
+LSH-100 & Interruptor de nivel alto & Entrada discreta del PLC a 24~VDC & Origen de la alarma de desborde \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%=====================================================================
+\section{Entregables de la Fase 1}
+%=====================================================================
+\begin{table}[H]
+\centering
+\caption{Entregables y su ubicación en el repositorio (carpeta \nolinkurl{semestres/II 2026}).}
+\label{tab:entregables1}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}c Y Y c@{}}
+\toprule
+Lab. & Entregable & Ubicación & Estado \\
+\midrule
+1 & Ficha técnica, reporte Kaizen, diagrama de bloques y arquitectura de 3 capas & \nolinkurl{Laboratorio 1/LABO1.pdf} & $\checkmark$ \\
+2 & P\&ID V2.0 y láminas A3 (\texttt{.dwg}, \texttt{.pdf}) & \nolinkurl{documentacion/planos_isa} y \nolinkurl{Laboratorio 2/Entregables/ETN-902} & $\checkmark$ \\
+2 & Planos de potencia y mando, mockups y cuadro de campos & \nolinkurl{Laboratorio 2/LABO2.pdf} & $\checkmark$ \\
+3 & Enlace al repositorio & \nolinkurl{Laboratorio 3/Entregables/Enlace Git Hub.txt} & $\checkmark$ \\
+3 & Modelo E-R & \nolinkurl{Laboratorio 3/Entregables/ETN-1000} (\texttt{.pdf} y \texttt{.mwb}) & $\checkmark$ \\
+3 & Historial de cambios (\texttt{git log --oneline --graph}) & Anexo~\ref{sec:gitlog} y \nolinkurl{Informe Fase 1/Recursos adicionales/historial_git.txt} & $\checkmark$ \\
+3 & Informe de cierre de fase & Este documento & \completar[firmas/ORCID] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%=====================================================================
+\section{Conclusiones}
+%=====================================================================
+\begin{enumerate}
+  \item La planta tiene un único lazo cerrado real, el de nivel, con el ultrasónico como sensor
+        y el variador como actuador. Esa distinción entre lazo activo e instrumentación indicativa
+        fue la base de todos los documentos posteriores.
+  \item La ingeniería inversa dejó caracterizados los sensores analógicos (ultrasónico y presión,
+        ambos lineales) y documentados los hallazgos de campo que afectan al control: zona ciega
+        del ultrasónico, caudalímetro sin señal y protección del variador.
+  \item El P\&ID V2.0 y los planos de potencia y mando permiten seguir cualquier señal desde el
+        instrumento hasta el PLC sin abrir el tablero, con tags ANSI/ISA-S5.1 consistentes.
+  \item Las interfaces y el modelo entidad-relación usan los mismos tags que los planos, de modo
+        que cada dato guardado tiene un origen físico identificable.
+  \item Con la documentación bajo control de versiones, la Fase~2 pudo construir sobre una base
+        verificada: los ensayos, los modelos y la base de datos física usan la misma nomenclatura.
+\end{enumerate}
+
+%=====================================================================
+\section{Firmas e identificación del equipo}
+%=====================================================================
+La guía pide que la bitácora esté firmada digitalmente o incluya los perfiles ORCID de los
+integrantes.
+
+\begin{table}[H]
+\centering
+\caption{Integrantes del equipo.}
+\label{tab:orcid}
+\small
+\begin{tabularx}{\linewidth}{@{}l l Y@{}}
+\toprule
+Integrante & ORCID & Firma \\
+\midrule
+Univ. Ramiro NINA YUJRA & \completar[0000-0000-0000-0000] & \\[0.5cm]
+Univ. Ady Willams QUISPE CONDORI & \completar[0000-0000-0000-0000] & \\[0.5cm]
+Univ. Huascar Gabriel ANAVI LOAYZA & \completar[0000-0000-0000-0000] & \\[0.5cm]
+Univ. Benjamin Gabriel MAMANI VILLCA & \completar[0000-0000-0000-0000] & \\[0.5cm]
+Univ. Alejandro CHINO QUISPE & \completar[0000-0000-0000-0000] & \\[0.5cm]
+Univ. Felix Israel MAMANI PARI & \completar[0000-0000-0000-0000] & \\[0.5cm]
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section*{Referencias}
+\addcontentsline{toc}{section}{Referencias}
+\begin{enumerate}[label={[\arabic*]}]
+  \item Grupo planta de nivel, \emph{Informe de laboratorio N.\textsuperscript{o} 1: planta de nivel}, UMSA, 2026.
+  \item Grupo planta de nivel, \emph{Informe de laboratorio N.\textsuperscript{o} 2: documentación de ingeniería e interfaces}, UMSA, 2026.
+  \item International Society of Automation, \emph{ANSI/ISA-5.1-2009: Instrumentation Symbols and Identification}, 2009.
+  \item International Electrotechnical Commission, \emph{IEC 60617: Graphical symbols for diagrams}.
+  \item S. Chacon y B. Straub, \emph{Pro Git}, 2.ª ed. Apress, 2014.
+\end{enumerate}
+
+\appendix
+\section{Historial de cambios del repositorio}
+\label{sec:gitlog}
+Salida de \texttt{git log --oneline --graph} de la rama \texttt{main}, generada el 14 de diciembre
+de 2026. El archivo completo está en \nolinkurl{Informe Fase 1/Recursos adicionales/historial_git.txt}.
+
+\lstinputlisting[basicstyle=\ttfamily\scriptsize,backgroundcolor=\color{white},frame=none,breaklines=true]{../Recursos adicionales/historial_git.txt}

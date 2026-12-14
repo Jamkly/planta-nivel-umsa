@@ -224,6 +224,42 @@ Se propone 26 Hz como modelo nominal por su mayor FIT y ausencia de retardo iden
 \end{figure}
 El modelo implementa ramas continua y discreta, entrada escalón común, nivel inicial, registros y Scope. Se ejecutó con ode45, paso máximo 0.5 s y horizonte 1400 s. El uso de escalón nominal en lugar de From Workspace es una diferencia respecto al procedimiento de la guía; queda pendiente la validación con entrada medida y ensayo independiente.
 
+\textbf{Bloques del modelo.} La Tabla~\ref{tab:bloques902} resume qué hace cada bloque de un subsistema y la Tabla~\ref{tab:sens902} qué ocurre si se modifica.
+\begin{table}[H]\centering
+\caption{Bloques de cada subsistema de \texttt{gemelo\_nivel.slx} (valores de 26~Hz).}\label{tab:bloques902}
+\small
+\begin{tabularx}{\linewidth}{@{}p{3.6cm} p{3.4cm} Y@{}}
+\toprule
+Bloque & Parámetros & Función \\
+\midrule
+Step \emph{Entrada} & 0 a 26~Hz en $t=0$ & Escalón de consigna igual al del ensayo \\
+Transport Delay \emph{Retardo} & $t_d$ (61.0~s a 24~Hz) & Tiempo muerto $e^{-t_d s}$; no se usa a 26~Hz \\
+Transfer Fcn \emph{Gs} & $0.743/(340.1s+1)$ & Dinámica de primer orden; salida $\Delta h$ \\
+Zero-Order Hold \emph{Muestreo} & $T_s=40$~s & Mantiene la entrada constante entre muestras, como el PLC \\
+Discrete Transfer Fcn \emph{Gz} & $0.08244/(z-0.8890)$ & $G(z)$ calculada con la fórmula del ZOH \\
+Bias \emph{Nivel\_continuo/discreto} & $h_0$ & Suma el nivel inicial para comparar en cm absolutos \\
+Mux, Scope & 2 entradas & Superponen las dos ramas \\
+To Workspace \emph{Registro} & \texttt{hc26}, \texttt{hd26} & Guardan las salidas para el FIT en MATLAB \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{table}[H]\centering
+\caption{Efecto de modificar el modelo de 26~Hz.}\label{tab:sens902}
+\small
+\begin{tabularx}{\linewidth}{@{}p{4.2cm} Y Y@{}}
+\toprule
+Cambio & Efecto observado & Explicación \\
+\midrule
+$T_s$ de 40 a 150 o 400~s & Escalera gruesa con retraso visible & Menos de cuatro muestras por $\tau$ \\
+$\tau\pm10$~\% & El régimen llega antes o después; el valor final no cambia & $\tau$ fija la velocidad; $K$ fija el régimen \\
+$K\pm10$~\% & El valor final cambia $\approx\pm2$~cm & $\Delta h_\infty=K\,\Delta u$ \\
+Sin Transport Delay a 24~Hz & La curva sube 61~s antes que los datos & El llenado inicial lento solo lo representa $t_d$ \\
+Bias $h_0=0$ & La curva se desplaza $\approx1$~cm hacia abajo & El tanque no arranca vacío \\
+Paso máximo de 0.5 a 10~s & La rama continua se dibuja quebrada & Es resolución numérica, no cambio del modelo \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=.95\linewidth]{Graficos/diagrama_24Hz.png}
@@ -373,6 +409,44 @@ Los dos valores propios son negativos, por lo que el equilibrio linealizado es a
 \includegraphics[width=.85\linewidth]{Graficos/diagrama_estado_lineal.png}
 \caption{Subsistema lineal en variables de desviación.}\label{fig:lin1034}
 \end{figure}
+\textbf{Bloques del modelo.} Las Tablas~\ref{tab:bloques1034} y~\ref{tab:sens1034} resumen la función de cada bloque y el efecto de modificar sus parámetros.
+\begin{table}[H]\centering
+\caption{Bloques de \texttt{gemelo\_estado.slx}.}\label{tab:bloques1034}
+\small
+\begin{tabularx}{\linewidth}{@{}p{4.3cm} p{3.2cm} Y@{}}
+\toprule
+Bloque & Parámetros & Ecuación o función \\
+\midrule
+From Workspace \emph{Referencia CSV} & \texttt{ensayos(caso)} \texttt{.entrada} & Consigna real del ensayo \\
+Sum \emph{Error motor} + Gain \emph{1/Ta} & $1/1.77$ & $\dot f_m=(u-f_m)/\tau_a$ \\
+Integrator \emph{Frecuencia} & CI $=0$ & $f_m$; el motor parte detenido \\
+Gain \emph{kf} + Bias \emph{k0} & 0.008445; $-0.06814$ & $q_{in}/A=k_f f_m+k_0$ \\
+Saturation \emph{Entrada hidraulica} & $[0,\infty)$ & La bomba no extrae agua del tanque \\
+Bias \emph{H}, Sqrt, Gain \emph{c} & 8.879; 0.02796 & $q_{out}/A=c\sqrt{h+H}$ \\
+Sum \emph{Balance} & $+\,-$ & $\dot h$ = entrada $-$ salida \\
+Integrator \emph{Nivel} & CI $=h_0$, límite inferior 0 & $h$; el nivel no puede ser negativo \\
+Bias $-\bar u$ & $-26$~Hz & Entrada en desviación $\delta u$ \\
+State-Space & $A,B,C,D$; $X_0=[h_0-\bar h;\,-\bar u]$ & $\delta\dot x=A\delta x+B\delta u$ desde el estado real inicial \\
+Bias $+\bar h$ & 20.45~cm & Salida en nivel absoluto \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{table}[H]\centering
+\caption{Efecto de modificar parámetros del modelo no lineal (equilibrio a 26~Hz, base 20.45~cm).}\label{tab:sens1034}
+\small
+\begin{tabularx}{\linewidth}{@{}p{3.8cm} p{3.0cm} Y@{}}
+\toprule
+Cambio ($-10$ / $+10$~\%) & Equilibrio & Explicación \\
+\midrule
+$c$ (descarga) & 27.3 / 15.4~cm & Más descarga, menos nivel \\
+$k_f$ (bomba) & 12.6 / 29.6~cm & El más sensible: $k_0$ resta y el nivel depende del cuadrado del caudal neto \\
+$H$ (carga equivalente) & 21.3 / 19.6~cm & Solo desplaza la raíz \\
+$\tau_a$ (variador) & Sin cambio & Afecta solo a los primeros segundos \\
+$X_0=0$ en State-Space & -- & El modelo lineal arranca en $\bar h$ y no en $h_0$ \\
+Sin Bias $-\bar u$ & -- & El lineal ve 26~Hz sobre el equilibrio y predice $\approx105$~cm \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \textbf{Resultado de la simulación.} Las Figuras~\ref{fig:res1034} a~\ref{fig:res1034-28}
 muestran lo que registra el bloque \emph{To Workspace} del diagrama: el nivel medido y las
