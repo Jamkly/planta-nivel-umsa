@@ -48,3 +48,8 @@ node_modules/
 *.dwl
 *.dwl2
 *.sv$
+
+# Caché de Simulink (se regenera al abrir el modelo)
+slprj/
+*.slxc
+*.asv

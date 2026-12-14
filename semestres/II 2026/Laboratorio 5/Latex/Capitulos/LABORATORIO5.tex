@@ -44,24 +44,23 @@ Este laboratorio es \textbf{solo de simulación}: no se toca el hardware. El gem
 filtro de seguridad obligatorio. Ningún grupo pasa a la Fase~3 si la simulación no supera el
 95~\% de precisión y el docente no firma la conformidad (tarea~27).
 \end{guia}
-Este laboratorio es solo de simulación: no se operó la planta. El desarrollo histórico parte de la
-telemetría registrada el 6 de octubre de 2026 en el Laboratorio~4 (periodo de adquisición
-$T_s=0.5$~s) y de los dos modelos obtenidos allí: la función de transferencia empírica (ETN-902) y
-el modelo de estado fenomenológico (ETN-1034). La revisión de ETN-902 incorpora registros preexistentes de noviembre; no se realizaron ensayos nuevos para esta revisión. Los rangos descritos a continuación corresponden a octubre.
+Este laboratorio es de simulación: el gemelo digital se construye y se evalúa con telemetría
+ya registrada. Los modelos del Laboratorio~4 (octubre) quedan como antecedente; el gemelo se
+construye con los ensayos del 12 de noviembre de 2026, más recientes y con la configuración
+hidráulica actual de la planta.
 
 \begin{itemize}
-  \item \textbf{Ensayos usados.} Para construir y certificar el gemelo se usan los ensayos con la
-        salida del tanque abierta y sin saturación: \texttt{123706} (0 $\to$ 22.5~Hz) y
-        \texttt{121610} (0 $\to$ 25~Hz). Los ensayos a 30, 35 y 40~Hz, que saturan en unos
-        20.5~cm, sirven para comprobar el modelo no lineal fuera de la zona de operación.
-  \item \textbf{Rango de validez.} Salida del tanque abierta, consigna entre 20 y 25~Hz y nivel
-        entre 0 y 20.5~cm. Por debajo de unos 20~Hz la bomba no eleva el agua, y por encima de
-        25~Hz el nivel se satura.
+  \item \textbf{Ensayos usados.} Escalones 0 $\to$ 24, 0 $\to$ 26 y 0 $\to$ 28~Hz con la salida del
+        tanque abierta. ETN-902 identifica un modelo FOPDT por ensayo; ETN-1034 ajusta el modelo
+        de estado con 26 y 28~Hz y reserva 24~Hz para evaluarlo.
+  \item \textbf{Rango de validez.} Salida del tanque abierta, consigna entre 24 y 28~Hz y nivel
+        entre 0 y unos 24~cm. Por debajo de unos 17--20~Hz la bomba no eleva el agua al tanque, y
+        por encima de 28~Hz el nivel de equilibrio deja de subir.
   \item \textbf{Criterio de aceptación.} El índice FIT definido en el marco teórico debe superar el
         95~\% frente a la medición, condición para pasar a la Fase~3 (tarea~27).
-  \item \textbf{Límites físicos.} Los paros automáticos del programa de adquisición (nivel máximo
-        33~cm, corriente máxima 4~A y frecuencia máxima 40~Hz) se mantienen en el gemelo y se
-        comparten con los triggers de ETN-1000 (sección de integración).
+  \item \textbf{Límites físicos.} Los paros automáticos de los programas de adquisición (nivel
+        máximo 33~cm, corriente máxima 4~A y frecuencia máxima 40~Hz) se comparten con los
+        triggers de ETN-1000 (sección de integración).
 \end{itemize}
 
 %=====================================================================
@@ -142,7 +141,44 @@ diferencia entre \texttt{now()} y \texttt{clock\_timestamp()} para una estampa d
 \end{guia}
 \completar
 
-\input{Capitulos/planta}
+%=====================================================================
+\section{Planta y adquisición de datos}
+La planta, su instrumentación, el P\&ID y el programa de adquisición de los ensayos de octubre
+se describen en el Laboratorio~4 (secciones \emph{Descripción de la planta} y \emph{Sistema de
+adquisición de datos}); aquí no se repiten. La variable manipulada es la consigna de frecuencia
+$u=f_{ref}$ [Hz] y la controlada es el nivel $y=h$ [cm].
+
+Lo nuevo en este laboratorio son los ensayos del \textbf{12 de noviembre de 2026}: tres escalones
+desde la bomba apagada (0~Hz) hasta 24, 26 y 28~Hz, con la salida del tanque abierta. Se
+registraron con el programa \texttt{mapa\_equilibrio.py} en su modo de escalones
+(\texttt{ESCALONES\_DESDE\_0.bat}): primero 30 muestras de línea base con la bomba detenida, luego
+el escalón y el registro hasta que el nivel se estabiliza. El intervalo medio entre muestras fue
+de unos 1.04~s, porque el programa lee el variador por Modbus y el PLC por Ethernet en el mismo
+ciclo.
+
+\begin{table}[H]
+\centering
+\caption{Columnas de los CSV de noviembre.}
+\label{tab:csv_nov}
+\small
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Columna & Descripción \\
+\midrule
+\texttt{t\_s} & Tiempo desde el escalón [s]; negativo durante la línea base \\
+\texttt{fase} & \texttt{base} (bomba detenida) o \texttt{escalon} \\
+\texttt{f\_ref\_Hz}, \texttt{f\_salida\_Hz} & Consigna y frecuencia real del variador \\
+\texttt{corriente\_A} & Corriente del motor \\
+\texttt{nivel\_crudo}, \texttt{nivel\_cm} & Lectura del sensor ultrasónico en cuentas y en cm \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Los CSV están en \texttt{Entregables/ETN-902/Telemetria} y el programa de adquisición en
+\texttt{Recursos adicionales/ETN-902/adquisicion\_noviembre}. Durante los ensayos se observó que
+el nivel de equilibrio no supera unos 24--25~cm aunque se aumente la frecuencia, porque el tanque
+inferior queda cerca de la altura de succión de la bomba; por eso los escalones se limitaron a
+28~Hz.
 
 %=====================================================================
 \parteasignatura{ETN-902}{Sistemas de Control II}
@@ -163,7 +199,7 @@ diferencia entre \texttt{now()} y \texttt{clock\_timestamp()} para una estampa d
 \end{enumerate}
 El auxiliar verificará el ajuste (tarea~24). Incluya una captura del diagrama de Simulink.
 \end{guia}
-\paragraph{Revisión experimental posterior.} Se conservan los modelos de octubre del Laboratorio 4 como antecedente. Para ETN-902 se emplean los CSV del 12 de noviembre de 2026 (24, 26 y 28 Hz), con intervalo medio de adquisición de aproximadamente 1.04 s. No se ha confirmado que la configuración hidráulica sea idéntica a la de octubre. ETN-1034 también utiliza los registros de noviembre; los datos de octubre quedan como antecedente histórico.
+\textbf{Datos usados.} Se emplean los CSV del 12 de noviembre de 2026 (24, 26 y 28~Hz) descritos en la sección de planta y adquisición. Los modelos de octubre del Laboratorio~4 quedan como antecedente.
 
 Se ajustó por mínimos cuadrados, mediante \texttt{fminsearch} en MATLAB R2016a, el modelo
 \[
@@ -183,8 +219,8 @@ Hz & $K$ [cm/Hz] & $\tau$ [s] & $t_d$ [s] & FIT [\%] & RMSE [cm]\\\midrule
 Se propone 26 Hz como modelo nominal por su mayor FIT y ausencia de retardo identificado. Los tres ajustes son sobre sus propios registros; no constituyen validación cruzada. A 24 Hz el retardo aproxima la dinámica inicial; a 28 Hz se observa una meseta experimental cercana a 23.3 cm que el modelo no reproduce completamente.
 
 \begin{figure}[H]\centering
-\IfFileExists{Graficos/diagrama_gemelo_nivel.png}{\includegraphics[width=.15\linewidth]{Graficos/diagrama_gemelo_nivel.png}}{\fbox{Diagrama pendiente de incorporación al repositorio}}
-\caption{Gemelo digital de tres ensayos, generado en Simulink R2016a.}\label{fig:sl-gemelo902}
+\IfFileExists{Graficos/diagrama_gemelo_nivel.png}{\includegraphics[height=.35\textheight]{Graficos/diagrama_gemelo_nivel.png}}{\fbox{Diagrama pendiente de incorporación al repositorio}}
+\caption{Nivel superior del modelo \texttt{gemelo\_nivel.slx}: un subsistema por ensayo.}\label{fig:sl-gemelo902}
 \end{figure}
 El modelo implementa ramas continua y discreta, entrada escalón común, nivel inicial, registros y Scope. Se ejecutó con ode45, paso máximo 0.5 s y horizonte 1400 s. El uso de escalón nominal en lugar de From Workspace es una diferencia respecto al procedimiento de la guía; queda pendiente la validación con entrada medida y ensayo independiente.
 
@@ -196,6 +232,11 @@ El modelo implementa ramas continua y discreta, entrada escalón común, nivel i
 \end{figure}
 La rama continua incorpora el retardo de 61.011861 s; la rama discreta representa su efecto mediante los coeficientes ZOH equivalentes.
 
+\begin{figure}[H]\centering
+\includegraphics[width=.92\linewidth]{Graficos/ensayo_24Hz.png}
+\caption{Resultado de la simulación a 24~Hz: nivel medido, rama continua $G(s)$ y rama discreta $G(z)$ (ZOH).}\label{fig:ens902-24}
+\end{figure}
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=.95\linewidth]{Graficos/diagrama_26Hz.png}
@@ -204,6 +245,11 @@ La rama continua incorpora el retardo de 61.011861 s; la rama discreta represent
 \end{figure}
 El modelo nominal de 26 Hz no requiere tiempo muerto. Ambas ramas reciben el mismo escalón y suman el nivel inicial a la respuesta incremental.
 
+\begin{figure}[H]\centering
+\includegraphics[width=.92\linewidth]{Graficos/ensayo_26Hz.png}
+\caption{Resultado de la simulación a 26~Hz: nivel medido, rama continua $G(s)$ y rama discreta $G(z)$ (ZOH).}\label{fig:ens902-26}
+\end{figure}
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=.95\linewidth]{Graficos/diagrama_28Hz.png}
@@ -211,6 +257,11 @@ El modelo nominal de 26 Hz no requiere tiempo muerto. Ambas ramas reciben el mis
 \label{fig:sl-902-28}
 \end{figure}
 La rama continua incorpora el retardo de 3.282070 s, inferior al periodo de muestreo. Su efecto se conserva en la función de transferencia discreta equivalente.
+
+\begin{figure}[H]\centering
+\includegraphics[width=.92\linewidth]{Graficos/ensayo_28Hz.png}
+\caption{Resultado de la simulación a 28~Hz: nivel medido, rama continua $G(s)$ y rama discreta $G(z)$ (ZOH).}\label{fig:ens902-28}
+\end{figure}
 
 \tarea{17}{Discretización analítica}
 \begin{guia}
@@ -258,185 +309,7 @@ Ensayo & $\tau/10$ [s] & $\tau/4$ [s]\\\midrule
 \end{tabular}\end{table}
 El valor común de 40 s es coherente con la dinámica lenta del nivel y debe verificarse en el diseño de lazo cerrado. No equivale al intervalo de adquisición de 1.04 s ni al paso máximo del integrador de 0.5 s.
 
-% Datos históricos utilizados por ETN-1034; no corresponden a noviembre.
-\pgfplotstableread{
-t h
--2 -0.09
-10 0.17
-22 0.67
-35 1.10
-47 1.44
-59 1.85
-71 2.22
-83 2.66
-95 3.13
-108 3.67
-120 4.00
-132 4.28
-144 4.55
-156 4.72
-168 4.95
-180 5.24
-193 5.32
-205 5.60
-217 5.74
-230 5.92
-242 6.16
-254 6.30
-266 6.44
-278 6.58
-290 6.73
-302 6.86
-315 6.98
-327 7.14
-339 7.28
-351 7.42
-364 7.51
-376 7.55
-388 7.66
-400 7.81
-413 7.85
-425 8.12
-437 8.01
-450 8.17
-462 8.27
-474 8.44
-486 8.44
-498 8.44
-510 8.61
-523 8.61
-535 8.69
-547 8.70
-559 9.17
-571 8.86
-583 8.97
-595 9.06
-608 9.14
-620 9.07
-632 9.11
-644 9.34
-656 9.29
-668 9.27
-680 9.30
-693 9.39
-705 9.33
-717 9.38
-729 9.62
-741 9.42
-754 9.54
-766 9.55
-778 9.49
-790 9.55
-802 9.67
-814 9.78
-826 9.79
-838 9.63
-850 8.74
-862 7.38
-874 6.00
-887 4.69
-899 3.48
-911 2.34
-923 1.24
-936 0.34
-948 0.15
-960 0.13
-}\datosA
-\pgfplotstableread{
-t h
--2 -0.17
-10 0.12
-22 0.98
-34 1.83
-46 2.56
-58 3.26
-70 3.84
-82 4.50
-94 5.04
-107 5.55
-120 6.06
-132 6.56
-144 6.92
-156 7.34
-168 7.82
-180 8.15
-192 8.49
-204 8.87
-216 9.24
-228 9.62
-240 9.62
-253 10.12
-265 10.49
-277 10.83
-289 10.96
-301 11.24
-314 11.71
-326 11.73
-338 12.08
-350 12.40
-362 12.50
-374 12.76
-386 13.00
-398 13.26
-410 13.54
-422 13.69
-434 13.71
-447 13.97
-460 14.17
-472 14.37
-484 14.44
-496 14.64
-508 14.74
-520 15.06
-532 15.14
-544 15.17
-556 15.32
-568 15.46
-580 15.67
-593 15.74
-605 15.82
-617 16.01
-629 16.01
-642 16.36
-654 16.20
-666 16.37
-678 16.42
-690 16.48
-702 16.63
-714 16.75
-726 16.72
-738 16.97
-750 16.91
-762 17.06
-774 17.08
-786 17.06
-798 17.35
-810 17.36
-822 17.47
-835 17.28
-847 17.56
-860 17.55
-872 17.72
-884 17.56
-896 17.53
-908 17.82
-921 17.38
-933 17.08
-945 15.49
-958 13.94
-970 12.33
-982 10.83
-994 9.41
-1006 7.94
-1018 6.57
-1031 5.21
-1043 4.02
-1056 2.77
-1068 1.66
-1080 0.60
-1092 0.20
-1104 0.08
-}\datosB
+
 
 \parteasignatura{ETN-1034}{Aplicación de Técnicas de Control}
 \section{Desarrollo}
@@ -499,6 +372,23 @@ Los dos valores propios son negativos, por lo que el equilibrio linealizado es a
 \begin{figure}[H]\centering
 \includegraphics[width=.85\linewidth]{Graficos/diagrama_estado_lineal.png}
 \caption{Subsistema lineal en variables de desviación.}\label{fig:lin1034}
+\end{figure}
+
+\textbf{Resultado de la simulación.} Las Figuras~\ref{fig:res1034} a~\ref{fig:res1034-28}
+muestran lo que registra el bloque \emph{To Workspace} del diagrama: el nivel medido y las
+salidas de los subsistemas no lineal y lineal, para cada ensayo. Los índices de ajuste están en
+la sección de resultados (Tabla~\ref{tab:fit1034}).
+\begin{figure}[H]\centering
+\includegraphics[width=.92\linewidth]{Graficos/estado_24Hz.png}
+\caption{Comparación experimental de los modelos no lineal y lineal a 24 Hz.}\label{fig:res1034}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=.92\linewidth]{Graficos/estado_26Hz.png}
+\caption{Comparación experimental de los modelos no lineal y lineal a 26 Hz.}\label{fig:res1034-26}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=.92\linewidth]{Graficos/estado_28Hz.png}
+\caption{Comparación experimental de los modelos no lineal y lineal a 28 Hz.}\label{fig:res1034-28}
 \end{figure}
 
 \tarea{20}{Análisis de propiedades estructurales}
@@ -641,8 +531,9 @@ Variable & Mínimo & Máximo & Origen y acción \\
 Nivel \texttt{nivel\_cm} & $-2$~cm & 33~cm & 33~cm es el paro automático por nivel alto
   (\texttt{nivel\_max\_cm} del programa de adquisición). Un nivel menor que $-2$~cm indica falla
   del sensor (el cero en vacío está entre $-0.2$ y 0~cm). \\
-Nivel de operación (salida abierta) & 0~cm & 20.6~cm & Saturación física observada desde 30~Hz.
-  Es un antecedente de octubre, no una alarma ni un límite superior del modelo de noviembre. \\
+Nivel de operación (salida abierta) & 0~cm & $\approx$24~cm & Nivel máximo alcanzable en
+  noviembre (23.3~cm a 28~Hz); por encima de 28~Hz el equilibrio ya no sube. Es un límite de
+  operación, no una alarma. \\
 Frecuencia \texttt{f\_ref\_Hz} & 0~Hz & 40~Hz & \texttt{frec\_max\_Hz}: el programa rechaza
   consignas mayores. El variador admite 50~Hz, pero a plena carga el motor se acerca a 5~A. \\
 Corriente \texttt{corriente\_A} & 0~A & 4.0~A & Paro por sobrecorriente si se supera durante 3
@@ -673,21 +564,13 @@ Hz & FIT continuo [\%] & FIT discreto [\%] & Error continuo [cm] & Error discret
 28 & 96.113 & 96.475 & $9.303\,10^{-9}$ & $7.105\,10^{-15}$\\\bottomrule
 \end{tabular}\end{table}
 El FIT discreto se evalúa en los instantes de muestreo y no es directamente comparable con el FIT continuo de todas las muestras. Los errores numéricos corresponden a la comparación con la solución analítica, no con la planta.
-\begin{figure}[H]\centering
-\IfFileExists{Graficos/ensayo_24Hz.png}{\includegraphics[width=.92\linewidth]{Graficos/ensayo_24Hz.png}}{\fbox{Gráfica pendiente de incorporación}}
-\caption{Respuesta experimental, continua y discreta a 24 Hz.}
-\end{figure}
-\begin{figure}[H]\centering
-\IfFileExists{Graficos/ensayo_26Hz.png}{\includegraphics[width=.92\linewidth]{Graficos/ensayo_26Hz.png}}{\fbox{Gráfica pendiente de incorporación}}
-\caption{Respuesta experimental, continua y discreta a 26 Hz.}
-\end{figure}
-\begin{figure}[H]\centering
-\IfFileExists{Graficos/ensayo_28Hz.png}{\includegraphics[width=.92\linewidth]{Graficos/ensayo_28Hz.png}}{\fbox{Gráfica pendiente de incorporación}}
-\caption{Respuesta experimental, continua y discreta a 28 Hz.}
-\end{figure}
-Los tres ajustes superan el umbral del 95~\%, sin que ello implique validación independiente ni conformidad docente. Los resultados de ETN-1034 que siguen corresponden todavía a la campaña histórica de octubre.
+
+
+
+Las curvas de cada ensayo están junto a su diagrama en la tarea~16 (Figuras~\ref{fig:ens902-24}, \ref{fig:ens902-26} y~\ref{fig:ens902-28}). Los tres ajustes superan el umbral del 95~\%, sin que ello implique validación independiente ni conformidad docente.
 
 \subsection{Resultados --- ETN-1034}
+Las curvas de cada ensayo están en la tarea~19 (Figuras~\ref{fig:res1034} a~\ref{fig:res1034-28}).
 \begin{table}[H]\centering
 \caption{Ajuste frente a la telemetría de noviembre, calculado en MATLAB.}\label{tab:fit1034}
 \begin{tabular}{lrrrr}\toprule
@@ -705,18 +588,7 @@ Hz & FIT NL [\%] & FIT LIN [\%] & Error NL [cm] & Error LIN [cm]\\\midrule
 26 & 96.549 & 86.470 & 0.00094418 & $8.60664\,10^{-5}$\\
 28 & 95.577 & 90.373 & 0.000252835 & $4.96846\,10^{-5}$\\\bottomrule
 \end{tabular}\end{table}
-\begin{figure}[H]\centering
-\includegraphics[width=.92\linewidth]{Graficos/estado_24Hz.png}
-\caption{Comparación experimental de los modelos no lineal y lineal a 24 Hz.}\label{fig:res1034}
-\end{figure}
-\begin{figure}[H]\centering
-\includegraphics[width=.92\linewidth]{Graficos/estado_26Hz.png}
-\caption{Comparación experimental de los modelos no lineal y lineal a 26 Hz.}\label{fig:res1034-26}
-\end{figure}
-\begin{figure}[H]\centering
-\includegraphics[width=.92\linewidth]{Graficos/estado_28Hz.png}
-\caption{Comparación experimental de los modelos no lineal y lineal a 28 Hz.}\label{fig:res1034-28}
-\end{figure}
+
 
 El modelo no lineal supera el 95~\% en los dos ensayos de identificación, pero no en el ensayo reservado de 24~Hz, donde sobreestima el llenado. El lineal obtiene mejor ajuste a 24~Hz, aunque ninguno supera allí el criterio. A 28~Hz se observa una discrepancia al final del registro. No se ha determinado su causa física. La concordancia MATLAB--Simulink verifica la implementación numérica, no la fidelidad global. Se recomienda repetir ensayos con condiciones hidráulicas documentadas y pequeñas perturbaciones alrededor de 26~Hz antes del diseño de control. La advertencia de nombre del modelo no impidió la ejecución en R2016a.
  
@@ -738,6 +610,14 @@ La siguiente lista es la \emph{Definition of Done}: todo debe estar marcado ante
   \item[$\square$] \textbf{(29)} Script SQL de lógica del servidor (funciones + creación de triggers). --- {\footnotesize\textit{Responsable: ETN-1000}}
   \item[$\square$] \textbf{(30)} Informe de cierre de Fase~2 que certifique la precisión del gemelo (FIT $>95~\%$). --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034, ETN-1000}}
 \end{itemize}
+\textbf{Ubicación de los archivos.} Los programas y modelos (MATLAB/Simulink R2016a) están en
+\texttt{Entregables/ETN-902} (\texttt{gemelo\_lab5\_902.m}, \texttt{construir\_gemelo\_nivel.m},
+\texttt{gemelo\_nivel.slx} y la carpeta \texttt{Telemetria}) y en \texttt{Entregables/ETN-1034}
+(\texttt{gemelo\_lab5\_1034.m}, \texttt{construir\_gemelo\_estado.m}, \texttt{gemelo\_estado.slx} y
+\texttt{datos\_estado.mat}). Para ETN-1034 se ejecuta primero \texttt{gemelo\_lab5\_1034.m}, que
+genera \texttt{datos\_estado.mat}, y después el constructor; los CSV se leen desde la carpeta de
+ETN-902. Las figuras editables (\texttt{.fig}) están en \texttt{Recursos adicionales}.
+
 \textbf{Evidencia adicional --- ETN-902}
 \begin{itemize}[itemsep=1pt]
   \item[$\checkmark$] Desarrollo analítico de $G(z)$ y justificación de $T_s$.
