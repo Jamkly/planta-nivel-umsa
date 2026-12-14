@@ -1,30 +1,19 @@
-# Comunicación Modbus RTU PLC – variador: qué falta y cómo enviarlo
+# Comunicación Modbus RTU PLC – variador: qué falta
 
-El informe ya está armado en `Latex/MODBUS.tex`. Tiene la teoría de RS-485 y Modbus, los pines (PLC mini-DIN 1/8 ↔ variador RJ45 4/5), los parámetros del variador, el canal 0 del PLC, el mapa de registros y el programa piloto. Falta la evidencia de la planta. Pueden mandarla por el chat, en un Word rápido o subirla a `Latex/Graficos/`.
+El informe está en `Latex/MODBUS.tex`. Ya tiene el cable, la configuración de los dos equipos, el canal 0, el mapa de registros y el programa piloto con sus resultados (MSG MG11:0, lectura de P101–P105 en N10:30–N10:34, todo coincide). Lo pendiente es la etapa de escritura.
 
-## 1. Antes de tocar nada
-- [ ] Anotar los valores actuales de P106, P108, C302–C306 del variador (para poder volver atrás).
-- [ ] Confirmar que el PLC responde por Ethernet (ver la carpeta "IP del PLC"). Cuando el canal 0 pasa a Modbus, ya no se puede programar por cable serie.
+## Hecho
+- [x] Cable mini-DIN (pines 1 y 8) ↔ RJ45 (pines 4 y 5), con fotos.
+- [x] Canal 0 en Modbus RTU Master, 19200, 8-N-1 (captura).
+- [x] Programa piloto: MSG MG11:0, disparo con S:4/6, lectura de P101–P105 (capturas de la MSG, de N10 y del ladder).
+- [x] Desfase de direcciones confirmado: en la MSG se escribe registro + 1.
 
-## 2. Cable
-- [ ] Foto del UTP pelado con el orden de colores antes de crimpar el RJ45.
-- [ ] Foto del lado del PLC (mini-DIN o cable 1763-NC01).
-- [ ] Foto de la prueba de continuidad pin a pin con el multímetro.
-- [ ] Anotar los colores usados para cada señal.
-
-## 3. Configuración
-- [ ] Fotos de la pantalla del variador con C302 = 4, C303 = 1, C304 = 0, C305 = 5.0, C306 = 0, P106 = 5, P108 = 5.
-- [ ] Captura de Channel Configuration → Channel 0 en RSLogix 500.
-
-## 4. Programa piloto (solo lectura)
-- [ ] Capturas de cada renglón y de la ventana Setup de la MSG.
-- [ ] Captura de la tabla N10 en línea: bit "Preparado" en 1 y frecuencia leída.
-- [ ] Si hubo errores: código del bloque MG y qué se cambió para resolverlo (por ejemplo, invertir A/B, dirección 8448 vs 8449).
-
-## 5. Control de velocidad
-- [ ] Capturas de los renglones de escritura (comando y referencia).
+## Falta (etapa de escritura)
+- [ ] Anotar y fotografiar P106 y P108 antes de cambiarlos (hoy P108 = 3).
+- [ ] Fotos de la pantalla del variador con C304 = 0, C305 = 5.0, P106 = 5, P108 = 5.
+- [ ] Captura de la MSG de escritura MG11:1 (comando 16, N10:10, 2 elementos, dirección 8193) y de sus renglones.
 - [ ] Prueba de marcha/paro desde el PLC (foto o video corto).
-- [ ] Tabla: referencia escrita vs. frecuencia leída en 20, 25 y 30 Hz.
+- [ ] Tabla: referencia escrita vs. frecuencia leída (d001) en 20, 25 y 30 Hz.
 - [ ] Prueba de seguridad: desconectar el cable con el motor girando y verificar la falla F081.
 
-Al terminar, en `MODBUS.tex` se cambia `\guiastrue` por `\guiasfalse`. GitHub compila el PDF solo (`MODBUS.pdf` en esta carpeta).
+Con esos datos se llenan los campos en rojo de la sección "Pruebas y resultados" y la última conclusión. Al terminar, en `MODBUS.tex` cambiar `\guiastrue` por `\guiasfalse`. GitHub compila el PDF solo (`MODBUS.pdf` en esta carpeta).
