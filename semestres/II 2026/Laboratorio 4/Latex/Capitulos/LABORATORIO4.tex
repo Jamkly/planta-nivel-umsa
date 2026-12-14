@@ -192,14 +192,14 @@ modelos sobre un mismo ensayo se busca minimizar el RMSE y maximizar el FIT.
 %=====================================================================
 
 
-\subsection{Modelado fenomenológico}
+\subsubsection{Modelado fenomenológico}
 El modelado fenomenológico (o de \emph{caja blanca}) obtiene el modelo matemático de una planta
 a partir de las leyes físicas que la gobiernan: conservación de la masa, de la energía y de la
 cantidad de movimiento. Sus parámetros tienen significado físico y luego se ajustan con datos
 experimentales. A diferencia de la identificación por caja negra, el modelo explica el
 \emph{porqué} del comportamiento y sigue siendo válido fuera del ensayo concreto, dentro de sus hipótesis.
 
-\subsection{Variables de estado}
+\subsubsection{Variables de estado}
 El estado de un sistema es el conjunto mínimo de variables $x_1,\dots,x_n$ que, conocidas en
 $t_0$ junto con la entrada $u(t)$ para $t\ge t_0$, determinan por completo su evolución futura.
 Cada variable de estado se asocia a un \emph{elemento que almacena energía}:
@@ -209,8 +209,8 @@ Cada variable de estado se asocia a un \emph{elemento que almacena energía}:
 \end{itemize}
 El número de elementos almacenadores independientes define el orden $n$ del sistema.
 
-\subsection{Representación en espacio de estados}
-Siguiendo la formulación de Ogata y de Aström y Murray (véanse las referencias), un sistema dinámico se describe con $n$ ecuaciones diferenciales de primer orden:
+\subsubsection{Representación en espacio de estados}
+Siguiendo la formulación de Ogata y de Aström y Murray, un sistema dinámico se describe con $n$ ecuaciones diferenciales de primer orden:
 \begin{equation}
   \dot x(t)=f\big(x(t),u(t)\big),\qquad y(t)=g\big(x(t),u(t)\big)
 \end{equation}
@@ -225,7 +225,7 @@ Si el sistema es lineal e invariante en el tiempo, queda en forma matricial:
   \item $D\in\mathbb{R}^{p\times m}$: transmisión directa de la entrada a la salida.
 \end{itemize}
 
-\subsection{Leyes físicas de la planta de nivel}
+\subsubsection{Leyes físicas de la planta de nivel}
 
 \textbf{Conservación de la masa.} En un tanque de sección constante $A_t$ que contiene un
 fluido incompresible, la variación del volumen almacenado es igual a la diferencia entre el
@@ -264,7 +264,7 @@ como un sistema de primer orden:
   \tau_a\,\frac{df_m}{dt}=-f_m+f_{ref}
 \end{equation}
 
-\subsection{Punto de equilibrio}
+\subsubsection{Punto de equilibrio}
 Un punto de equilibrio $(\bar x,\bar u)$ es un estado en el que el sistema permanece en reposo
 mientras la entrada se mantenga constante:
 \begin{equation}
@@ -272,7 +272,7 @@ mientras la entrada se mantenga constante:
 \end{equation}
 En una planta de nivel corresponde a la condición $Q_{in}=Q_{out}$: el nivel deja de variar.
 
-\subsection{Linealización}
+\subsubsection{Linealización}
 Los métodos clásicos de control requieren modelos lineales. La linealización aproxima $f(x,u)$
 con su desarrollo en serie de Taylor alrededor del punto de equilibrio, conservando solo los
 términos de primer orden. Con las variables de desviación $\delta x=x-\bar x$,
@@ -290,7 +290,7 @@ donde las matrices son los jacobianos evaluados en el punto de operación:
 El modelo lineal es válido solo para \emph{variaciones pequeñas} alrededor del punto elegido.
 Si la planta es no lineal, sus matrices cambian al cambiar el punto de operación.
 
-\subsection{Relación con la función de transferencia}
+\subsubsection{Relación con la función de transferencia}
 Aplicando la transformada de Laplace con condiciones iniciales nulas:
 \begin{equation}
   G(s)=\frac{Y(s)}{U(s)}=C\,(sI-A)^{-1}B+D
@@ -300,11 +300,7 @@ parte real negativa, la planta es estable. Un autovalor $\lambda$ real correspon
 constante de tiempo $\tau=-1/\lambda$.
 
 \subsection{Desarrollo de Bases de Datos (ETN-1000)}
-\begin{guia}
-Explique brevemente: modelo conceptual, lógico y físico; DDL frente a DML; llaves primarias y
-foráneas; integridad referencial y qué hacen las acciones RESTRICT y CASCADE; normalización
-hasta 3FN; y los tipos temporales de PostgreSQL (\texttt{TIMESTAMP} frente a \texttt{TIMESTAMPTZ}).
-\end{guia}
+
 
 \textbf{Modelo Conceptual}
 
@@ -341,14 +337,14 @@ Su objetivo es asegurar el rendimiento eficiente, la velocidad de consulta, la s
   \item \textbf{Estructuras de almacenamiento.-} Creacion de indices (B-Tree,Hash), particionamiento de tablas, estrategias de copias de seguridad y distribucion de carpetas/discos físicos.
 \end{itemize}
 
-\paragraph{Lenguajes SQL: DDL frente a DML.}
+\subsubsection{Lenguajes SQL: DDL frente a DML.}
 El lenguaje SQL se divide funcionalmente según el nivel de intervención sobre la base de datos:
 \begin{itemize}
     \item \textbf{DDL (Data Definition Language):} Comprende las sentencias destinadas a definir, modificar o eliminar la estructura física de los objetos de la base de datos (\texttt{CREATE}, \texttt{ALTER}, \texttt{DROP}). No manipula registros individuales, sino metadatos y esquemas.
     \item \textbf{DML (Data Manipulation Language):} Agrupa las instrucciones para consultar, insertar, actualizar o eliminar datos dentro de las tablas ya estructuradas (\texttt{SELECT}, \texttt{INSERT}, \texttt{UPDATE}, \texttt{DELETE}). En un entorno SCADA, el DDL configura la arquitectura inicial, mientras que el DML gestiona tanto los datos maestros como la inserción continua de telemetría.
 \end{itemize}
 
-\paragraph{Llaves Primarias, Foráneas e Integridad Referencial.}
+\subsubsection{Llaves Primarias, Foráneas e Integridad Referencial.}
 Una \textbf{Llave Primaria (PK)} es un atributo o conjunto mínimo de atributos que identifica de manera única e irrepetible cada tupla dentro de una relación, garantizando unicidad y no nulidad. Por su parte, una \textbf{Llave Foránea (FK)} es un atributo en una tabla hija que referencia a la llave primaria de una tabla padre, materializando las relaciones entre entidades. 
 
 La \textbf{integridad referencial} asegura que no existan registros huérfanos en la base de datos. Para controlar el comportamiento ante modificaciones o eliminaciones en la tabla padre, se emplean acciones referenciales explícitas:
@@ -357,7 +353,7 @@ La \textbf{integridad referencial} asegura que no existan registros huérfanos e
     \item \textbf{\texttt{ON UPDATE CASCADE}:} Propaga automáticamente cualquier actualización realizada sobre el valor de la llave primaria padre hacia todas las llaves foráneas vinculadas en las tablas hijas, manteniendo la consistencia relacional.
 \end{itemize}
 
-\paragraph{Normalización hasta Tercera Forma Normal (3FN).}
+\subsubsection{Normalización hasta Tercera Forma Normal (3FN).}
 La normalización es un proceso formal de descomposición de esquemas relacionales para eliminar la redundancia de datos y prevenir anomalías de inserción, actualización y borrado:
 \begin{itemize}
     \item \textbf{Primera Forma Normal (1FN):} Exige que todos los atributos contengan únicamente valores atómicos (indivisibles) y que no existan grupos repetitivos.
@@ -365,7 +361,7 @@ La normalización es un proceso formal de descomposición de esquemas relacional
     \item \textbf{Tercera Forma Normal (3FN):} Requiere cumplir la 2FN y eliminar las dependencias transitivas, asegurando que ningún atributo no clave dependa funcionalmente de otro atributo no clave.
 \end{itemize}
 
-\paragraph{Tipos Temporales en PostgreSQL: \texttt{TIMESTAMP} frente a \texttt{TIMESTAMPTZ}.}
+\subsubsection{Tipos Temporales en PostgreSQL: \texttt{TIMESTAMP} frente a \texttt{TIMESTAMPTZ}.}
 PostgreSQL ofrece dos tipos principales para el almacenamiento de marcas de tiempo con resolución de hasta microsegundos:
 \begin{itemize}
     \item \textbf{\texttt{TIMESTAMP} (sin zona horaria):} Almacena únicamente la fecha y la hora literales ingresadas, sin realizar conversiones ni guardar referencia del huso horario del servidor o cliente.
