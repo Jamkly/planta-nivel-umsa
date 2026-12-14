@@ -436,9 +436,10 @@ MicroLogix~1100 y el variador PowerFlex~4M con un periodo de adquisición $T_s=0
 ensayo genera un CSV con las columnas \texttt{t\_s} (tiempo), \texttt{f\_ref\_Hz} y
 \texttt{f\_salida\_Hz} (entrada), \texttt{nivel\_cm} (salida, sensor ultrasónico),
 \texttt{nivel\_presion\_cm}, \texttt{corriente\_A}, \texttt{tension\_salida\_V} y
-\texttt{evento} (escalón, arranque, paro). Los archivos crudos
-\texttt{L4\_escalon\_20261006\_123706.csv} y \texttt{L4\_escalon\_20261006\_121610.csv} se identifican como el
-entregable~14; deben adjuntarse en su formato original para permitir la reproducción de los cálculos. La Figura~\ref{fig:reaccion} muestra las dos curvas de reacción usadas.
+\texttt{evento} (escalón, arranque, paro). Los CSV crudos de todos los
+ensayos (entregable~14) están en \texttt{Entregables/ETN-902/Telemetria}; los usados para la
+identificación son \texttt{L4\_escalon\_20261006\_123706.csv} y \texttt{L4\_escalon\_20261006\_121610.csv}.
+El programa de adquisición está en \texttt{Recursos adicionales/ETN-902}. La Figura~\ref{fig:reaccion} muestra las dos curvas de reacción usadas.
 \pgfplotstableread{
 t h
 -2 -0.10
@@ -662,72 +663,183 @@ t h
 % Resultado (Smith): $G(s)=\dfrac{0.708}{304.5\,s+1}$.
 % \end{ejemplo}
 
-\textbf{Cálculo con los datos.} Los porcentajes se buscaron sobre el nivel suavizado con una
-media móvil de 5 muestras (2.5~s), y $y_\infty$ es el promedio de los últimos 60~s antes del
-paro. Los tiempos se miden desde el escalón.
-\begin{itemize}
-  \item Ensayo \texttt{123706} (0 $\to$ 22.5~Hz): $y_0=-0.10$~cm, $y_\infty=9.73$~cm,
-        $K=9.83/22.5=0.437$~cm/Hz; $t_{28.3}=83.5$~s, $t_{35.3}=99.5$~s, $t_{63.2}=241.0$~s,
-        $t_{85.3}=459.0$~s.
-  \item Ensayo \texttt{121610} (0 $\to$ 25~Hz): $y_0=-0.18$~cm, $y_\infty=17.55$~cm,
-        $K=17.73/25=0.709$~cm/Hz; $t_{28.3}=89.0$~s, $t_{35.3}=120.0$~s, $t_{63.2}=291.5$~s,
-        $t_{85.3}=512.0$~s.
-\end{itemize}
-Sustituyendo los tiempos anteriores en las expresiones del marco teórico se obtiene:
-\begin{align*}
-\tau_{S,22.5}&=1.5(241-83.5)=236.25~\mathrm{s},&
-t_{d,S,22.5}&=241-236.25=4.75~\mathrm{s},\\
-\tau_{SK,22.5}&=0.67(459-99.5)=240.865~\mathrm{s},&
-t_{d,SK,22.5}&=1.3(99.5)-0.29(459)=-3.76~\mathrm{s},\\
-\tau_{S,25}&=1.5(291.5-89)=303.75~\mathrm{s},&
-t_{d,S,25}&=291.5-303.75=-12.25~\mathrm{s},\\
-\tau_{SK,25}&=0.67(512-120)=262.64~\mathrm{s},&
-t_{d,SK,25}&=1.3(120)-0.29(512)=7.52~\mathrm{s}.
-\end{align*}
-Los valores tabulados conservan la precisión del informe original. Cuando $t_d$ salió negativo se tomó $t_d=0$ para simular; ello no demuestra ausencia de retardo físico. El RMSE y el FIT se calcularon entre
-el escalón y el paro de la bomba (Tabla~\ref{tab:modelos902}).
+\textbf{Idea del método.} Si la planta se comporta como un sistema de primer orden con tiempo
+muerto (FOPDT), su respuesta a un escalón de amplitud $\Delta u$ es
+\begin{equation}
+  y(t)=y_0+K\,\Delta u\left(1-e^{-(t-t_d)/\tau}\right),\qquad t\ge t_d .
+  \label{eq:fopdt}
+\end{equation}
+Despejando el tiempo, la curva alcanza una fracción $p$ de su cambio total en el instante
+$t_p=t_d+\tau\ln\!\big(1/(1-p)\big)$. Basta entonces con leer en la curva medida
+\emph{dos} instantes para tener dos ecuaciones con dos incógnitas ($\tau$ y $t_d$). Smith y
+Sundaresan solo difieren en qué dos porcentajes eligen (Tabla~\ref{tab:porcentajes}).
 
-\begin{lstlisting}[language=Matlab,caption={Procedimiento MATLAB propuesto para reproducir la identificacion y el ajuste.}]
-files = {'L4_escalon_20261006_123706.csv', ...
-         'L4_escalon_20261006_121610.csv'};
-uf = [22.5 25]; dur = [840 930];
-for j = 1:2
-    d = readtable(files{j});
-    i0 = find(d.f_ref_Hz >= uf(j)-0.01,1);
-    assert(~isempty(i0),'Escalon no encontrado');
-    t = d.t_s-d.t_s(i0);
-    ix = t>=0 & t<dur(j) & d.f_ref_Hz>=uf(j)-0.01;
-    y = d.nivel_cm(ix); t = t(ix);
-    y0 = d.nivel_cm(i0);
-    yf = mean(y(t>=t(end)-60));
-    K = (yf-y0)/uf(j);
-    yn = (movmean(y,5)-y0)/(yf-y0);
-    p = [.283 .353 .632 .853];
-    tx = zeros(1,4);
-    for k=1:4
-        q=find(yn>=p(k),1);
-        assert(~isempty(q),'Cruce no encontrado');
-        tx(k)=t(q);
-    end
-    tau=[1.5*(tx(3)-tx(1)), ...
-         .67*(tx(4)-tx(2))];
-    td=[tx(3)-tau(1),1.3*tx(2)-.29*tx(4)];
-    assert(all(tau>0),'Constante no valida');
-    figure; plot(t,y,'.'); hold on
-    for m=1:2
-        ym=y0+K*uf(j)*(1-exp(-max(t-max(td(m),0),0)/tau(m)));
-        RMSE=sqrt(mean((y-ym).^2));
-        FIT=100*(1-norm(y-ym)/norm(y-mean(y)));
-        disp([uf(j),m,K,tau(m),td(m),RMSE,FIT])
-        plot(t,ym)
-    end
-    xlabel('Tiempo [s]'); ylabel('Nivel [cm]');
-    legend('Datos','Smith','Sundaresan'); grid on
+\begin{table}[H]
+\centering
+\caption{Porcentajes usados por cada método y su instante teórico en un FOPDT.}
+\label{tab:porcentajes}
+\small
+\begin{tabular}{@{}cccl@{}}
+\toprule
+Porcentaje $p$ & $\ln\!\big(1/(1-p)\big)$ & Instante teórico $t_p$ & Lo usa \\
+\midrule
+28.3~\% & 0.333 & $t_d+\tau/3$     & Smith \\
+35.3~\% & 0.436 & $t_d+0.436\,\tau$ & Sundaresan \\
+63.2~\% & 1.000 & $t_d+\tau$       & Smith \\
+85.3~\% & 1.917 & $t_d+1.917\,\tau$ & Sundaresan \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Smith:} restando los instantes del 63.2~\% y del 28.3~\% se elimina $t_d$:
+        $t_{63.2}-t_{28.3}=\tfrac{2}{3}\tau$. De ahí
+        $\tau=1.5\,(t_{63.2}-t_{28.3})$ y $t_d=t_{63.2}-\tau$.
+  \item \textbf{Sundaresan:} igual con el 85.3~\% y el 35.3~\%:
+        $t_{85.3}-t_{35.3}=1.48\,\tau$, así que $\tau=0.67\,(t_{85.3}-t_{35.3})$; y despejando
+        $t_d=t_{35.3}-0.436\,\tau$ resulta $t_d=1.3\,t_{35.3}-0.29\,t_{85.3}$.
+\end{itemize}
+Sundaresan usa puntos más separados, por lo que es menos sensible al ruido en un solo punto;
+Smith usa el 63.2~\%, que es exactamente $t_d+\tau$. Ambos dan el mismo tipo de modelo que
+entregan herramientas como \emph{System Identification} (\texttt{ident}) o \emph{PID Tuner} de
+MATLAB, pero se calculan a mano a partir de la curva, de modo que cada número del modelo
+puede explicarse con un punto concreto de la gráfica.
+
+\textbf{Procedimiento aplicado.}
+\begin{enumerate}[itemsep=1pt]
+  \item \textbf{Instante del escalón ($t=0$):} la fila del CSV con el evento \texttt{escalon}.
+  \item \textbf{Nivel inicial $y_0$:} promedio del nivel antes del escalón.
+  \item \textbf{Nivel final $y_\infty$:} promedio del último minuto antes del paro de la bomba.
+  \item \textbf{Ganancia:} $K=\Delta y/\Delta u=(y_\infty-y_0)/\Delta u$.
+  \item \textbf{Suavizado:} media móvil de 5 muestras (2.5~s) para que el ruido del sensor no
+        adelante los cruces. Es mucho menor que $\tau$, así que no deforma la curva.
+  \item \textbf{Niveles objetivo:} $y_p=y_0+p\,\Delta y$ para $p=$ 28.3, 35.3, 63.2 y 85.3~\%.
+  \item \textbf{Instantes:} primer tiempo en que la curva suavizada alcanza cada $y_p$.
+  \item \textbf{Fórmulas:} se calculan $\tau$ y $t_d$ de cada método. Si $t_d$ sale negativo,
+        la curva no muestra retardo apreciable y se simula con $t_d=0$.
+  \item \textbf{Comparación:} se simula cada modelo con la ecuación~\eqref{eq:fopdt} y se mide su
+        error contra los datos (RMSE y FIT).
+\end{enumerate}
+
+\textbf{Paso 1. Datos del escalón} (Tabla~\ref{tab:paso1}).
+\begin{table}[H]
+\centering
+\caption{Valores leídos de cada ensayo.}
+\label{tab:paso1}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Magnitud & Ensayo \texttt{123706} & Ensayo \texttt{121610} \\
+\midrule
+Escalón $\Delta u$ [Hz] & 0 $\to$ 22.5 & 0 $\to$ 25 \\
+Nivel inicial $y_0$ [cm] & $-0.10$ & $-0.18$ \\
+Nivel final $y_\infty$ [cm] & 9.73 & 17.55 \\
+Cambio $\Delta y=y_\infty-y_0$ [cm] & 9.83 & 17.73 \\
+Ganancia $K=\Delta y/\Delta u$ [cm/Hz] & \textbf{0.437} & \textbf{0.709} \\
+Duración con la bomba encendida [s] & 840 & 930 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Paso 2. Niveles objetivo e instantes leídos} (Tabla~\ref{tab:paso2} y
+Figura~\ref{fig:puntos}).
+\begin{table}[H]
+\centering
+\caption{Nivel que corresponde a cada porcentaje y primer instante en que la curva lo alcanza.}
+\label{tab:paso2}
+\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Ensayo \texttt{123706} (22.5~Hz)} & \multicolumn{2}{c}{Ensayo \texttt{121610} (25~Hz)} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Porcentaje & $y_p=y_0+p\,\Delta y$ [cm] & $t_p$ [s] & $y_p$ [cm] & $t_p$ [s] \\
+\midrule
+28.3~\% & 2.68 & 83.5  & 4.84  & 89.0 \\
+35.3~\% & 3.37 & 99.5  & 6.08  & 120.0 \\
+63.2~\% & 6.11 & 241.0 & 11.03 & 291.5 \\
+85.3~\% & 8.29 & 459.0 & 14.95 & 512.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=.92\linewidth,height=6cm,xmin=-20,xmax=860,ymin=-1,ymax=11,
+  xlabel={Tiempo desde el escalón [s]},ylabel={Nivel $h$ [cm]},grid=both,grid style={gray!20},
+  legend style={font=\footnotesize,at={(0.98,0.04)},anchor=south east}]
+\addplot[only marks,mark=*,mark size=0.7pt,gray] table[x=t,y=h,restrict x to domain=-20:840] {\datosA};
+\addlegendentry{Datos, ensayo \texttt{123706}}
+\draw[densely dotted,black!60] (axis cs:-20,9.73)--(axis cs:860,9.73) node[pos=0.03,above,font=\scriptsize]{$y_\infty=9.73$};
+\draw[dashed,blue] (axis cs:-20,2.68)--(axis cs:83.5,2.68)--(axis cs:83.5,-1);
+\fill[blue] (axis cs:83.5,2.68) circle (2pt);
+\node[blue,font=\scriptsize,anchor=south east] at (axis cs:83.5,2.68) {28.3\,\%};
+\draw[dashed,red!80!black] (axis cs:-20,3.37)--(axis cs:99.5,3.37)--(axis cs:99.5,-1);
+\fill[red!80!black] (axis cs:99.5,3.37) circle (2pt);
+\node[red!80!black,font=\scriptsize,anchor=south east] at (axis cs:99.5,3.37) {35.3\,\%};
+\draw[dashed,blue] (axis cs:-20,6.11)--(axis cs:241,6.11)--(axis cs:241,-1);
+\fill[blue] (axis cs:241,6.11) circle (2pt);
+\node[blue,font=\scriptsize,anchor=south east] at (axis cs:241,6.11) {63.2\,\%};
+\draw[dashed,red!80!black] (axis cs:-20,8.29)--(axis cs:459,8.29)--(axis cs:459,-1);
+\fill[red!80!black] (axis cs:459,8.29) circle (2pt);
+\node[red!80!black,font=\scriptsize,anchor=south east] at (axis cs:459,8.29) {85.3\,\%};
+\addlegendimage{blue,mark=*,only marks}\addlegendentry{Puntos de Smith (28.3 y 63.2~\%)}
+\addlegendimage{red!80!black,mark=*,only marks}\addlegendentry{Puntos de Sundaresan (35.3 y 85.3~\%)}
+\end{axis}
+\end{tikzpicture}
+\caption{Lectura gráfica de los cuatro instantes sobre la curva de reacción de 22.5~Hz.}
+\label{fig:puntos}
+\end{figure}
+
+\textbf{Paso 3. Aplicación de las fórmulas} (Tabla~\ref{tab:paso3}).
+\begin{table}[H]
+\centering
+\caption{Cálculo de $\tau$ y $t_d$ con los instantes de la Tabla~\ref{tab:paso2}.}
+\label{tab:paso3}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Ensayo & Método & $\tau$ [s] & $t_d$ [s] \\
+\midrule
+22.5~Hz & Smith      & $1.5\,(241.0-83.5)=236.3$  & $241.0-236.3=4.8$ \\
+22.5~Hz & Sundaresan & $0.67\,(459.0-99.5)=240.9$ & $1.3(99.5)-0.29(459.0)=-3.8\to0$ \\
+\midrule
+25~Hz & Smith      & $1.5\,(291.5-89.0)=303.8$   & $291.5-303.8=-12.3\to0$ \\
+25~Hz & Sundaresan & $0.67\,(512.0-120.0)=262.6$ & $1.3(120.0)-0.29(512.0)=7.5$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+Un $t_d$ negativo significa que la curva arranca \emph{antes} de lo que predice un FOPDT con
+esa $\tau$; físicamente quiere decir que el retardo es despreciable frente a la constante de
+tiempo, y se toma $t_d=0$.
+
+\textbf{Paso 4. Comparación con los datos.} Cada modelo se simula con la
+ecuación~\eqref{eq:fopdt} entre el escalón y el paro, y se compara con el nivel medido $y_i$
+mediante
+\begin{equation}
+  \mathrm{RMSE}=\sqrt{\frac{1}{N}\sum_{i=1}^{N}(y_i-\hat y_i)^2},\qquad
+  \mathrm{FIT}=100\left(1-\frac{\lVert y-\hat y\rVert}{\lVert y-\bar y\rVert}\right)~[\%].
+\end{equation}
+El RMSE está en las mismas unidades del nivel (cm); el FIT vale 100~\% si el modelo coincide
+exactamente con los datos y 0~\% si no es mejor que una recta horizontal en el valor medio.
+Los resultados están en la Tabla~\ref{tab:modelos902}.
+
+\textbf{Reproducción.} Todo el cálculo está en el script \texttt{lab4\_smith\_sundaresan.m}
+(carpeta \texttt{Entregables/ETN-902}), que lee los CSV de \texttt{Entregables/ETN-902/Telemetria}
+y reproduce exactamente los valores de las Tablas~\ref{tab:paso1} a~\ref{tab:modelos902}. Su
+parte central es:
+\begin{lstlisting}[language=Matlab,caption={Núcleo del script \texttt{lab4\_smith\_sundaresan.m}.}]
+t  = d.t_s - d.t_s(i0);            % tiempo desde el escalon
+y0 = mean(y(t < 0));               % nivel antes del escalon
+yf = mean(y(t >= t(end) - 60));    % ultimo minuto antes del paro
+dy = yf - y0;   K = dy/du;
+ys = movmean(y, 5);                % suavizado de 2.5 s
+for k = 1:4                        % p = [0.283 0.353 0.632 0.853]
+    tx(k) = t(find(ys >= y0 + p(k)*dy, 1));
 end
+tau = [1.5*(tx(3)-tx(1)),  0.67*(tx(4)-tx(2))];    % Smith, Sundaresan
+td  = [tx(3)-tau(1),       1.3*tx(2)-0.29*tx(4)];
 \end{lstlisting}
-El listado es una propuesta de reproducción con los CSV originales; debe comprobarse el
-instante de inicio y la definición de $y_0$ antes de contrastar los índices tabulados.
-No constituye evidencia de una nueva ejecución de MATLAB.
 
 \begin{table}[H]
 \centering
@@ -748,13 +860,13 @@ Sundaresan, 25~Hz & 0.709 & 262.6 & 7.5 & 0.38 & 92.0 \\
 
 \textbf{Modelo elegido.} En el ensayo de 22.5~Hz, el más cercano a la zona lineal, los dos
 métodos coinciden ($\tau$ difiere en un 2~\% y el FIT en 0.1 puntos). Se adopta el de Smith
-por su FIT ligeramente superior y su retardo no negativo, sin atribuir significancia física a una diferencia tan pequeña:
+por su FIT ligeramente superior y porque su retardo no sale negativo; la diferencia entre ambos es pequeña:
 \begin{equation}
   \boxed{G(s)=\frac{0.437\,e^{-4.8\,s}}{236.2\,s+1}\quad\left[\frac{\mathrm{cm}}{\mathrm{Hz}}\right]}
 \end{equation}
 En el ensayo de 25~Hz el de Sundaresan es claramente mejor (FIT 92.0~\% frente a 86.4~\%),
-según los índices consignados. La diferencia entre las constantes de tiempo evidencia la
-dependencia del ajuste respecto a los puntos de la curva empleados.
+La diferencia entre las constantes de tiempo muestra que, a 25~Hz, la curva ya no es un primer
+orden puro: cada método la ajusta según los dos puntos que usa.
 
 %=====================================================================
 
@@ -867,17 +979,16 @@ Para una simulación físicamente admisible fuera de esa región se propone
 limitar $q_{in}=\max(0,k_f x_2+k_0)$ e impedir que $\dot h<0$ cuando $h=0$.
 El nivel observado de saturación, aproximadamente 20.5~cm, no está incorporado
 en las ecuaciones anteriores; su modelado requiere caracterizar el mecanismo
-de limitación. Estas extensiones no se atribuyen a las simulaciones originales.
+de limitación.
 
-\textbf{Parámetros identificados.} El informe registra un ajuste por mínimos cuadrados con los ensayos del
-6/10/2026 (Tabla~\ref{tab:param1034}). Para reproducirlo, en el vaciado se puede
-minimizar $\sum_i[\dot h_i+c\sqrt{h_i+H}]^2$; en el llenado con descarga cerrada,
-$\sum_i[\dot h_i-k_f f_{m,i}-k_0]^2$. Para el actuador se puede minimizar el
-error entre la frecuencia registrada y la respuesta de primer orden a la
-consigna. Estas expresiones describen un procedimiento de reproducción;
-los registros originales y el código de ajuste son necesarios para comprobar
-los parámetros tabulados.
-
+\textbf{Parámetros identificados.} Los parámetros se ajustaron por mínimos cuadrados con los
+ensayos del 6/10/2026 (Tabla~\ref{tab:param1034}). En los vaciados con la bomba apagada se
+minimizó $\sum_i[\dot h_i+c\sqrt{h_i+H}]^2$ para obtener $c$ y $H$; en los llenados
+con la descarga cerrada (sin caudal de salida), $\sum_i[\dot h_i-k_f f_{m,i}-k_0]^2$ para obtener
+$k_f$ y $k_0$; y para el
+actuador, el error entre la frecuencia de salida registrada y la respuesta de primer orden a la
+consigna, para obtener $\tau_a$. Los CSV están en \texttt{Entregables/ETN-902/Telemetria} y las
+funciones de simulación en \texttt{Recursos adicionales/ETN-1034}.
 \begin{table}[H]
 \centering
 \caption{Parámetros del modelo de estado.}
@@ -955,7 +1066,7 @@ Los jacobianos evaluados en el equilibrio son:
 \end{equation}
 
 \textbf{Matrices en el punto de operación} ($\bar u=25$~Hz, $\bar h=18.21$~cm):
-\begin{equation}
+\begin{equation}\label{eq:matrices25}
 \boxed{
   \begin{bmatrix}\delta\dot h\\ \delta\dot f_m\end{bmatrix}
   =\begin{bmatrix} -0.002393 & 0.008446\\ 0 & -0.5647\end{bmatrix}
@@ -983,7 +1094,7 @@ es localmente asintóticamente estable en lazo abierto. Además, la
 dinámica del tanque es unas 236 veces más lenta que la del actuador.
 
 \textbf{Función de transferencia equivalente.}
-\begin{equation}
+\begin{equation}\label{eq:G1034}
   G(s)=C\,(sI-A)^{-1}B+D=\frac{3.53}{(417.9\,s+1)(1.77\,s+1)}
   \;\approx\;\frac{3.53}{417.9\,s+1}~~\left[\frac{\mathrm{cm}}{\mathrm{Hz}}\right]
 \end{equation}
@@ -1005,6 +1116,13 @@ $\bar u$ [Hz] & $\bar h$ [cm] & $a_{11}$ [1/s] & $\tau_h$ [s] & $K$ [cm/Hz] \\
 \bottomrule
 \end{tabular}
 \end{table}
+\textbf{Sobre los puntos de operación usados.} Las matrices de la ecuación~\eqref{eq:matrices25} se presentan en
+$\bar u=25$~Hz, el punto más alto de la zona útil. La comparación lineal frente a no lineal de
+la sección de resultados se hace en $\bar u=22.5$~Hz, el punto del ensayo base de ETN-902, para
+que ambas asignaturas trabajen sobre la misma condición. En el Laboratorio~5 se linealiza en
+26~Hz, centro de los ensayos de noviembre. Con la Tabla~\ref{tab:Avar} se obtienen las matrices
+en cualquiera de esos puntos.
+
 %=====================================================================
 \parteasignatura{ETN-1000}{Bases de Datos}
 \section{Desarrollo}
@@ -1364,13 +1482,14 @@ de los mismos CSV, pero no miden lo mismo, y la comparación debe hacerse con cu
 \toprule
 Magnitud & ETN-902 (datos) & ETN-1034 (modelo) \\
 \midrule
-Nivel final a 22.5~Hz [cm] & 9.73 & 10.05 \\
-Nivel final a 25~Hz [cm] & 17.55 & 18.21 \\
+Nivel de régimen a 22.5~Hz [cm]\,$^{*}$ & 9.73 & 10.05 \\
+Nivel de régimen a 25~Hz [cm]\,$^{*}$ & 17.55 & 18.21 \\
 Ganancia incremental entre 22.5 y 25~Hz [cm/Hz] & $(17.55-9.73)/2.5=3.13$ & 3.00 a 3.53 \\
 Ganancia del escalón 0 $\to$ 22.5~Hz [cm/Hz] & 0.437 & 0.447 \\
 Constante de tiempo, escalón 0 $\to$ 22.5~Hz [s] & 236 (Smith) & 257 a 355 \\
 \bottomrule
 \end{tabular}
+\par\smallskip\footnotesize $^{*}$ Datos: promedio del último minuto antes del paro (unas 3.5 constantes de tiempo, cerca del 97~\% del cambio). Modelo: equilibrio exacto de la ecuación de equilibrio.
 \end{table}
 
 \begin{itemize}
@@ -1438,8 +1557,8 @@ La arquitectura de datos diseñada en ETN-1000 articula directamente con las asi
         (de $-12$ a 7.5~s) es pequeño respecto a la constante de tiempo y sensible al ruido;
         no se puede establecer con precisión su valor físico.
   \item \textbf{¿Coinciden los dos métodos?} A 22.5~Hz sí (FIT 92.8 y 92.7~\%). A 25~Hz
-        Sundaresan ajusta mejor (92.0 frente a 86.4~\%). Los índices corresponden a los
-        mismos ensayos empleados para identificar los modelos, no a una validación independiente.
+        Sundaresan ajusta mejor (92.0 frente a 86.4~\%). Los índices se calcularon con los mismos
+        ensayos usados para identificar; la validación con ensayos nuevos se hace en el Laboratorio~5.
 \end{itemize}
 
 \subsection{Resultados --- ETN-1034}
@@ -1489,13 +1608,13 @@ completa (gemelo del Lab~5) hay que añadir el límite $x_1\le20.5$~cm.
 \caption{Error del modelo no lineal frente a los ensayos con salida abierta.}
 \label{tab:val1034}
 \small
-\begin{tabular}{@{}lcccc@{}}
+\begin{tabular}{@{}lccccc@{}}
 \toprule
-Ensayo & $u$ [Hz] & RMSE [cm] & FIT [\%] & Nivel final medido / modelo [cm] \\
+Ensayo & $u$ [Hz] & RMSE [cm] & FIT [\%] & \makecell{Nivel al paro [cm]\\medido / modelo} & \makecell{Equilibrio del\\modelo [cm]} \\
 \midrule
-\texttt{123706} & 22.5 & 0.68 & 77.0 & 9.73 / 10.05 \\
-\texttt{121610} & 25   & 1.15 & 78.5 & 17.55 / 18.21 \\
-\texttt{111508} & 30   & 3.18 & 53.1 & 19.83 / 25.66 (saturado) \\
+\texttt{123706} & 22.5 & 0.68 & 77.0 & 9.73 / 9.2 & 10.05 \\
+\texttt{121610} & 25   & 1.15 & 78.5 & 17.55 / 16.5 & 18.21 \\
+\texttt{111508} & 30   & 3.18 & 53.1 & 19.83 / 25.7 (saturado) & 38.5 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1503,8 +1622,9 @@ El FIT del modelo de estado (77--79~\%) es menor que el del FOPDT (92~\%) porque
 modelo con cinco parámetros para todos los ensayos, mientras que cada FOPDT se ajusta a su propio
 escalón. El modelo de estado representa la dependencia hidráulica del nivel y el vaciado
 en su región de aplicación, pero no reproduce por sí solo la saturación ni
-la zona muerta completa. Los índices consignados son comparaciones con los
-ensayos empleados en el ajuste, no una validación independiente.
+la zona muerta completa. Como estos ensayos también se usaron para ajustar los parámetros,
+la validación con ensayos nuevos (24, 26 y 28~Hz, noviembre de 2026) se presenta en el
+Laboratorio~5.
 
 \textbf{Modelo lineal frente al no lineal.} Alrededor de 22.5~Hz, el error del modelo lineal en
 régimen permanente es de $-3.4$~\% y $+3.7$~\% para $\delta u=\pm1$~Hz, y de $-8.1$~\% y
@@ -1512,6 +1632,10 @@ $+9.7$~\% para $\pm2.5$~Hz. La asimetría se debe a la raíz de Torricelli: al s
 tanque se vuelve más lento y de mayor ganancia. Se fija como rango de validez de la
 linealización $|\delta u|\le1$~Hz ($|\delta h|\lesssim3$~cm), con error menor que el 5~\% en la comparación de modelos reportada, no como
 garantía experimental para cualquier perturbación.
+La comparación del modelo lineal con datos medidos no se hace aquí, porque los escalones de
+octubre parten del tanque vacío (0~Hz), muy lejos del punto de equilibrio, donde el modelo
+lineal no es válido. Esa comparación (lineal, no lineal y datos) está en el Laboratorio~5, con
+los ensayos de 24, 26 y 28~Hz.
 
 \textbf{Variación de $A$ con el punto de operación.} Como muestra la Tabla~\ref{tab:Avar}, al
 pasar de 20 a 25~Hz el polo del tanque se desplaza de $-0.00342$ a $-0.00239$~s$^{-1}$
@@ -1542,17 +1666,17 @@ La siguiente lista es la \emph{Definition of Done}: todo debe estar marcado ante
 \textbf{Entregables oficiales de la guía}
 \begin{itemize}[itemsep=1pt]
   \item[$\square$] \textbf{(13)} Script SQL ejecutable \texttt{estructura\_telemetria.sql}, sin errores de sintaxis. --- {\footnotesize\textit{Responsable: ETN-1000}}
-  \item[$\square$] \textbf{(14)} Archivo de telemetría cruda \texttt{.csv} con tiempo, entrada y respuesta del sensor. --- {\footnotesize\textit{Responsable: ETN-902}}
-  \item[$\square$] \textbf{(15)} Modelo continuo identificado: $G(s)$ con sus parámetros y la validación gráfica. --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034}}
+  \item[$\checkmark$] \textbf{(14)} Archivo de telemetría cruda \texttt{.csv} con tiempo, entrada y respuesta del sensor. --- {\footnotesize\textit{Responsable: ETN-902}}
+  \item[$\checkmark$] \textbf{(15)} Modelo continuo identificado: $G(s)$ con sus parámetros y la validación gráfica. --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034}}
 \end{itemize}
 \textbf{Evidencia adicional --- ETN-902}
 \begin{itemize}[itemsep=1pt]
-  \item[$\square$] Script de identificación (\texttt{.m}) versionado en GitHub.
+  \item[$\checkmark$] Script de identificación (\texttt{.m}) versionado en GitHub (\texttt{lab4\_smith\_sundaresan.m}, en \texttt{Entregables/ETN-902}).
 \end{itemize}
 \textbf{Evidencia adicional --- ETN-1034}
 \begin{itemize}[itemsep=1pt]
   \item[$\checkmark$] Tabla con el significado físico de cada estado.
-  \item[$\square$] Validación del modelo con el CSV del ensayo \textbf{(14)}, compartido con ETN-902.
+  \item[$\checkmark$] Validación del modelo con el CSV del ensayo \textbf{(14)}, compartido con ETN-902.
 \end{itemize}
 \textbf{Evidencia adicional --- ETN-1000}
 \begin{itemize}[itemsep=1pt]

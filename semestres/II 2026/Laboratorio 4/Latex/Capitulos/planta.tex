@@ -118,7 +118,10 @@ Para los ensayos escalón la planta se operó en \textbf{lazo abierto} desde una
 programa propio en Python (\texttt{prueba\_escalon.py}). El programa usa las librerías
 \texttt{pycomm3} y \texttt{pymodbus}, y no necesita RSLogix ni RSLinx. En cada periodo de
 muestreo $T_s=0.5$~s consulta dos equipos por redes distintas y guarda una fila en un archivo
-CSV (Figura~\ref{fig:adquisicion}).
+CSV (Figura~\ref{fig:adquisicion}). El programa está en la carpeta
+\texttt{Recursos adicionales/ETN-902} del laboratorio y los CSV de todos los ensayos en
+\texttt{Entregables/ETN-902/Telemetria}. Para ejecutarlo se necesita Python~3 con
+\texttt{pip install pycomm3 pymodbus pyserial}.
 
 \begin{figure}[H]
 \centering
