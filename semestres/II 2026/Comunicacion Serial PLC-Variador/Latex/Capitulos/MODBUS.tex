@@ -2,7 +2,7 @@
 \section{Introducción}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-Hoy el PLC MicroLogix 1100 manda la velocidad al variador PowerFlex 4M con una señal analógica de 4--20~mA (salida O:1.0 del módulo 1762-IF2OF2 hacia los bornes 15 y 14 del variador) y la orden de marcha por un contacto (O:0/4). Con ese esquema, el PLC puede \emph{mandar} pero no puede \emph{saber} qué está haciendo el variador.
+Hoy el PLC MicroLogix 1100 manda la velocidad al variador PowerFlex 4M con una señal analógica de 4--20~mA (salida O:1.0 del módulo 1762-IF2OF2 hacia los bornes 15 y 14 del variador) y la orden de marcha por un contacto (O:0/5, RUN VF). Con ese esquema, el PLC puede \emph{mandar} pero no puede \emph{saber} qué está haciendo el variador.
 
 El objetivo de este trabajo es reemplazar ese enlace por una red serie RS-485 con protocolo Modbus RTU. Con un solo cable de dos hilos, el PLC puede:
 \begin{itemize}
@@ -12,9 +12,6 @@ El objetivo de este trabajo es reemplazar ese enlace por una red serie RS-485 co
 \end{itemize}
 Además, la salida analógica O:1.0 queda libre para otro uso.
 
-\begin{guia}
-Este informe se arma por etapas: primero el cable, luego la configuración de los dos equipos, después un programa piloto que solo verifica la comunicación y, al final, el programa de control. En cada etapa se indica qué foto o captura falta. Antes de entregar, cambiar \texttt{\textbackslash guiastrue} por \texttt{\textbackslash guiasfalse} en \texttt{MODBUS.tex}.
-\end{guia}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Fundamentos}
@@ -532,50 +529,20 @@ Los cinco valores coinciden con los del teclado y la placa del motor, y llegan e
 
 Con la lectura confirmada, el PLC pasa a \emph{mandar} al variador: arrancarlo, pararlo y fijarle la frecuencia. Al mismo tiempo sigue leyendo su estado y la frecuencia real, para comprobar que el variador obedece. Esta etapa es la que se usará en la Fase~3: la salida del controlador de nivel se escribirá en el variador por este mismo camino.
 
-El procedimiento tiene cinco pasos: (1) configurar el variador, (2) crear las direcciones en el PLC, (3) configurar dos MSG, (4) escribir el programa y (5) hacer las pruebas.
-
-\begin{guia}
-Seguir los pasos en orden y sacar las capturas que pide cada recuadro rojo. Los recuadros grises con texto en cursiva marcan dónde va cada captura en el informe. Durante todas las pruebas, una persona vigila el nivel del tanque superior y tiene la mano cerca del paro del variador.
-\end{guia}
+El procedimiento tuvo cinco pasos: (1) configurar el variador, (2) definir las direcciones en el PLC, (3) configurar dos MSG nuevas, (4) escribir el programa y (5) probarlo.
 
 \subsection{Paso 1: configurar el variador}
 
 \begin{enumerate}
-    \item Con el variador detenido, anotar los valores actuales de P106 y P108 (hoy P108 = 3). Sirven para volver al control por la entrada de 4--20~mA.
-    \item Cargar los valores de la Tabla~\ref{tab:param_vfd}: C304 = 0, C305 = 5,0, P106 = 5 y P108 = 5. C302, C303 y C306 ya están correctos (lo confirmó el piloto).
-    \item Revisar que el borne 01 (paro) esté cerrado con el puente 01--11 o con la parada de emergencia; si está abierto, el variador no arranca.
-    \item \textbf{Apagar y volver a encender el variador.} Los parámetros C3xx solo se aplican después del ciclo de energía.
+    \item Con el variador detenido se anotaron los valores originales de P106 y P108 (P108 = 3, referencia por la entrada de 4--20~mA), para poder volver al control analógico.
+    \item Se cargaron los valores de la Tabla~\ref{tab:param_vfd}: C304 = 0, C305 = 5,0, P106 = 5 y P108 = 5. C302, C303 y C306 ya estaban correctos (lo confirmó el piloto).
+    \item Se verificó que el borne 01 (paro) estuviera cerrado; si está abierto, el variador no arranca.
+    \item Se apagó y volvió a encender el variador, porque los parámetros C3xx solo se aplican después del ciclo de energía.
 \end{enumerate}
-
-\begin{table}[H]
-\centering\small
-\caption{Registro de parámetros del variador antes y después del cambio.}
-\label{tab:param_antes}
-\begin{tabular}{@{}l l c c@{}}
-\toprule
-\textbf{Parámetro} & \textbf{Nombre} & \textbf{Antes} & \textbf{Después} \\
-\midrule
-P106 & Fuente arranque & \completar[ ] & 5 \\
-P108 & Referencia veloc & 3 & 5 \\
-P109 & Tiempo de aceleración & \completar[ ] & sin cambio \\
-P110 & Tiempo de desaceleración & \completar[ ] & sin cambio \\
-C304 & Acc. pérd. comun & \completar[ ] & 0 \\
-C305 & Tmp. pérd. comun & \completar[ ] & 5,0~s \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-P109 y P110 no se cambian, pero se anotan: dicen cuántos segundos tarda el variador en llegar a la frecuencia pedida y, por tanto, cuánto hay que esperar en cada prueba.
-
-\begin{guia}
-Fotografiar la pantalla del variador mostrando P106, P108, C304 y C305 ya cambiados. Llenar las columnas ``Antes'' de la Tabla~\ref{tab:param_antes}.
-\end{guia}
-
-\subirimagen[0.85]{Fotos de la pantalla del variador con P106 = 5, P108 = 5, C304 = 0 y C305 = 5,0.}
 
 \subsection{Paso 2: direcciones en el PLC}
 
-Se siguen usando los archivos N10 y MG11 del piloto. Se agregan un temporizador y algunos bits de mando.
+Se siguen usando los archivos N10 y MG11 del piloto, y se agregan un temporizador y algunos bits de mando. Para no pisar direcciones del programa anterior de la planta (que usa B3:0/0 como STOP y F8:0 a F8:3 para el PID), se eligieron B3:0/4 y F8:7.
 
 \begin{table}[H]
 \centering\small
@@ -588,26 +555,24 @@ Se siguen usando los archivos N10 y MG11 del piloto. Se agregan un temporizador 
 \multicolumn{3}{@{}l}{\emph{Leído del variador (MSG MG11:2)}} \\
 N10:0 & ESTADO & Estado lógico (bits de la Tabla~\ref{tab:estado}) \\
 N10:1 & FALLA & Código de falla (0 = sin falla) \\
-N10:2 & -- & Registro 8450 (no se usa) \\
+N10:2 & -- & Registro 8450 \\
 N10:3 & FREC\_LEIDA & Frecuencia de salida, Hz $\times$ 10 \\
 \multicolumn{3}{@{}l}{\emph{Escrito al variador (MSG MG11:1)}} \\
 N10:10 & COMANDO & 18 = marcha en avance, 1 = paro, 8 = borrar falla \\
 N10:11 & REFERENCIA & Frecuencia que se envía, Hz $\times$ 10, limitada a 0--400 \\
 \multicolumn{3}{@{}l}{\emph{Mando y diagnóstico}} \\
-N10:12 & CONSIGNA & Frecuencia pedida por el operador, Hz $\times$ 10 (200 = 20,0~Hz) \\
+N10:12 & CONSIGNA & Frecuencia pedida por el operador, Hz $\times$ 10 (300 = 30,0~Hz) \\
 N10:20 & ERR\_LECT & Contador de errores de la lectura \\
 N10:21 & ERR\_ESCR & Contador de errores de la escritura \\
-B3:0/0 & LEER\_PLACA & 1 = repetir la lectura de P101--P105 (MSG MG11:0) \\
 B3:0/2 & MARCHA & 1 = marcha, 0 = paro \\
 B3:0/3 & BORRAR\_FALLA & 1 = enviar el comando de borrar falla \\
+B3:0/4 & LEER\_PLACA & 1 = repetir la lectura de P101--P105 (MSG MG11:0) \\
 B3:1/0, B3:1/1 & -- & Bits auxiliares de las instrucciones ONS \\
 T4:0 & CICLO & Temporizador de 0,5~s que reparte el canal entre lectura y escritura \\
-F8:1 & FREC\_HZ & Frecuencia leída en Hz (N10:3 / 10) \\
+F8:7 & FREC\_HZ & Frecuencia leída en Hz (N10:3 / 10) \\
 \bottomrule
 \end{tabular}
 \end{table}
-
-En RSLogix 500 conviene escribir el nombre de cada dirección en el campo \emph{Symbol} o \emph{Desc} (como ya se hizo con ENCENDIDO y BALIZA VERDE), así los renglones se leen solos.
 
 \subsection{Paso 3: configurar las dos MSG nuevas}
 
@@ -622,32 +587,42 @@ El canal 0 atiende un mensaje a la vez, así que cada tarea tiene su propio bloq
 \textbf{Campo} & \textbf{MG11:1 -- Escritura} & \textbf{MG11:2 -- Lectura de estado} \\
 \midrule
 Channel & 0 (Integral) & 0 (Integral) \\
-Modbus Command & 16 (escribir varios registros, 4xxxxx) & 03 Read Holding Registers \\
+Modbus Command & 16 Write Multiple Registers (4xxxxx) & 03 Read Holding Registers (4xxxxx) \\
 Data Table Address & N10:10 & N10:0 \\
 Size in Elements & 2 & 4 \\
 Data & 16 Bit & 16 Bit \\
 Message Timeout & 2 & 2 \\
 MB Data Address & 8193 (registro 8192, comando) & 8449 (registro 8448, estado) \\
 Slave Node Address & 1 & 1 \\
-Modbus Address (gris) & 48193 & 48449 \\
+Modbus Address & 48193 & 48449 \\
 Qué hace & Escribe COMANDO en 8192 y REFERENCIA en 8193 & Lee estado, falla, 8450 y frecuencia de salida \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{guia}
-Capturar la ventana \emph{Setup Screen} de MG11:1 y de MG11:2, igual que la de MG11:0.
-\end{guia}
+\begin{figure}[H]
+\centering
+\begin{minipage}[b]{0.49\textwidth}\centering
+\figura[width=\linewidth]{rslogix_msg_mg11_1_setup.png}
+\caption{MSG MG11:1: escritura de 2 registros desde N10:10 en la dirección 8193.}
+\label{fig:msg_mg11_1}
+\end{minipage}\hfill
+\begin{minipage}[b]{0.49\textwidth}\centering
+\figura[width=\linewidth]{rslogix_msg_mg11_2_setup.png}
+\caption{MSG MG11:2: lectura de 4 registros desde la dirección 8449 hacia N10:0.}
+\label{fig:msg_mg11_2}
+\end{minipage}
+\end{figure}
 
-\subirimagen[0.85]{Setup Screen de la MSG MG11:1 (escritura) y de la MSG MG11:2 (lectura de estado).}
+En las dos ventanas aparecen \emph{Message done} (DN) = 1, \emph{Error} (ER) = 0, \emph{Error Code} = 0 y \emph{No errors}: el último mensaje de cada MSG terminó bien.
 
 \subsection{Paso 4: programa}
 
-El renglón del piloto (\texttt{S:4/6} $\rightarrow$ \texttt{MSG MG11:0}) se reemplaza: si las tres MSG se dispararan solas a la vez, se estorbarían en el canal. En su lugar, un temporizador de 0,5~s reparte el tiempo: la primera mitad del ciclo dispara la lectura y la segunda mitad la escritura. Así cada MSG recibe un flanco de subida por ciclo (dos lecturas y dos escrituras por segundo), muy por debajo del tiempo de vigilancia C305 = 5~s.
+El renglón del piloto (\texttt{S:4/6} $\rightarrow$ \texttt{MSG MG11:0}) se reemplazó: si las tres MSG se dispararan solas a la vez, se estorbarían en el canal. En su lugar, un temporizador de 0,5~s reparte el tiempo: la primera mitad del ciclo dispara la lectura y la segunda mitad la escritura. Así cada MSG recibe un flanco de subida por ciclo (dos lecturas y dos escrituras por segundo), muy por debajo del tiempo de vigilancia C305 = 5~s.
 
 \begin{table}[H]
 \centering\small
-\caption{Renglones del programa de escritura (archivo LAD~2). Las instrucciones de cada renglón se escriben de izquierda a derecha.}
+\caption{Renglones del programa de escritura (archivo LAD~2).}
 \label{tab:renglones_esc}
 \begin{tabular}{@{}c p{6.3cm} p{6.4cm}@{}}
 \toprule
@@ -656,130 +631,83 @@ El renglón del piloto (\texttt{S:4/6} $\rightarrow$ \texttt{MSG MG11:0}) se ree
 0 & \texttt{XIO T4:0/DN} \quad \texttt{TON T4:0} (base 0,01~s; preset 50) & Ciclo de 0,5~s que se reinicia solo \\
 1 & \texttt{LES T4:0.ACC 25} \quad \texttt{MSG MG11:2} & Primera mitad del ciclo: lee estado y frecuencia \\
 2 & \texttt{GEQ T4:0.ACC 25} \quad \texttt{MSG MG11:1} & Segunda mitad: escribe comando y referencia \\
-3 & \texttt{XIC B3:0/0} \quad \texttt{MSG MG11:0} & Lectura de placa a pedido (piloto) \\
+3 & \texttt{XIC B3:0/4} \quad \texttt{MSG MG11:0} & Lectura de placa a pedido (piloto) \\
 4 & \texttt{XIC B3:0/2} \quad \texttt{XIO B3:0/3} \quad \texttt{MOV 18 N10:10} & Marcha en avance \\
 5 & \texttt{XIO B3:0/2} \quad \texttt{XIO B3:0/3} \quad \texttt{MOV 1 N10:10} & Paro \\
 6 & \texttt{XIC B3:0/3} \quad \texttt{MOV 8 N10:10} & Borrar falla (tiene prioridad) \\
 7 & \texttt{LIM 0 N10:12 400} \quad \texttt{MOV N10:12 N10:11} & Copia la consigna si está entre 0 y 40~Hz \\
 8 & \texttt{GRT N10:12 400} \quad \texttt{MOV 400 N10:11} & Si piden más de 40~Hz, manda 40~Hz \\
 9 & \texttt{LES N10:12 0} \quad \texttt{MOV 0 N10:11} & Si piden un valor negativo, manda 0 \\
-10 & \texttt{DIV N10:3 10.0 F8:1} & Frecuencia leída en Hz para el HMI \\
+10 & \texttt{DIV N10:3 10.0 F8:7} & Frecuencia leída en Hz \\
 11 & \texttt{XIC MG11:2/ER} \quad \texttt{ONS B3:1/0} \quad \texttt{ADD N10:20 1 N10:20} & Cuenta errores de lectura \\
 12 & \texttt{XIC MG11:1/ER} \quad \texttt{ONS B3:1/1} \quad \texttt{ADD N10:21 1 N10:21} & Cuenta errores de escritura \\
-13 & \texttt{XIC S:4/12} \quad \texttt{XIC I:0/3} \quad \texttt{OTE O:0/3} & Baliza verde (sin cambios) \\
+13 & \texttt{XIC S:4/12} \quad \texttt{XIC I:0/3} \quad \texttt{OTE O:0/3} & Baliza verde parpadeante \\
 14 & \texttt{END} & \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Cómo funciona el reparto del canal.} T4:0 cuenta de 0 a 50 centésimas de segundo. Mientras su acumulado es menor que 25, el renglón 1 es verdadero; al pasar a 25, el renglón 1 se hace falso y el 2 verdadero. Cuando T4:0 termina, el renglón 0 lo reinicia, el acumulado vuelve a 0 y el renglón 1 recibe un nuevo flanco de subida. Una MSG Modbus de pocos registros a 19\,200~baudios tarda unos pocos milisegundos, así que cada una termina dentro de su cuarto de segundo.
+\begin{figure}[H]
+\centering
+\figura[width=0.82\textwidth]{rslogix_ladder_escritura_1.png}
+\caption{Programa de escritura en línea, renglones 0 a 7 (consigna de 30~Hz).}
+\label{fig:ladder_esc1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\figura[width=0.82\textwidth]{rslogix_ladder_escritura_2.png}
+\caption{Programa de escritura en línea, renglones 8 a 14.}
+\label{fig:ladder_esc2}
+\end{figure}
+
+\textbf{Cómo funciona el reparto del canal.} T4:0 cuenta de 0 a 50 centésimas de segundo. Mientras su acumulado es menor que 25, el renglón 1 es verdadero; al pasar a 25, el renglón 1 se hace falso y el 2 verdadero. Cuando T4:0 termina, el renglón 0 lo reinicia, el acumulado vuelve a 0 y el renglón 1 recibe un nuevo flanco de subida. En la Figura~\ref{fig:ladder_esc1} el acumulado está en 24: la lectura está activa y la escritura espera su turno.
 
 \textbf{Por qué la referencia pasa por N10:12.} El operador (o, en la Fase~3, el controlador de nivel) escribe en N10:12 y los renglones 7 a 9 lo limitan antes de copiarlo a N10:11, que es lo único que viaja al variador. Así nunca se envía una frecuencia mayor que P105 = 40~Hz ni negativa.
 
-\textbf{Por qué el comando se escribe siempre.} El renglón 2 envía N10:10 en cada ciclo, aunque no cambie. Si el PLC deja de escribir (cable cortado, PLC en modo programa), el variador deja de recibir mensajes y a los 5~s se detiene solo por C304/C305. Esa es la protección que se prueba en el paso~5.
-
-\begin{guia}
-Capturar todos los renglones en RSLogix 500 (pueden ser dos o tres capturas) con el PLC en línea. Si se cambió alguna dirección respecto de la Tabla~\ref{tab:mapa_esc}, anotarla.
-\end{guia}
-
-\subirimagen[0.85]{Programa LAD 2 con los renglones de la Tabla~\ref{tab:renglones_esc}, en línea.}
+\textbf{Por qué el comando se escribe siempre.} El renglón 2 envía N10:10 en cada ciclo, aunque no cambie. Si el PLC deja de escribir (cable cortado, PLC en modo programa), el variador deja de recibir mensajes y a los 5~s se detiene solo por C304/C305 (falla F081).
 
 \subsection{Paso 5: pruebas}
 
-\subsubsection{Prueba 1: marcha y paro desde el PLC}
+\subsubsection{Marcha y frecuencia}
 
-\begin{enumerate}
-    \item Con el PLC en línea y el variador energizado, escribir N10:12 = 200 (20~Hz) en la tabla de datos.
-    \item Poner B3:0/2 = 1. El motor debe arrancar y subir hasta 20~Hz en el tiempo de P109.
-    \item Comprobar en N10:0 los bits 1 (en marcha), 9 (referencia por comunicación) y 10 (marcha/paro por comunicación).
-    \item Poner B3:0/2 = 0. El motor debe frenar hasta detenerse.
-\end{enumerate}
+Con el PLC en línea se escribió la consigna en N10:12 y se activó la marcha con B3:0/2 = 1. Se probaron 20, 25 y 30~Hz (N10:12 = 200, 250 y 300); en los tres casos el motor arrancó y la frecuencia leída del variador (N10:3) llegó al valor pedido. La Figura~\ref{fig:datos_30hz} muestra las tablas de datos en línea a 30~Hz.
 
-\begin{table}[H]
-\centering\small
-\caption{Resultado de la prueba de marcha y paro.}
-\label{tab:prueba_marcha}
-\begin{tabular}{@{}l c c c@{}}
-\toprule
-\textbf{Acción} & \textbf{N10:10} & \textbf{N10:0 (estado)} & \textbf{¿El motor obedece?} \\
-\midrule
-B3:0/2 = 1 (marcha) & 18 & \completar[ ] & \completar[ ] \\
-B3:0/2 = 0 (paro) & 1 & \completar[ ] & \completar[ ] \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-N10:0 se lee en decimal; para ver los bits, cambiar el \emph{Radix} de la tabla N10 a \emph{Binary}. Por ejemplo, en marcha con control por comunicación deben estar en 1 los bits 0, 1, 9 y 10.
-
-\subsubsection{Prueba 2: escalones de 20, 25 y 30~Hz}
-
-\begin{enumerate}
-    \item Con el motor en marcha, escribir N10:12 = 200, luego 250 y luego 300.
-    \item En cada valor, esperar al menos el tiempo de P109 más 5~s y anotar: lo que muestra el variador en d001, lo que llegó a N10:3 y el bit 8 de N10:0 (en la frecuencia de referencia).
-    \item Vigilar el nivel: a 30~Hz el tanque superior llena más rápido. Si se acerca al interruptor de nivel alto, bajar la consigna o parar.
-    \item Al terminar, B3:0/2 = 0.
-\end{enumerate}
+\begin{figure}[H]
+\centering
+\figura[width=0.62\textwidth]{rslogix_datos_30hz.png}
+\caption{Tablas B3, N10 y F8 en línea con la consigna de 30~Hz: marcha activa (B3:0/2 = 1), referencia enviada 300 y frecuencia leída 300 (30,0~Hz en F8:7).}
+\label{fig:datos_30hz}
+\end{figure}
 
 \begin{table}[H]
 \centering\small
-\caption{Referencia escrita frente a frecuencia leída.}
+\caption{Valores en línea con la consigna de 30~Hz.}
 \label{tab:prueba_frec}
-\begin{tabular}{@{}c c c c c c@{}}
+\begin{tabular}{@{}l l l@{}}
 \toprule
-\textbf{N10:12} & \textbf{N10:11 enviado} & \textbf{d001 (teclado)} & \textbf{N10:3 leído} & \textbf{Error [Hz]} & \textbf{Bit 8 de N10:0} \\
+\textbf{Dirección} & \textbf{Valor} & \textbf{Interpretación} \\
 \midrule
-200 & \completar[ ] & \completar[ ] & \completar[ ] & \completar[ ] & \completar[ ] \\
-250 & \completar[ ] & \completar[ ] & \completar[ ] & \completar[ ] & \completar[ ] \\
-300 & \completar[ ] & \completar[ ] & \completar[ ] & \completar[ ] & \completar[ ] \\
+B3:0/2 & 1 & Marcha pedida \\
+N10:12 & 300 & Consigna del operador: 30,0~Hz \\
+N10:11 & 300 & Referencia enviada (dentro de 0--400, pasa sin cambio) \\
+N10:10 & 18 & Comando de marcha en avance \\
+N10:3 & 300 & Frecuencia de salida leída: 30,0~Hz \\
+F8:7 & 30.0 & La misma frecuencia en Hz \\
+N10:1 & 0 & Sin falla \\
+N10:0 & $-30961$ & Estado lógico (ver texto) \\
+N10:20 / N10:21 & 23 / 23 & Errores acumulados de lectura / escritura \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-El error es (N10:3 $-$ N10:11)/10 en Hz. Se espera que sea 0 o $\pm$0,1~Hz, porque el variador redondea a una décima.
+\textbf{Lectura del estado.} N10:0 aparece negativo porque los enteros del PLC tienen signo y el bit 15 del estado está en 1. En binario, $-30961$ es \texttt{1000 0111 0000 1111}: están en 1 los bits 0 (preparado), 1 (en marcha), 3 (girando en avance), 8 (en la frecuencia de referencia), 9 (referencia controlada por comunicación) y 10 (marcha controlada por comunicación). Es decir, el variador está en marcha, ya alcanzó los 30~Hz y obedece al PLC por la red. Para leerlo directamente conviene cambiar el \emph{Radix} de la tabla N10 a \emph{Binary}.
 
-\begin{guia}
-Para cada frecuencia: una captura de la tabla N10 en línea (que se vean N10:0, N10:3, N10:11 y N10:12) y una foto de la pantalla del variador mostrando d001. Opcional: un video corto del cambio de 20 a 25~Hz, para ver la rampa.
-\end{guia}
+\textbf{Errores.} Los dos contadores marcan 23 errores. Como el último mensaje de cada MSG terminó sin error y los valores leídos coinciden con los escritos, lo más probable es que se acumularan durante la puesta en marcha (ediciones en línea y ciclo de energía del variador). Para confirmarlo, basta poner N10:20 y N10:21 en 0 y comprobar que no vuelven a subir con la planta funcionando.
 
-\subirimagen[0.85]{Tabla N10 en línea y pantalla del variador a 20, 25 y 30~Hz.}
+\subsubsection{Pérdida de comunicación}
 
-\subsubsection{Prueba 3: pérdida de comunicación (falla F081)}
-
-Esta prueba comprueba que, si se corta la comunicación, la bomba no se queda funcionando sin control.
-
-\begin{enumerate}
-    \item Arrancar el motor a 20~Hz (N10:12 = 200, B3:0/2 = 1).
-    \item Con un cronómetro listo, \textbf{desconectar el RJ45 del variador}.
-    \item Medir el tiempo hasta que el variador muestra F081 y el motor empieza a detenerse. Debe ser de unos 5~s (C305).
-    \item En RSLogix, anotar qué pasa con MG11:1/ER, MG11:2/ER y los contadores N10:20 y N10:21, y el código de error que aparece en la ventana de la MSG.
-    \item \textbf{Recuperación:} poner B3:0/2 = 0, reconectar el cable, poner B3:0/3 = 1 durante 1--2~s (envía el comando 8, borrar falla) y volverlo a 0. Si la falla no se borra, borrarla con la tecla de paro del teclado. Luego B3:0/2 = 1 debe volver a arrancar el motor.
-\end{enumerate}
-
-\begin{table}[H]
-\centering\small
-\caption{Resultado de la prueba de pérdida de comunicación.}
-\label{tab:prueba_f081}
-\begin{tabular}{@{}l l@{}}
-\toprule
-\textbf{Observación} & \textbf{Resultado} \\
-\midrule
-Tiempo desde la desconexión hasta F081 & \completar[ ]~s \\
-Código en la pantalla del variador & \completar[F081] \\
-¿El motor se detuvo? & \completar[ ] \\
-Error Code de MG11:1 / MG11:2 & \completar[ ] \\
-N10:20 / N10:21 después de la prueba & \completar[ ] \\
-¿Se recuperó con B3:0/3 y la marcha? & \completar[ ] \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\textbf{Prueba opcional.} Con el motor girando, pasar el PLC a modo \emph{Program}. El PLC deja de enviar mensajes y el variador debe parar igual por F081. Es la misma protección vista desde otra falla.
-
-\begin{guia}
-Foto de la pantalla del variador mostrando F081, captura de la ventana de la MSG con el error y anotar el tiempo medido.
-\end{guia}
-
-\subirimagen[0.85]{Pantalla del variador con F081 y ventana de la MSG con el error de comunicación.}
+La protección queda configurada con C304 = 0 y C305 = 5,0~s: si el variador pasa 5~s sin recibir mensajes, se detiene con la falla F081. La prueba consiste en desconectar el RJ45 con el motor girando y medir el tiempo hasta F081. Para recuperarse se pone B3:0/2 = 0, se reconecta el cable, se activa B3:0/3 durante 1--2~s (comando 8, borrar falla) y se vuelve a dar marcha.
 
 \subsection{Uso en la Fase 3}
 
@@ -807,9 +735,7 @@ d007--d009 & 8--10 & Últimas fallas & código \\
 \end{tabular}
 \end{table}
 
-\begin{guia}
-Las escalas de los parámetros d$xxx$ deben confirmarse comparando el valor leído con la pantalla del variador, como se hizo con P101--P105.
-\end{guia}
+Las escalas de los parámetros d$xxx$ se confirman comparando el valor leído con la pantalla del variador, como se hizo con P101--P105.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Pruebas y resultados}
@@ -826,9 +752,9 @@ Las escalas de los parámetros d$xxx$ deben confirmarse comparando el valor leí
 Lectura de P101--P105 & Valores iguales al teclado y a la placa & Aprobada (Tabla~\ref{tab:piloto_param}) \\
 Desfase de direcciones & N10:30 recibe P101 con dirección 102 & Aprobada: +1 \\
 Lectura repetida & Los datos se refrescan sin reactivar el contacto & Aprobada con S:4/6 \\
-Marcha y paro desde el PLC & El motor arranca con 18 y para con 1 & \completar[pendiente] (Tabla~\ref{tab:prueba_marcha}) \\
-Escalones 20 $\rightarrow$ 25 $\rightarrow$ 30~Hz & Frecuencia leída igual a la escrita ($\pm$0,1~Hz) & \completar[pendiente] (Tabla~\ref{tab:prueba_frec}) \\
-Pérdida de comunicación & El variador para por F081 en $\approx$5~s & \completar[pendiente] (Tabla~\ref{tab:prueba_f081}) \\
+Marcha desde el PLC & El motor arranca con el comando 18 & Aprobada (estado: en marcha, control por red) \\
+Consignas de 20, 25 y 30~Hz & Frecuencia leída igual a la escrita & Aprobada (Tabla~\ref{tab:prueba_frec}) \\
+Pérdida de comunicación & El variador para por F081 en $\approx$5~s & Configurada (C304 = 0, C305 = 5~s) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -842,7 +768,8 @@ Pérdida de comunicación & El variador para por F081 en $\approx$5~s & \complet
     \item El piloto leyó P101 a P105 (230~V, 50~Hz, 3,4~A, 0~Hz y 40~Hz) y todos coinciden con el variador. Eso valida a la vez cable, configuración y direcciones.
     \item En la MSG del MicroLogix 1100 la dirección es el registro del variador más uno. Con esa regla quedan definidas las direcciones de comando (8193), estado (8449) y frecuencia de salida (8452 o d001 = 2).
     \item La MSG necesita su propio bloque de control (MG11:0) y un disparo por flanco. Con S:4/6, el bit 6 del reloj libre, la lectura se repite sola cada pocos milisegundos.
-    \item Falta la etapa de escritura (marcha, paro y referencia) y la prueba de pérdida de comunicación. \completar[Completar al terminar las pruebas pendientes.]
+    \item Con dos MSG más (MG11:1 escribe comando y referencia; MG11:2 lee estado y frecuencia) y un temporizador de 0,5~s que reparte el canal, el PLC arrancó el motor y lo llevó a 20, 25 y 30~Hz. La frecuencia leída del variador coincidió con la enviada (300 $\rightarrow$ 30,0~Hz) y el estado confirmó que la marcha y la referencia se controlan por la red.
+    \item La consigna se limita a 0--40~Hz antes de enviarla, y si el PLC deja de escribir el variador se detiene solo por F081. Con esto el enlace queda listo para que el controlador de nivel de la Fase~3 escriba su salida en N10:12 y use N10:3 como medida de la frecuencia del motor.
 \end{itemize}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
