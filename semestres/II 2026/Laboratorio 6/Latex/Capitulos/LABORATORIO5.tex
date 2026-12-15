@@ -1,0 +1,945 @@
+%=====================================================================
+\section{Objetivos}
+\textbf{Objetivo general del laboratorio integrado.} Construir y validar el gemelo digital de la \planta{} (ajuste mayor al 95~\%), llevarlo al dominio discreto y proteger el backend con triggers de seguridad.
+
+\subsection{Sistemas de Control II (ETN-902)}
+\textbf{Objetivo de la materia.} Construir el gemelo digital de la \planta{} en MATLAB/\allowbreak Simulink y
+llevar el modelo identificado en el Laboratorio~4 al dominio discreto (plano $Z$).
+
+\textbf{Objetivos específicos.}
+\begin{enumerate}
+  \item Implementar $G(s)$ en Simulink, alimentarlo con el CSV de telemetría cruda y alcanzar un
+        ajuste mayor al 95~\%.
+  \item Calcular de forma analítica $G(z)$ con un retenedor de orden cero (ZOH).
+  \item Justificar numéricamente el periodo de muestreo $T_s$.
+\end{enumerate}
+
+\subsection{Aplicación de Técnicas de Control (ETN-1034)}
+\textbf{Objetivo de la materia.} Simular en Simulink el modelo matricial de la \planta{} obtenido en
+el Laboratorio~4 y certificar que es apto para el control por realimentación de estados.
+
+\textbf{Objetivos específicos.}
+\begin{enumerate}
+  \item Construir el modelo de estado con integradores continuos y con el bloque \emph{State-Space}.
+  \item Comparar las simulaciones lineal y no lineal con la telemetría real.
+  \item Calcular las matrices de controlabilidad $M_C$ y de observabilidad $M_O$, y su rango.
+\end{enumerate}
+
+\subsection{Bases de Datos (ETN-1000)}
+\textbf{Objetivo de la materia.} Automatizar en PostgreSQL la validación de la telemetría de campo
+con funciones almacenadas y triggers en PL/pgSQL.
+
+\textbf{Objetivos específicos.}
+\begin{enumerate}
+  \item Programar la función \texttt{verificar\_limites\_variables()} y su trigger
+        \texttt{BEFORE INSERT} sobre \texttt{historico\_telemetria}.
+  \item Detectar valores fuera de los límites, registrar la alerta y detener la operación lógica de la planta.
+  \item Probar la resiliencia del backend inyectando datos erróneos a propósito.
+\end{enumerate}
+
+%=====================================================================
+\section{Alcance}
+\begin{guia}
+Este laboratorio es \textbf{solo de simulación}: no se toca el hardware. El gemelo digital es el
+filtro de seguridad obligatorio. Ningún grupo pasa a la Fase~3 si la simulación no supera el
+95~\% de precisión y el docente no firma la conformidad (tarea~27).
+\end{guia}
+Este laboratorio es de simulación: el gemelo digital se construye y se evalúa con telemetría
+ya registrada: los mismos escalones del 12 de noviembre de 2026 con los que se identificaron
+los modelos del Laboratorio~4. Aquí esos modelos se refinan, se implementan en Simulink y se
+llevan al dominio discreto.
+
+\begin{itemize}
+  \item \textbf{Ensayos usados.} Escalones 0 $\to$ 24, 0 $\to$ 26 y 0 $\to$ 28~Hz con la salida del
+        tanque abierta. ETN-902 identifica un modelo FOPDT por ensayo; ETN-1034 ajusta el modelo
+        de estado con 26 y 28~Hz y reserva 24~Hz para evaluarlo.
+  \item \textbf{Rango de validez.} Salida del tanque abierta, consigna entre 24 y 28~Hz y nivel
+        entre 0 y unos 24~cm. Por debajo de unos 17--20~Hz la bomba no eleva el agua al tanque, y
+        por encima de 28~Hz el nivel de equilibrio deja de subir.
+  \item \textbf{Criterio de aceptación.} El índice FIT definido en el marco teórico debe superar el
+        95~\% frente a la medición, condición para pasar a la Fase~3 (tarea~27).
+  \item \textbf{Límites físicos.} Los paros automáticos de los programas de adquisición (nivel
+        máximo 33~cm, corriente máxima 4~A y frecuencia máxima 40~Hz) se comparten con los
+        triggers de ETN-1000 (sección de integración).
+\end{itemize}
+
+%=====================================================================
+\section{Marco teórico}
+\subsection{Sistemas de Control II (ETN-902)}
+\begin{guia}
+Explique: qué es un gemelo digital; la discretización con ZOH,
+$G(z)=(1-z^{-1})\mathcal{Z}\{G(s)/s\}$; la relación $z=e^{sT_s}$; el teorema de
+Nyquist--Shannon; y la regla práctica $\tau/10\le T_s\le\tau/4$. Defina el índice de ajuste
+(FIT~\%) con el que se medirá el 95~\%.
+\end{guia}
+\textbf{Gemelo digital.} Es un modelo de simulación que reproduce el comportamiento dinámico de
+la planta física con la exactitud suficiente para probar sobre él, sin riesgo, lo que después se
+aplicará a la planta: controladores, límites de seguridad y secuencias de arranque. Se alimenta
+con las mismas entradas registradas en la planta y su salida se compara con la medición.
+
+\textbf{Discretización con retenedor de orden cero (ZOH).} Un controlador digital entrega la
+acción $u(kT_s)$ y la mantiene constante durante un periodo. Con ese retenedor, la planta vista
+desde el computador es
+\begin{equation}
+  G(z)=(1-z^{-1})\,\mathcal{Z}\!\left\{\frac{G(s)}{s}\right\},
+\end{equation}
+que coincide exactamente con $G(s)$ en los instantes de muestreo ante entradas escalonadas.
+Los polos se transforman según $z=e^{sT_s}$: un polo estable $s=-1/\tau$ pasa a
+$z=e^{-T_s/\tau}$, dentro del círculo unitario. Un tiempo muerto $t_d=d\,T_s$ se convierte en
+$z^{-d}$.
+
+\textbf{Teorema de Nyquist--Shannon y regla práctica.} Para reconstruir una señal hay que
+muestrear a más del doble de su máxima frecuencia, $\omega_s>2\omega_b$, es decir
+$T_s<\pi/\omega_b$. Para un primer orden el ancho de banda es $\omega_b\approx1/\tau$, lo que da
+$T_s<\pi\tau$. Ese límite es teórico; para control se usa la regla práctica
+$\tau/10\le T_s\le\tau/4$, que deja entre 4 y 10 muestras por constante de tiempo.
+
+\textbf{Índice de ajuste.} La fidelidad del gemelo se mide con
+$\mathrm{FIT}=100\left(1-\|y-\hat y\|/\|y-\bar y\|\right)$~\%, donde $y$ es el nivel medido, $\hat y$
+el simulado y $\bar y$ la media de $y$. El ruido del sensor limita el FIT alcanzable: aunque el
+modelo fuera perfecto, $\|y-\hat y\|$ no puede ser menor que la norma del ruido.
+
+\subsection{Aplicación de Técnicas de Control (ETN-1034)}
+\begin{guia}
+Explique: la solución de $\dot x=Ax+Bu$; la implementación con integradores; la
+controlabilidad y la observabilidad (criterio de Kalman); y por qué la realimentación de
+estados requiere un sistema controlable y, si los estados no se miden todos, también observable.
+\end{guia}
+\textbf{Solución de la ecuación de estado.} Para $\dot x=Ax+Bu$ con estado inicial $x(0)$:
+\begin{equation}
+  x(t)=e^{At}x(0)+\int_0^t e^{A(t-\sigma)}B\,u(\sigma)\,d\sigma ,
+\end{equation}
+la suma de la respuesta libre y de la forzada. La matriz exponencial $e^{At}$ contiene los modos
+del sistema, $e^{\lambda_i t}$, uno por autovalor de $A$.
+
+\textbf{Implementación con integradores.} Cada ecuación $\dot x_i=f_i(x,u)$ se construye con un
+bloque \emph{Integrator}, cuya salida es $x_i$ y cuya entrada es $f_i$, armada con bloques
+\emph{Gain}, \emph{Sum} y \emph{Fcn}. Así se pueden incluir no linealidades (la raíz de Torricelli)
+y límites físicos como saturaciones del integrador. El bloque \emph{State-Space} implementa
+directamente el modelo lineal con $A$, $B$, $C$, $D$.
+
+\textbf{Controlabilidad y observabilidad (criterio de Kalman).} Un sistema de orden $n$ es
+\emph{controlable} si la entrada puede llevar el estado desde cualquier valor inicial a cualquier
+valor final en tiempo finito, y \emph{observable} si el estado inicial puede reconstruirse a partir
+de la salida medida. El criterio de Kalman lo comprueba con el rango de
+\begin{equation}
+  M_C=[\,B\;\;AB\;\;\cdots\;\;A^{n-1}B\,],\qquad
+  M_O=\begin{bmatrix}C^T & (CA)^T & \cdots & (CA^{n-1})^T\end{bmatrix}^T ,
+\end{equation}
+que debe ser $n$.
+
+\textbf{Por qué importan para la Fase~3.} La realimentación de estados $u=-Kx+K_r r$ puede ubicar
+todos los polos en lazo cerrado solo si el par $(A,B)$ es controlable. Si no todos los estados se
+miden, hay que estimarlos con un observador, que existe solo si el par $(A,C)$ es observable.
+
+\subsection{Bases de Datos (ETN-1000)}
+\textbf{Funciones y procedimientos almacenados.} Son rutinas que se guardan y ejecutan en el servidor. Una función devuelve un valor y puede usarse dentro de una consulta; un procedimiento se invoca con \texttt{CALL}.
+
+\textbf{Triggers.} Un trigger ejecuta una función automáticamente ante un evento. \texttt{BEFORE} actúa antes de guardar la fila y puede modificarla o descartarla; \texttt{AFTER} actúa cuando la fila ya fue escrita. Con \texttt{FOR EACH ROW} se ejecuta una vez por cada fila afectada.
+
+\textbf{Variables \texttt{NEW} y \texttt{OLD}.} \texttt{NEW} contiene la fila nueva (\texttt{INSERT}, \texttt{UPDATE}) y \texttt{OLD} la fila anterior (\texttt{UPDATE}, \texttt{DELETE}). En un trigger \texttt{BEFORE} por fila, devolver \texttt{NEW} permite continuar y devolver \texttt{NULL} descarta la operación sobre esa fila.
+
+\textbf{Transacciones y atomicidad.} Una transacción se confirma completa o no se aplica. La inserción, la alarma y el cambio de estado ocurren en la misma transacción, por lo que un \texttt{RAISE EXCEPTION} sin capturar revertiría también la alarma.
+
+\textbf{Estampas de tiempo.} \texttt{now()} devuelve el instante de inicio de la transacción y se mantiene constante dentro de ella; \texttt{clock\_timestamp()} devuelve la hora real en el momento de cada llamada.
+
+%=====================================================================
+\section{Planta y adquisición de datos}
+La planta, su instrumentación, el P\&ID y el programa de adquisición de los ensayos
+se describen en el Laboratorio~4 (secciones \emph{Descripción de la planta} y \emph{Sistema de
+adquisición de datos}); aquí no se repiten. La variable manipulada es la consigna de frecuencia
+$u=f_{ref}$ [Hz] y la controlada es el nivel $y=h$ [cm].
+
+Se usan los ensayos del \textbf{12 de noviembre de 2026}, los mismos del Laboratorio~4: tres escalones
+desde la bomba apagada (0~Hz) hasta 24, 26 y 28~Hz, con la salida del tanque abierta. Se
+registraron con el programa \texttt{mapa\_equilibrio.py} en su modo de escalones
+(\texttt{ESCALONES\_DESDE\_0.bat}): primero 30 muestras de línea base con la bomba detenida, luego
+el escalón y el registro hasta que el nivel se estabiliza. El intervalo medio entre muestras fue
+de unos 1.04~s, porque el programa lee el variador por Modbus y el PLC por Ethernet en el mismo
+ciclo.
+
+\begin{table}[H]
+\centering
+\caption{Columnas de los CSV de noviembre.}
+\label{tab:csv_nov}
+\small
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Columna & Descripción \\
+\midrule
+\texttt{t\_s} & Tiempo desde el escalón [s]; negativo durante la línea base \\
+\texttt{fase} & \texttt{base} (bomba detenida) o \texttt{escalon} \\
+\texttt{f\_ref\_Hz}, \texttt{f\_salida\_Hz} & Consigna y frecuencia real del variador \\
+\texttt{corriente\_A} & Corriente del motor \\
+\texttt{nivel\_crudo}, \texttt{nivel\_cm} & Lectura del sensor ultrasónico en cuentas y en cm \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Los CSV están en \texttt{Entregables/ETN-902/Telemetria} y el programa de adquisición en
+\texttt{Recursos adicionales/ETN-902/adquisicion\_noviembre}. Durante los ensayos se observó que
+el nivel de equilibrio no supera unos 24--25~cm aunque se aumente la frecuencia, porque el tanque
+inferior queda cerca de la altura de succión de la bomba; por eso los escalones se limitaron a
+28~Hz.
+
+%=====================================================================
+\parteasignatura{ETN-902}{Sistemas de Control II}
+\section{Desarrollo}
+\tarea{16}{Construcción del gemelo digital}
+\begin{guia}
+\begin{enumerate}[itemsep=1pt]
+  \item Lea el CSV del Laboratorio~4 en MATLAB y créelo como señal: un \texttt{timeseries} o
+        una matriz \texttt{[t u]} para el bloque \emph{From Workspace}.
+  \item Arme el diagrama de bloques: \emph{From Workspace} $\rightarrow$ \emph{Transfer Fcn}
+        (más \emph{Transport Delay} si $t_d>0$) $\rightarrow$ \emph{To Workspace}. Trabaje en
+        variables de desviación o sume el valor inicial $y_0$.
+  \item Superponga la salida simulada y la medida, y calcule el FIT. Si queda por debajo del 95~\%,
+        analice por qué (saturaciones, no linealidad, ruido) y afine los parámetros, por ejemplo
+        con \texttt{tfest} o \emph{System Identification Toolbox}.
+  \item Valide también con un \textbf{segundo ensayo} que no haya usado para identificar
+        (validación cruzada).
+\end{enumerate}
+El auxiliar verificará el ajuste (tarea~24). Incluya una captura del diagrama de Simulink.
+\end{guia}
+\textbf{Datos usados.} Se emplean los CSV del 12 de noviembre de 2026 (24, 26 y 28~Hz) descritos en la sección de planta y adquisición. En el Laboratorio~4 se identificó con ellos, por el método de Sundaresan, el modelo $G(s)=0.735\,e^{-2.4s}/(331.7\,s+1)$ a 26~Hz. Los métodos gráficos usan solo cuatro puntos de la curva y suponen que el registro llegó al régimen; aquí el modelo se refina usando todas las muestras.
+
+Se ajustó por mínimos cuadrados, mediante \texttt{fminsearch} en MATLAB R2016a, el modelo
+\[
+G(s)=\frac{K e^{-t_d s}}{\tau s+1},\qquad
+\hat h(t)=h_0+K f(1-e^{-\max(t-t_d,0)/\tau}).
+\]
+El nivel inicial es el promedio de las 30 muestras de línea base. La entrada es el escalón nominal de frecuencia. El FIT se calcula sobre las muestras de la fase de escalón sin filtrado.
+
+\begin{table}[H]\centering
+\caption{Identificación FOPDT de noviembre.}\label{tab:gemelo902}
+\begin{tabular}{lrrrrr}\toprule
+Hz & $K$ [cm/Hz] & $\tau$ [s] & $t_d$ [s] & FIT [\%] & RMSE [cm]\\\midrule
+24 & 0.519779 & 373.388586 & 61.011861 & 95.661 & 0.1565\\
+26 & 0.743013 & 340.101933 & 0 & 96.242 & 0.1822\\
+28 & 0.907239 & 345.831638 & 3.282070 & 96.113 & 0.2501\\\bottomrule
+\end{tabular}\end{table}
+Se propone 26 Hz como modelo nominal por su mayor FIT y ausencia de retardo identificado, el mismo punto de operación elegido en el Laboratorio~4. Frente al modelo de Sundaresan, el ajuste por mínimos cuadrados cambia poco ($K$ de 0.735 a 0.743~cm/Hz, $\tau$ de 331.7 a 340.1~s) y sube el FIT de 95.5 a 96.2~\%. A 28~Hz la corrección es mayor ($K$ de 0.798 a 0.907~cm/Hz), porque ese registro terminó antes del régimen y los métodos gráficos subestiman su valor final. Los tres ajustes son sobre sus propios registros; no constituyen validación cruzada. A 24 Hz el retardo aproxima la dinámica inicial; a 28 Hz se observa una meseta experimental cercana a 23.3 cm que el modelo no reproduce completamente.
+
+\begin{figure}[H]\centering
+\IfFileExists{Graficos/diagrama_gemelo_nivel.png}{\includegraphics[height=.35\textheight]{Graficos/diagrama_gemelo_nivel.png}}{\fbox{Diagrama pendiente de incorporación al repositorio}}
+\caption{Nivel superior del modelo \texttt{gemelo\_nivel.slx}: un subsistema por ensayo.}\label{fig:sl-gemelo902}
+\end{figure}
+El modelo implementa ramas continua y discreta, entrada escalón común, nivel inicial, registros y Scope. Se ejecutó con ode45, paso máximo 0.5 s y horizonte 1400 s. El uso de escalón nominal en lugar de From Workspace es una diferencia respecto al procedimiento de la guía; queda pendiente la validación con entrada medida y ensayo independiente.
+
+\textbf{Bloques del modelo.} La Tabla~\ref{tab:bloques902} resume qué hace cada bloque de un subsistema y la Tabla~\ref{tab:sens902} qué ocurre si se modifica.
+\begin{table}[H]\centering
+\caption{Bloques de cada subsistema de \texttt{gemelo\_nivel.slx} (valores de 26~Hz).}\label{tab:bloques902}
+\small
+\begin{tabularx}{\linewidth}{@{}p{3.6cm} p{3.4cm} Y@{}}
+\toprule
+Bloque & Parámetros & Función \\
+\midrule
+Step \emph{Entrada} & 0 a 26~Hz en $t=0$ & Escalón de consigna igual al del ensayo \\
+Transport Delay \emph{Retardo} & $t_d$ (61.0~s a 24~Hz) & Tiempo muerto $e^{-t_d s}$; no se usa a 26~Hz \\
+Transfer Fcn \emph{Gs} & $0.743/(340.1s+1)$ & Dinámica de primer orden; salida $\Delta h$ \\
+Zero-Order Hold \emph{Muestreo} & $T_s=40$~s & Mantiene la entrada constante entre muestras, como el PLC \\
+Discrete Transfer Fcn \emph{Gz} & $0.08244/(z-0.8890)$ & $G(z)$ calculada con la fórmula del ZOH \\
+Bias \emph{Nivel\_continuo/discreto} & $h_0$ & Suma el nivel inicial para comparar en cm absolutos \\
+Mux, Scope & 2 entradas & Superponen las dos ramas \\
+To Workspace \emph{Registro} & \texttt{hc26}, \texttt{hd26} & Guardan las salidas para el FIT en MATLAB \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{table}[H]\centering
+\caption{Efecto de modificar el modelo de 26~Hz.}\label{tab:sens902}
+\small
+\begin{tabularx}{\linewidth}{@{}p{4.2cm} Y Y@{}}
+\toprule
+Cambio & Efecto observado & Explicación \\
+\midrule
+$T_s$ de 40 a 150 o 400~s & Escalera gruesa con retraso visible & Menos de cuatro muestras por $\tau$ \\
+$\tau\pm10$~\% & El régimen llega antes o después; el valor final no cambia & $\tau$ fija la velocidad; $K$ fija el régimen \\
+$K\pm10$~\% & El valor final cambia $\approx\pm2$~cm & $\Delta h_\infty=K\,\Delta u$ \\
+Sin Transport Delay a 24~Hz & La curva sube 61~s antes que los datos & El llenado inicial lento solo lo representa $t_d$ \\
+Bias $h_0=0$ & La curva se desplaza $\approx1$~cm hacia abajo & El tanque no arranca vacío \\
+Paso máximo de 0.5 a 10~s & La rama continua se dibuja quebrada & Es resolución numérica, no cambio del modelo \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.95\linewidth]{Graficos/diagrama_24Hz.png}
+\caption{Implementación en Simulink de las ramas continua y discreta del ensayo de 24 Hz.}
+\label{fig:sl-902-24}
+\end{figure}
+La rama continua incorpora el retardo de 61.011861 s; la rama discreta representa su efecto mediante los coeficientes ZOH equivalentes.
+
+\begin{figure}[H]\centering
+\includegraphics[width=.92\linewidth]{Graficos/ensayo_24Hz.png}
+\caption{Resultado de la simulación a 24~Hz: nivel medido, rama continua $G(s)$ y rama discreta $G(z)$ (ZOH).}\label{fig:ens902-24}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.95\linewidth]{Graficos/diagrama_26Hz.png}
+\caption{Implementación en Simulink de las ramas continua y discreta del ensayo de 26 Hz.}
+\label{fig:sl-902-26}
+\end{figure}
+El modelo nominal de 26 Hz no requiere tiempo muerto. Ambas ramas reciben el mismo escalón y suman el nivel inicial a la respuesta incremental.
+
+\begin{figure}[H]\centering
+\includegraphics[width=.92\linewidth]{Graficos/ensayo_26Hz.png}
+\caption{Resultado de la simulación a 26~Hz: nivel medido, rama continua $G(s)$ y rama discreta $G(z)$ (ZOH).}\label{fig:ens902-26}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.95\linewidth]{Graficos/diagrama_28Hz.png}
+\caption{Implementación en Simulink de las ramas continua y discreta del ensayo de 28 Hz.}
+\label{fig:sl-902-28}
+\end{figure}
+La rama continua incorpora el retardo de 3.282070 s, inferior al periodo de muestreo. Su efecto se conserva en la función de transferencia discreta equivalente.
+
+\begin{figure}[H]\centering
+\includegraphics[width=.92\linewidth]{Graficos/ensayo_28Hz.png}
+\caption{Resultado de la simulación a 28~Hz: nivel medido, rama continua $G(s)$ y rama discreta $G(z)$ (ZOH).}\label{fig:ens902-28}
+\end{figure}
+
+\tarea{17}{Discretización analítica}
+\begin{guia}
+Desarrolle \textbf{a mano}, paso a paso, la transformación ZOH. Para un primer orden:
+\[
+G(z)=(1-z^{-1})\,\mathcal{Z}\!\left\{\frac{K}{s(\tau s+1)}\right\}
+     =\frac{K\,(1-a)}{z-a},\qquad a=e^{-T_s/\tau}.
+\]
+Si hay tiempo muerto $t_d=d\,T_s$ con $d$ entero, multiplique por $z^{-d}$. Después verifique el
+resultado con \texttt{c2d(G,Ts,'zoh')} y compare los polos de $G(s)$ y $G(z)$ usando $z=e^{sT_s}$.
+\end{guia}
+Para $T_s=40$ s, sea $t_d=mT_s+\delta$, $0\leq\delta<T_s$. La integración exacta con entrada retenida da
+\[
+a=e^{-T_s/\tau},\quad b_0=K(1-e^{-(T_s-\delta)/\tau}),\quad b_1=K(e^{-(T_s-\delta)/\tau}-a).
+\]
+\[
+G(z)=\frac{b_0z+b_1}{z^{m+1}(z-a)}.
+\]
+Para retardo nulo se cancela el factor común $z$. Los coeficientes se verificaron con \texttt{c2d} en R2016a.
+\[
+G_{24}(z)=\frac{0.025771769z+0.027031773}{z^2(z-0.898411565)}
+\]
+\[
+G_{26}(z)=\frac{0.082443874}{z-0.889041113},\qquad
+G_{28}(z)=\frac{0.091386891z+0.007706111}{z(z-0.890775170)}.
+\]
+Los polos principales y los polos adicionales en el origen están dentro del círculo unitario.
+
+\tarea{18}{Selección del periodo de muestreo}
+\begin{guia}
+Use la constante de tiempo dominante de \emph{su} modelo y aplique $\tau/10\le T_s\le\tau/4$.
+Compruebe además Nyquist--Shannon con el ancho de banda $\omega_b\approx 1/\tau$. Discuta el
+compromiso: con $T_s$ pequeño hay más esfuerzo de cómputo y más ruido en la derivada; con $T_s$
+grande se pierde información y aparece más retardo efectivo ($T_s/2$). Indique también la
+capacidad real del PLC y de la adquisición (por ejemplo, la adquisición actual es de 0.5~s).
+\end{guia}
+Se adopta preliminarmente el criterio $\tau/10\leq T_s\leq\tau/4$.
+\begin{table}[H]\centering
+\caption{Intervalos orientativos de muestreo.}\label{tab:ts902}
+\begin{tabular}{lrr}\toprule
+Ensayo & $\tau/10$ [s] & $\tau/4$ [s]\\\midrule
+24 Hz & 37.34 & 93.35\\
+26 Hz & 34.01 & 85.03\\
+28 Hz & 34.58 & 86.46\\\bottomrule
+\end{tabular}\end{table}
+El valor común de 40 s es coherente con la dinámica lenta del nivel y debe verificarse en el diseño de lazo cerrado. No equivale al intervalo de adquisición de 1.04 s ni al paso máximo del integrador de 0.5 s.
+
+
+
+\parteasignatura{ETN-1034}{Aplicación de Técnicas de Control}
+\section{Desarrollo}
+\tarea{19}{Simulación en espacio de estados}
+\begin{guia}
+Construya \textbf{dos versiones} del modelo y compárelas:
+\begin{enumerate}[itemsep=1pt]
+  \item \textbf{No lineal con integradores:} un bloque \emph{Integrator} por estado. Las
+        ecuaciones $\dot x=F(x,u)$ se arman con bloques \emph{Fcn}/\emph{Gain}, y los límites
+        físicos (por ejemplo $0\le h\le h_{max}$) se ponen como saturaciones del integrador.
+        Las condiciones iniciales salen del ensayo.
+  \item \textbf{Lineal con el bloque \emph{State-Space}:} con $A$, $B$, $C$, $D$ en variables de
+        desviación. A la entrada reste $\bar u$ y a la salida sume $\bar y$.
+\end{enumerate}
+Aliméntelas con la entrada del CSV real y compare las dos salidas con la medición (FIT~\%).
+Incluya capturas de los diagramas.
+\end{guia}
+
+\textbf{Modelo no lineal.} Se emplean los estados $x=[h\;\;f_m]^T$, la entrada $u=f_{\rm ref}$ y la salida $y=h$. Las ecuaciones implementadas son
+\[
+\dot h=\max(k_f f_m+k_0,0)-c\sqrt{h+H},\qquad
+\dot f_m=(u-f_m)/\tau_a .
+\]
+El integrador de nivel tiene límite inferior de cero; no se impone un límite superior sin verificar la configuración hidráulica de noviembre. El modelo no implementa los paros de seguridad de la planta. Se utiliza la media de las 30 muestras de base como $h(0)$ y se supone $f_m(0)=0$. La primera consigna del escalón se mantiene desde $t=0$ y las siguientes se aplican mediante retención de orden cero.
+
+\textbf{Identificación.} Se usan los parámetros identificados en el Laboratorio~4: ajustados por mínimos cuadrados con los registros del 12 de noviembre de 2026 a 26 y 28~Hz, reservando el ensayo de 24~Hz para evaluar la generalización, y $\tau_a=1.77$~s tomado de los arranques del variador. El programa versionado reproduce las simulaciones con parámetros fijos; no ejecuta nuevamente la optimización.
+\begin{table}[H]\centering
+\caption{Parámetros adoptados del modelo de estado.}\label{tab:recal1034}
+\begin{tabular}{lrl}\toprule
+Parámetro & Valor & Unidad\\\midrule
+$k_f$ & 0.00844521365 & cm/(s$\cdot$Hz)\\
+$k_0$ & -0.06814226210 & cm/s\\
+$c$ & 0.02796005974 & cm$^{1/2}$/s\\
+$H$ & 8.878927558 & cm\\
+$\tau_a$ & 1.77 & s\\\bottomrule
+\end{tabular}\end{table}
+
+\textbf{Linealización.} Se adopta un único equilibrio $\bar u=\bar f_m=26$~Hz y
+$\bar h=((k_f\bar u+k_0)/c)^2-H=20.454751906$~cm. En la región no saturada,
+\[
+A=\begin{bmatrix}-c/(2\sqrt{\bar h+H})&k_f\\0&-1/\tau_a\end{bmatrix},
+\quad B=\begin{bmatrix}0\\1/\tau_a\end{bmatrix},\quad C=[1\;\;0],\quad D=0.
+\]
+Numéricamente,
+\[
+A=\begin{bmatrix}-0.002581219&0.008445214\\0&-0.564971751\end{bmatrix},
+\qquad B=\begin{bmatrix}0\\0.564971751\end{bmatrix}.
+\]
+Los dos valores propios son negativos, por lo que el equilibrio linealizado es asintóticamente estable. El bloque State-Space recibe $u-\bar u$, su salida se desplaza en $\bar h$ y su estado inicial es $[h(0)-\bar h,\;-\bar u]^T$. No se interpreta la respuesta a grandes escalones como validación local independiente.
+
+\textbf{Implementación.} En MATLAB/Simulink R2016a, \texttt{gemelo\_lab5\_1034.m} lee los CSV de ETN-902 y calcula las respuestas y propiedades estructurales. \texttt{construir\_gemelo\_estado.m} genera \texttt{gemelo\_estado.slx}, con dos integradores en la rama no lineal y un bloque State-Space en la lineal. Las salidas y la medición se registran mediante Scope y To Workspace. Se emplea \texttt{ode45} con paso máximo de 0.1~s.
+\begin{figure}[H]\centering
+\includegraphics[width=.95\linewidth]{Graficos/diagrama_gemelo_estado.png}
+\caption{Diagrama general del gemelo digital en Simulink R2016a.}\label{fig:sl-gemelo}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=.95\linewidth]{Graficos/diagrama_estado_no_lineal.png}
+\caption{Subsistema no lineal: dinámica del actuador y balance hidráulico.}\label{fig:nl1034}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=.85\linewidth]{Graficos/diagrama_estado_lineal.png}
+\caption{Subsistema lineal en variables de desviación.}\label{fig:lin1034}
+\end{figure}
+\textbf{Bloques del modelo.} Las Tablas~\ref{tab:bloques1034} y~\ref{tab:sens1034} resumen la función de cada bloque y el efecto de modificar sus parámetros.
+\begin{table}[H]\centering
+\caption{Bloques de \texttt{gemelo\_estado.slx}.}\label{tab:bloques1034}
+\small
+\begin{tabularx}{\linewidth}{@{}p{4.3cm} p{3.2cm} Y@{}}
+\toprule
+Bloque & Parámetros & Ecuación o función \\
+\midrule
+From Workspace \emph{Referencia CSV} & \texttt{ensayos(caso)} \texttt{.entrada} & Consigna real del ensayo \\
+Sum \emph{Error motor} + Gain \emph{1/Ta} & $1/1.77$ & $\dot f_m=(u-f_m)/\tau_a$ \\
+Integrator \emph{Frecuencia} & CI $=0$ & $f_m$; el motor parte detenido \\
+Gain \emph{kf} + Bias \emph{k0} & 0.008445; $-0.06814$ & $q_{in}/A=k_f f_m+k_0$ \\
+Saturation \emph{Entrada hidraulica} & $[0,\infty)$ & La bomba no extrae agua del tanque \\
+Bias \emph{H}, Sqrt, Gain \emph{c} & 8.879; 0.02796 & $q_{out}/A=c\sqrt{h+H}$ \\
+Sum \emph{Balance} & $+\,-$ & $\dot h$ = entrada $-$ salida \\
+Integrator \emph{Nivel} & CI $=h_0$, límite inferior 0 & $h$; el nivel no puede ser negativo \\
+Bias $-\bar u$ & $-26$~Hz & Entrada en desviación $\delta u$ \\
+State-Space & $A,B,C,D$; $X_0=[h_0-\bar h;\,-\bar u]$ & $\delta\dot x=A\delta x+B\delta u$ desde el estado real inicial \\
+Bias $+\bar h$ & 20.45~cm & Salida en nivel absoluto \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{table}[H]\centering
+\caption{Efecto de modificar parámetros del modelo no lineal (equilibrio a 26~Hz, base 20.45~cm).}\label{tab:sens1034}
+\small
+\begin{tabularx}{\linewidth}{@{}p{3.8cm} p{3.0cm} Y@{}}
+\toprule
+Cambio ($-10$ / $+10$~\%) & Equilibrio & Explicación \\
+\midrule
+$c$ (descarga) & 27.3 / 15.4~cm & Más descarga, menos nivel \\
+$k_f$ (bomba) & 12.6 / 29.6~cm & El más sensible: $k_0$ resta y el nivel depende del cuadrado del caudal neto \\
+$H$ (carga equivalente) & 21.3 / 19.6~cm & Solo desplaza la raíz \\
+$\tau_a$ (variador) & Sin cambio & Afecta solo a los primeros segundos \\
+$X_0=0$ en State-Space & -- & El modelo lineal arranca en $\bar h$ y no en $h_0$ \\
+Sin Bias $-\bar u$ & -- & El lineal ve 26~Hz sobre el equilibrio y predice $\approx105$~cm \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Resultado de la simulación.} Las Figuras~\ref{fig:res1034} a~\ref{fig:res1034-28}
+muestran lo que registra el bloque \emph{To Workspace} del diagrama: el nivel medido y las
+salidas de los subsistemas no lineal y lineal, para cada ensayo. Los índices de ajuste están en
+la sección de resultados (Tabla~\ref{tab:fit1034}).
+\begin{figure}[H]\centering
+\includegraphics[width=.92\linewidth]{Graficos/estado_24Hz.png}
+\caption{Comparación experimental de los modelos no lineal y lineal a 24 Hz.}\label{fig:res1034}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=.92\linewidth]{Graficos/estado_26Hz.png}
+\caption{Comparación experimental de los modelos no lineal y lineal a 26 Hz.}\label{fig:res1034-26}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=.92\linewidth]{Graficos/estado_28Hz.png}
+\caption{Comparación experimental de los modelos no lineal y lineal a 28 Hz.}\label{fig:res1034-28}
+\end{figure}
+
+\tarea{20}{Análisis de propiedades estructurales}
+\begin{guia}
+Calcule con MATLAB:
+\[
+M_C=[\,B\;\;AB\;\;\cdots\;\;A^{n-1}B\,],\qquad
+M_O=\begin{bmatrix}C\\ CA\\ \vdots\\ CA^{n-1}\end{bmatrix}
+\]
+y su rango (\texttt{rank}). Si $\mathrm{rank}(M_C)=n$ el sistema es controlable; si
+$\mathrm{rank}(M_O)=n$, es observable. Analice la observabilidad con \textbf{cada sensor por
+separado}: si se puede reconstruir todo el estado midiendo solo el nivel, en la Fase~3 basta
+un observador. Comente también el número de condición (\texttt{cond}) como medida de qué tan
+cerca está el sistema de perder la propiedad.
+\end{guia}
+
+\textbf{Desarrollo analítico.} Para el modelo de orden dos, en la región no saturada,
+\[
+M_C=[B\;\;AB]=\begin{bmatrix}0&k_f/\tau_a\\1/\tau_a&-1/\tau_a^2\end{bmatrix},
+\qquad \det M_C=-k_f/\tau_a^2\ne0.
+\]
+Para la medición de nivel,
+\[
+M_O=\begin{bmatrix}C\\CA\end{bmatrix}
+=\begin{bmatrix}1&0\\a_{11}&k_f\end{bmatrix},\qquad \det M_O=k_f\ne0.
+\]
+La presión hidrostática proporcional al nivel, $C_p=[\alpha\;\;0]$ con $\alpha\ne0$, conserva el rango. No se ha verificado experimentalmente su calibración. Con solo frecuencia, $C_f=[0\;\;1]$, el rango es uno. Con ambos estados medidos, $C=I_2$, el rango es dos.
+\begin{lstlisting}[language=Matlab,caption={Verificación estructural con las matrices de 26~Hz.}]
+Mc = ctrb(A,B);
+Mo = obsv(A,[1 0]);
+rank(Mc), cond(Mc)
+rank(Mo), cond(Mo)
+\end{lstlisting}
+\begin{table}[H]\centering
+\caption{Propiedades estructurales verificadas en MATLAB R2016a.}\label{tab:kalman}
+\begin{tabularx}{\linewidth}{@{}lccX@{}}\toprule
+Matriz o medición & Rango & Condición & Resultado\\\midrule
+$M_C$ & 2 & 156.208 & Controlable\\
+Nivel & 2 & 118.411 & Observable\\
+Presión proporcional & 2 & 118.411 & Observable bajo la hipótesis indicada\\
+Frecuencia & 1 & $\infty$ & No observable\\
+Nivel y frecuencia & 2 & 1.149 & Observable\\\bottomrule
+\end{tabularx}\end{table}
+Los números de condición dependen de las unidades: al expresar el nivel en mm mediante $T=\mathrm{diag}(10,1)$, se obtienen 15.641 para controlabilidad y 11.841 para observabilidad con nivel. El rango no cambia. Las propiedades permiten plantear realimentación de estados u observador en la Fase~3, sin constituir una certificación global ni un diseño de controlador.
+
+%=====================================================================
+\parteasignatura{ETN-1000}{Bases de Datos}
+\begingroup % estilos solo para ETN-1000
+\lstset{language=SQL,basicstyle=\ttfamily\scriptsize,
+ literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {°}{{\textdegree}}1}
+\tikzset{
+ caja/.style={draw,rounded corners,align=center,minimum height=8mm,fill=blue!6,font=\small},
+ dec/.style={draw,diamond,aspect=2.4,align=center,fill=yellow!15,font=\small,inner sep=1pt},
+ ok/.style={caja,fill=green!12}, mal/.style={caja,fill=red!12},
+ ent/.style={draw,align=center,minimum width=27mm,minimum height=8mm,fill=blue!6,font=\scriptsize},
+ nueva/.style={ent,fill=orange!30,very thick},
+ rel/.style={draw,diamond,aspect=2,align=center,font=\scriptsize,inner sep=1pt},
+ fl/.style={-{Stealth},thick}
+}
+
+\providecommand{\capturabd}{}
+\renewcommand{\capturabd}[2][0.82]{\capturabdfig{#1}{#2}}
+\providecommand{\capturabdfig}[3]{\begin{figure}[H]\centering
+\IfFileExists{Graficos/#2.png}{\includegraphics[width=#1\textwidth,height=0.4\textheight,keepaspectratio]{#2.png}}{%
+\IfFileExists{Graficos/#2.jpg}{\includegraphics[width=#1\textwidth,height=0.4\textheight,keepaspectratio]{#2.jpg}}{%
+\fbox{\completar[Falta la captura \texttt{\detokenize{#2}}]}}}
+\caption{#3}\end{figure}}
+
+\section{Desarrollo}
+\tarea{21}{Programación de triggers de seguridad (PL/pgSQL)}
+En el Laboratorio 4 se construyó el esquema físico \texttt{plantanivel} en PostgreSQL en base al esquema en fisico realizado en MySQL. Ese esquema almacena datos, pero no juzga su contenido, un nivel de 999\,cm se guarda sin objeción. En este laboratorio la base de datos pasa a vigilar la planta, revisando cada lectura antes de guardarla, bloquea la que es peligrosa o imposible, registra una alarma y cambia el estado lógico de la planta.
+
+Como referencias de diseño se tomaron, en forma simplificada: ISA-18.2 / IEC 62682 (estados de alarma), NAMUR NE43 (señal de falla en lazos 4--20\,mA), ISA-88 (modos de operación) e ISA-5.1 (etiquetas de instrumentos).
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=9mm]
+\node[caja] (a) {Sensor / actuador\\(en las pruebas: \texttt{INSERT} manual)};
+\node[caja,right=of a] (b) {Triggers\\\texttt{BEFORE INSERT}};
+\node[ok,right=of b] (c) {\texttt{historico\_telemetria}\\dato válido};
+\node[mal,below=of b] (d) {\texttt{registro\_alertas}\\alarma};
+\node[mal,right=of d] (e) {\texttt{planta}\\\texttt{estado\_planta = FALSE}};
+\node[caja,left=of d] (f) {\texttt{limites\_seguridad}\\reglas};
+\draw[fl] (a)--(b); \draw[fl] (b)--(c); \draw[fl] (b)--(d); \draw[fl] (d)--(e);
+\draw[fl,dashed] (f)--(b);
+\end{tikzpicture}
+\caption{Flujo de un dato a través de la lógica de servidor.}
+\end{figure}
+
+\subsubsection*{Ajustes al modelo de datos}
+El script \texttt{05\_maestros\_limites.sql} realiza cambios de \emph{datos} y de \emph{estructura}.
+\subsubsection*{Corrección de datos maestros}
+Los equipos cargados en el Laboratorio 4 no coincidían con la planta descrita en la ingeniería inversa. Se corrigieron y se agregaron los que faltaban.
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}|l|l|l|@{}}\hline
+Etiqueta & Equipo & Cambio\\\hline
+LT-101 & Ultrasónico Allen-Bradley 873P & marca y modelo\\
+FT-101 & Caudalímetro Bürkert 8035 & marca y modelo\\
+SC-101 & Variador PowerFlex 4M & antes FCV-101\\
+P-101 & Bomba Pentax CMT 100/00 & antes PUMP-101\\
+PT-101 & Presión Cerabar T-PMC131 & nuevo\\
+IT-101 & Corriente del motor & nuevo\\
+LSH-101 & Interruptor de nivel alto & nuevo\\
+TT-101 & Temperatura (RTD Pt100) & nuevo\\
+EH-101 & Calentador (modelo por confirmar) & nuevo\\\hline
+\end{tabular}\caption{Dispositivos de campo.}\end{table}
+
+\subsubsection*{Entidad nueva: \texttt{limites\_seguridad}}
+El trigger necesita saber desde qué valor un dato es peligroso. Los campos \texttt{rango\_min} y \texttt{rango\_max} de \texttt{sensores} solo indican cuánto puede \emph{medir} el instrumento, y los actuadores no los tienen. Se evaluaron tres alternativas:
+\begin{itemize}[nosep]
+\item Escribir los límites dentro del trigger: cada ajuste obliga a modificar código.
+\item Agregar columnas a \texttt{dispositivos\_campo}: altera una entidad aprobada.
+\item Crear una tabla aparte, relacionada 1 a 0..1 con el dispositivo: \textbf{elegida}, porque permite ajustar límites sin tocar lo anterior.
+\end{itemize}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}|l|l|X|@{}}\hline
+Atributo & Tipo & Descripción\\\hline
+dispositivos\_campo\_id\_disp & INTEGER, PK, FK & Dispositivo (\texttt{RESTRICT}/\texttt{CASCADE})\\
+falla\_min, falla\_max & DOUBLE PRECISION & Fuera de ellos la señal es inválida\\
+lim\_ll, lim\_hh & DOUBLE PRECISION & Límites críticos\\
+lim\_l, lim\_h & DOUBLE PRECISION, NULL & Límites preventivos\\
+banda\_muerta & DOUBLE PRECISION & Margen para retornar a normal\\
+validado & BOOLEAN & Indica si el límite fue confirmado\\
+justificacion & VARCHAR(200) & Origen del valor\\\hline
+\end{tabularx}\caption{Diccionario de datos de la entidad nueva.}\end{table}
+\capturabd{06_limites}{Límites cargados para los nueve dispositivos.}
+
+
+
+\subsubsection*{Lógica de servidor}
+El script \texttt{06\_triggers\_alarmas.sql} no crea tablas; agrega funciones, procedimientos y dos triggers.
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}|l|X|@{}}\hline
+Elemento & Función\\\hline
+\texttt{verificar\_limites\_variables} & Revisa sensores y actuadores contra sus límites\\
+\texttt{verificar\_calentador} & Enclavamiento del calentador\\
+\texttt{activar\_alarma}, \texttt{retornar\_alarma} & Abren la alarma y marcan su retorno\\
+\texttt{reconocer\_alarma} & El operador acepta una alarma\\
+\texttt{rearmar\_planta} & Rehabilita la planta si la falla ya no está\\\hline
+\end{tabularx}\caption{Objetos de la lógica de servidor.}\end{table}
+\capturabd[0.55]{08_triggers}{Los dos triggers instalados y activos (\texttt{O}).}
+
+\tarea{22}{Lógica del filtro de datos}
+\subsubsection*{Trigger de límites}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=6mm]
+\node[caja] (n) {Llega \texttt{NEW.valor}};
+\node[dec,below=of n] (a) {¿Tiene límites?};
+\node[dec,below=of a] (b) {¿Señal válida?};
+\node[dec,below=of b] (c) {¿Entre LL y HH?};
+\node[dec,below=of c] (d) {¿Entre L y H?};
+\node[ok,below=of d] (g) {Guardar (\texttt{RETURN NEW})};
+\node[mal,right=18mm of a] (x) {\texttt{SISTEMA}: bloquear};
+\node[mal,right=18mm of b] (y) {\texttt{BADPV}: bloquear};
+\node[mal,right=18mm of c] (z) {\texttt{HH}/\texttt{LL}: bloquear};
+\node[caja,fill=orange!15,right=18mm of d] (w) {\texttt{H}/\texttt{L}: avisar y guardar};
+\draw[fl] (n)--(a); \draw[fl] (a)--node[left]{sí}(b); \draw[fl] (b)--node[left]{sí}(c);
+\draw[fl] (c)--node[left]{sí}(d); \draw[fl] (d)--node[left]{sí}(g);
+\draw[fl] (a)--node[above]{no}(x); \draw[fl] (b)--node[above]{no}(y);
+\draw[fl] (c)--node[above]{no}(z); \draw[fl] (d)--node[above]{no}(w);
+\end{tikzpicture}
+\caption{Diagrama de flujo de \texttt{verificar\_limites\_variables()}. Todo bloqueo pone la planta en \texttt{FALSE}.}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=1.7mm,font=\scriptsize]
+\def\franja#1#2#3#4{\fill[#3] (#1,0) rectangle (#2,1); \node at ({(#1+#2)/2},0.5) {#4};}
+\franja{-12}{-5.08}{red!35}{BADPV}
+\franja{-5.08}{-1}{red!18}{LL}
+\franja{-1}{30}{green!25}{Normal}
+\franja{30}{33}{orange!40}{H}
+\franja{33}{47.98}{red!18}{HH}
+\franja{47.98}{55}{red!35}{BADPV}
+\draw (-12,0) rectangle (55,1);
+\foreach \v/\t in {-5.08/{$-5.08$},-1/{$-1$},30/30,33/33,47.98/{$47.98$}} \draw (\v,0)--(\v,-0.15) node[below]{\t};
+\node[right] at (55,-0.4) {cm};
+\end{tikzpicture}
+\caption{Bandas del sensor de nivel LT-101.}
+\end{figure}
+
+La señal inválida de nivel proviene de NAMUR NE43 ($\leq 3.6$\,mA o $\geq 21$\,mA), convertida con la calibración $I = 0.3279\,h + 5.266$ del Laboratorio 4. Por ejemplo, un cable cortado (0\,mA) equivale a $h=(0-5.266)/0.3279\approx-16$\,cm.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}|l|l|l|l|@{}}\hline
+Variable & Permitido & Aviso & Origen\\\hline
+Nivel LT-101 & $-1$ a 33\,cm & 30\,cm & paro del programa de ensayos\\
+Presión PT-101 & $-1$ a 27.5\,mbar & 24.5\,mbar & equivalencia con el nivel\\
+Frecuencia SC-101, P-101 & 0 a 40\,Hz & --- & máximo de los ensayos\\
+Corriente IT-101 & 0 a 4\,A & 3.4\,A & nominal y paro\\
+Caudal FT-101 & 0 a 1.5\,L/s & --- & placa (por validar)\\
+Nivel alto LSH-101 & 0 a 0.5 & --- & señal digital (por validar)\\
+Temperatura TT-101 & 0 a 55\,°C & 45\,°C & provisional (tubería PVC)\\
+Calentador EH-101 & 0 o 1 & --- & apagado / encendido\\\hline
+\end{tabular}\caption{Límites de seguridad.}\end{table}
+
+\subsubsection*{Trigger del calentador}
+Se ejecuta antes que el anterior porque PostgreSQL ordena los triggers por nombre. Los 5\,cm de nivel mínimo son provisionales.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=7mm]
+\node[caja] (n) {Orden para EH-101};
+\node[dec,below=of n] (a) {¿Es apagar (0)?};
+\node[dec,below=of a] (b) {¿Planta activa, nivel\\reciente ($\leq$5\,s) y $\geq$5\,cm?};
+\node[ok,below=of b] (c) {Pasa al trigger de límites};
+\node[ok,right=16mm of a] (p) {Permitir apagado};
+\node[mal,right=16mm of b] (q) {\texttt{INTERLOCK}: bloquear};
+\draw[fl] (n)--(a); \draw[fl] (a)--node[left]{no}(b); \draw[fl] (b)--node[left]{sí}(c);
+\draw[fl] (a)--node[above]{sí}(p); \draw[fl] (b)--node[above]{no}(q);
+\end{tikzpicture}
+\caption{Enclavamiento del calentador.}
+\end{figure}
+
+\subsubsection*{Ciclo de vida de una alarma}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\scriptsize}]
+\node[mal] (an) at (0,0) {ACTIVA\_NO\_RECONOCIDA};
+\node[caja,fill=orange!20] (ar) at (7,0) {ACTIVA\_RECONOCIDA};
+\node[caja,fill=yellow!20] (rn) at (0,-2.8) {RETORNO\_NO\_RECONOCIDO};
+\node[ok] (no) at (7,-2.8) {NORMAL};
+\draw[fl] (an)--node[above]{reconocer}(ar);
+\draw[fl] (an)--node[left]{vuelve a normal}(rn);
+\draw[fl] (ar)--node[right]{vuelve a normal}(no);
+\draw[fl] (rn)--node[below]{reconocer o rearmar}(no);
+\end{tikzpicture}
+\caption{Estados de alarma (subconjunto de ISA-18.2).}
+\end{figure}
+
+\textbf{Rearmar} es volver a autorizar la operación después de una falla, como subir un disyuntor. El trigger puede detener la planta, pero no rehabilitarla: un operador registrado debe ejecutar \texttt{CALL rearmar\_planta(1,'1878783')}, que se rechaza si sigue presente una falla crítica.
+
+\tarea{23}{Pruebas de inyección de carga}
+\begin{table}[H]
+\centering
+\caption{Matriz de pruebas de inyección.}
+\begin{tabularx}{\linewidth}{@{}clYYc@{}}
+\toprule
+Caso & Valor inyectado & Resultado esperado & Resultado obtenido & ¿OK? \\
+\midrule
+1 & Nivel 17.5~cm & Se guarda & Se guardó, sin alarma & Sí \\
+2 & Nivel 31~cm & Se guarda y avisa (H) & Se guardó con alarma H & Sí \\
+3 & Nivel 40~cm & Se bloquea (HH) & Bloqueado, planta detenida & Sí \\
+4 & Nivel $-16$~cm & Se bloquea (BADPV) & Bloqueado, con alarma & Sí \\
+5 & Frecuencia 45~Hz & Se bloquea (HH) & Bloqueado, con alarma & Sí \\
+6 & Calentador, 2~cm de agua & Se bloquea (INTERLOCK) & Bloqueado & Sí \\
+7 & Calentador, 15~cm de agua & Se permite & Quedó registrado & Sí \\
+8 & Límite exacto & \completar & \completar & \\
+9 & Valor \texttt{NULL} & \completar & \completar & \\
+10 & Tipo erróneo & \completar & \completar & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+Las pruebas se realizaron insertando datos manualmente en \texttt{historico\_telemetria}.
+\subsubsection*{Nivel normal, alto y desborde}
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}|c|c|c|c|l|@{}}\hline
+Valor & Planta activa & Lecturas & Alarmas & Resultado\\\hline
+17.5\,cm & true & 1 & 0 & se guarda\\
+31\,cm & true & 2 & 1 & se guarda y avisa (\texttt{H})\\
+40\,cm & false & 2 & 2 & se bloquea (\texttt{HH})\\\hline
+\end{tabular}\caption{Resultados obtenidos.}\end{table}
+\capturabd[0.55]{09_p_normal}{Nivel normal (17.5\,cm).}
+\capturabd[0.55]{10_p_alto}{Nivel alto (31\,cm).}
+\capturabd[0.55]{11_p_desborde}{Desborde (40\,cm): la planta queda detenida.}
+\capturabd[1]{12_alarmas}{Alarmas \texttt{H} (media) y \texttt{HH} (crítica).}
+
+\subsubsection*{Retorno y rearme}
+Con la falla presente, el rearme debe rechazarse. Al llegar un nivel de 20\,cm las alarmas retornan, pero la planta sigue detenida hasta que el operador la rearma.
+\capturabd[0.4]{13_planta_false}{Estado de la planta después del desborde.}
+\capturabd{14_rearme_rechazado}{Rearme rechazado: el error es el resultado esperado.}
+\capturabd{15_retorno}{Retorno a normal sin reconocimiento; planta aún en \texttt{false}.}
+\capturabd{16_rearmada}{Rearme: alarmas normales, operador registrado y planta activa.}
+
+\subsubsection*{Enclavamiento del calentador}
+\capturabd{17_cal_bloqueo}{Con 2\,cm de agua el encendido se bloquea (\texttt{INTERLOCK}).}
+\capturabd{18_cal_rearme}{Apagado del calentador y rearme.}
+\capturabd{19_cal_ok}{Con 15\,cm el encendido se permite y queda registrado.}
+
+\subsubsection*{Sensor dañado y actuador fuera de límite}
+Un nivel de $-16$\,cm es imposible: indica falla de medición (\texttt{BADPV}). Los 45\,Hz sí son posibles, pero superan el máximo permitido (\texttt{HH}).
+\capturabd{20_badpv_hh}{Alarmas por falla de señal y sobrefrecuencia.}
+\capturabd{21_todo_normal}{Las cinco alarmas vuelven a normal y quedan reconocidas.}
+
+\subsubsection*{Corrección: una fila por episodio}
+Durante la revisión se detectó que, si una falla terminaba y reaparecía antes de ser reconocida, se reutilizaba la misma fila y se perdía el intervalo normal. Se corrigió para que las repeticiones continuas incrementen \texttt{ocurrencias}, mientras que una nueva falla crea una fila nueva. La corrección se aplicó con \texttt{08\_episodios.sql} y quedó incorporada en los scripts \texttt{05} y \texttt{06} del repositorio.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\scriptsize,x=18mm]
+\draw[fl] (0,0)--(7,0) node[right]{lecturas};
+\foreach \x/\v/\c in {0.5/40/red,1.5/41/red,2.5/20/green!60!black,3.5/42/red,4.5/43/red,5.5/44/red}
+ {\fill[\c] (\x,0) circle (2.5pt); \node[above=2pt] at (\x,0) {\v\,cm};}
+\draw[very thick,red] (0.3,-0.4)--node[below]{episodio 1: 2 ocurrencias}(1.8,-0.4);
+\draw[very thick,red] (3.3,-0.4)--node[below]{episodio 2: 3 ocurrencias}(5.8,-0.4);
+\end{tikzpicture}
+\caption{Separación de la secuencia de prueba en dos episodios.}
+\end{figure}
+\capturabd[0.7]{22_episodios_script}{Script de corrección ejecutado.}
+\capturabd{23_episodios}{Dos episodios nuevos, además de la alarma \texttt{HH} anterior.}
+\capturabd[0.65]{24_episodios_rearme}{Retorno a normal y rearme final.}
+Los saltos en \texttt{id\_alarma} son normales: cada repetición consume un valor de la secuencia aunque no cree una fila.
+
+\subsubsection*{Control de versiones}
+Trabajar en una rama permite hacer cambios sin afectar la versión oficial (\texttt{main}), saber quién cambió qué y revisar antes de integrar.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\scriptsize]
+\draw[very thick] (0,0)--(10,0); \node[left] at (0,0) {\texttt{main}};
+\draw[very thick,blue] (2,0)--(3,-1.4)--(7,-1.4)--(8,0);
+\node[blue,below] at (5,-1.8) {\texttt{feature/lab05-base-datos}};
+\foreach \p in {(1,0),(2,0),(8,0)} \fill \p circle (2.5pt);
+\fill[blue] (5,-1.4) circle (2.5pt);
+\node[above] at (5,-1.4) {commit}; \node[above] at (8,0) {merge (Pull Request \#3)};
+\end{tikzpicture}
+\caption{Rama de trabajo e integración.}
+\end{figure}
+Repositorio: \url{https://github.com/Jamkly/planta-nivel-umsa}, carpeta \texttt{database/scripts/}.
+\capturabd[0.6]{25_rama}{Creación de la rama en GitHub Desktop.}
+\capturabd[0.6]{26_carpeta}{Carpeta de scripts antes de agregar los del Laboratorio 5.}
+\capturabd[0.65]{27_cambios}{Tres archivos nuevos listos para el \emph{commit}.}
+\capturabd[0.6]{28_publicada}{Rama publicada.}
+\capturabd{29_pr}{Pull Request de la rama hacia \texttt{main}.}
+\capturabd{30_merged}{Pull Request fusionado y revisión automática aprobada.}
+
+\subsubsection*{Alcance y limitaciones}
+\begin{itemize}[nosep]
+\item El trigger \textbf{no apaga equipos} ni reemplaza protecciones físicas; el calentador requiere un termostato de corte y un interruptor de nivel.
+\item Los datos se inyectaron manualmente. La temperatura aún no llega al PLC y sus límites no están validados.
+\item Solo se controlan las inserciones, no las modificaciones de datos ya guardados.
+\item El enclavamiento se evalúa al llegar una orden del calentador; una bajada de agua posterior no lo dispara por sí sola.
+\item De las lecturas bloqueadas repetidas se conserva el primer valor, la cantidad y la hora de la última.
+\item Las capturas muestran hora local ($-04$). \texttt{TIMESTAMPTZ} almacena en UTC; se consulta con \texttt{AT TIME ZONE 'UTC'}.
+\item El script \texttt{07\_pruebas.sql} (15 casos, para \texttt{psql}) queda como herramienta de repetición; las evidencias de este informe son las pruebas manuales.
+\end{itemize}
+
+\subsubsection*{Recomendaciones}
+\begin{itemize}[nosep]
+\item Confirmar en planta modelo y altura del calentador, sensor de temperatura y polaridad del interruptor de nivel alto.
+\item Que otro integrante revise cada Pull Request antes del \emph{merge}.
+\item En el Laboratorio 6, verificar que el middleware maneje las inserciones descartadas (\texttt{INSERT 0 0}).
+\end{itemize}
+
+\subsubsection*{Scripts SQL}
+\paragraph*{05\_maestros\_limites.sql}
+\IfFileExists{sql/05_maestros_limites.sql}{\lstinputlisting{sql/05_maestros_limites.sql}}{\completar[Falta \texttt{sql/05\_maestros\_limites.sql}]}
+\paragraph*{06\_triggers\_alarmas.sql}
+\IfFileExists{sql/06_triggers_alarmas.sql}{\lstinputlisting{sql/06_triggers_alarmas.sql}}{\completar[Falta \texttt{sql/06\_triggers\_alarmas.sql}]}
+\paragraph*{07\_pruebas.sql}
+\IfFileExists{sql/07_pruebas.sql}{\lstinputlisting{sql/07_pruebas.sql}}{\completar[Falta \texttt{sql/07\_pruebas.sql}]}
+\endgroup
+
+%=====================================================================
+\partecomun{Integración de las tres asignaturas}
+\section{Integración entre materias y resultados}
+\begin{guia}
+El gemelo digital (ETN-902 y ETN-1034) y los triggers (ETN-1000) comparten los \textbf{límites físicos} de la planta: el nivel máximo, la frecuencia y la corriente que provocan los paros automáticos del gemelo deben ser los mismos umbrales del trigger \texttt{verificar\_limites\_variables()}. Presente una tabla única de límites.
+\end{guia}
+\begin{table}[H]
+\centering
+\caption{Límites físicos únicos de la planta de nivel (gemelo digital y trigger).}
+\label{tab:limites}
+\small
+\begin{tabularx}{\linewidth}{@{}lccX@{}}
+\toprule
+Variable & Mínimo & Máximo & Origen y acción \\
+\midrule
+Nivel \texttt{nivel\_cm} & $-2$~cm & 33~cm & 33~cm es el paro automático por nivel alto
+  (\texttt{nivel\_max\_cm} del programa de adquisición). Un nivel menor que $-2$~cm indica falla
+  del sensor (el cero en vacío está entre $-0.2$ y 0~cm). \\
+Nivel de operación (salida abierta) & 0~cm & $\approx$24~cm & Nivel máximo alcanzable en
+  noviembre (23.3~cm a 28~Hz); por encima de 28~Hz el equilibrio ya no sube. Es un límite de
+  operación, no una alarma. \\
+Frecuencia \texttt{f\_ref\_Hz} & 0~Hz & 40~Hz & \texttt{frec\_max\_Hz}: el programa rechaza
+  consignas mayores. El variador admite 50~Hz, pero a plena carga el motor se acerca a 5~A. \\
+Corriente \texttt{corriente\_A} & 0~A & 4.0~A & Paro por sobrecorriente si se supera durante 3
+  muestras (\texttt{corriente\_max\_A}). En régimen se midieron 2.0--2.6~A; nominal 3.4~A. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+Como requisito de integración futura, el gemelo digital y la función \texttt{verificar\_limites\_variables()} deben leer estos mismos
+valores, idealmente desde una tabla \texttt{limites\_variable} de la base de datos. Así, un
+cambio de umbral se hace en un solo lugar y queda versionado.
+
+El gemelo también fija el periodo con que se guardará la telemetría de control: se propone que el lazo se
+ejecute cada $T_s=40$~s, pero se recomienda seguir registrando a 0.5~s en
+\texttt{historico\_telemetria} para conservar la resolución de los ensayos.
+
+\subsection{Resultados --- ETN-902}
+\begin{guia}
+Incluya: la figura del gemelo frente a la planta real con el FIT; una tabla con $G(s)$, $G(z)$,
+$T_s$ y los polos; y la respuesta al escalón de $G(s)$ y de $G(z)$ superpuestas, para mostrar
+que los dos modelos son equivalentes en los instantes de muestreo.
+\end{guia}
+\begin{table}[H]\centering
+\caption{Fidelidad y verificación numérica en MATLAB/Simulink R2016a.}\label{tab:sl-fit902}
+\begin{tabular}{lrrrr}\toprule
+Hz & FIT continuo [\%] & FIT discreto [\%] & Error continuo [cm] & Error discreto [cm]\\\midrule
+24 & 95.661 & 96.551 & $3.746\,10^{-8}$ & $1.776\,10^{-15}$\\
+26 & 96.242 & 96.630 & $3.197\,10^{-14}$ & $5.329\,10^{-15}$\\
+28 & 96.113 & 96.475 & $9.303\,10^{-9}$ & $7.105\,10^{-15}$\\\bottomrule
+\end{tabular}\end{table}
+El FIT discreto se evalúa en los instantes de muestreo y no es directamente comparable con el FIT continuo de todas las muestras. Los errores numéricos corresponden a la comparación con la solución analítica, no con la planta.
+
+
+
+Las curvas de cada ensayo están junto a su diagrama en la tarea~16 (Figuras~\ref{fig:ens902-24}, \ref{fig:ens902-26} y~\ref{fig:ens902-28}). Los tres ajustes superan el umbral del 95~\%, sin que ello implique validación independiente ni conformidad docente.
+
+\subsection{Resultados --- ETN-1034}
+Las curvas de cada ensayo están en la tarea~19 (Figuras~\ref{fig:res1034} a~\ref{fig:res1034-28}).
+\begin{table}[H]\centering
+\caption{Ajuste frente a la telemetría de noviembre, calculado en MATLAB.}\label{tab:fit1034}
+\begin{tabular}{lrrrr}\toprule
+Hz & FIT NL [\%] & FIT LIN [\%] & RMSE NL [cm] & RMSE LIN [cm]\\\midrule
+24 & 57.774 & 83.322 & 1.5233 & 0.6017\\
+26 & 96.548 & 86.470 & 0.1674 & 0.6562\\
+28 & 95.577 & 90.373 & 0.2845 & 0.6192\\\bottomrule
+\end{tabular}\end{table}
+El FIT se calcula como $100(1-\|y-\hat y\|_2/\|y-\bar y\|_2)$, donde $\bar y$ es la media de las muestras medidas de cada ensayo. El RMSE se calcula sobre las mismas muestras de la fase de escalón.
+\begin{table}[H]\centering
+\caption{Verificación en Simulink y discrepancia máxima respecto a MATLAB.}\label{tab:sl-fit}
+\begin{tabular}{lrrrr}\toprule
+Hz & FIT NL [\%] & FIT LIN [\%] & Error NL [cm] & Error LIN [cm]\\\midrule
+24 & 57.764 & 83.322 & 0.00185507 & $6.22765\,10^{-5}$\\
+26 & 96.549 & 86.470 & 0.00094418 & $8.60664\,10^{-5}$\\
+28 & 95.577 & 90.373 & 0.000252835 & $4.96846\,10^{-5}$\\\bottomrule
+\end{tabular}\end{table}
+
+
+El modelo no lineal supera el 95~\% en los dos ensayos de identificación, pero no en el ensayo reservado de 24~Hz, donde sobreestima el llenado. El lineal obtiene mejor ajuste a 24~Hz, aunque ninguno supera allí el criterio. A 28~Hz se observa una discrepancia al final del registro. No se ha determinado su causa física. La concordancia MATLAB--Simulink verifica la implementación numérica, no la fidelidad global. Se recomienda repetir ensayos con condiciones hidráulicas documentadas y pequeñas perturbaciones alrededor de 26~Hz antes del diseño de control. La advertencia de nombre del modelo no impidió la ejecución en R2016a.
+ 
+\subsection{Resultados --- ETN-1000}
+En las pruebas manuales se bloquearon los datos críticos (40~cm, $-16$~cm, 45~Hz y encendido del calentador con 2~cm de agua), mientras que el aviso de 31~cm se guardó. El rearme se rechazó con la falla presente.
+
+\textbf{Determinismo.} La decisión del trigger no es aleatoria, pero no depende solo del valor insertado: también depende de los límites configurados, del estado de la planta y, en el calentador, de que la lectura de nivel tenga como máximo 5~s de antigüedad. Con el mismo estado y las mismas condiciones, el resultado se repite; las estampas de tiempo cambian.
+
+\textbf{\texttt{AFTER} frente a \texttt{BEFORE}.} Con \texttt{AFTER} la fila ya estaría escrita y devolver \texttt{NULL} no la descartaría. Habría que borrarla después o lanzar una excepción, que revertiría también la alarma y el cambio de estado.
+
+\textbf{Rendimiento.} Tiempo de 10\,000 inserciones: sin trigger \completar[medir], con trigger \completar[medir].
+
+%=====================================================================
+\section{Entregables y criterios de evaluación}
+La siguiente lista es la \emph{Definition of Done}: todo debe estar marcado antes de la entrega compilada.
+
+\textbf{Entregables oficiales de la guía}
+\begin{itemize}[itemsep=1pt]
+  \item[$\checkmark$] \textbf{(28)} Archivos \texttt{.slx} y \texttt{.m} del gemelo digital, versionados en GitHub. --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034}}
+  \item[$\checkmark$] \textbf{(29)} Script SQL de lógica del servidor (funciones + creación de triggers). --- {\footnotesize\textit{Responsable: ETN-1000}}
+  \item[$\square$] \textbf{(30)} Informe de cierre de Fase~2 que certifique la precisión del gemelo (FIT $>95~\%$). --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034, ETN-1000}}
+\end{itemize}
+\textbf{Ubicación de los archivos.} Los programas y modelos (MATLAB/Simulink R2016a) están en
+\texttt{Entregables/ETN-902} (\texttt{gemelo\_lab5\_902.m}, \texttt{construir\_gemelo\_nivel.m},
+\texttt{gemelo\_nivel.slx} y la carpeta \texttt{Telemetria}) y en \texttt{Entregables/ETN-1034}
+(\texttt{gemelo\_lab5\_1034.m}, \texttt{construir\_gemelo\_estado.m}, \texttt{gemelo\_estado.slx} y
+\texttt{datos\_estado.mat}). Para ETN-1034 se ejecuta primero \texttt{gemelo\_lab5\_1034.m}, que
+genera \texttt{datos\_estado.mat}, y después el constructor; los CSV se leen desde la carpeta de
+ETN-902. Las figuras editables (\texttt{.fig}) están en \texttt{Recursos adicionales}.
+
+\textbf{Evidencia adicional --- ETN-902}
+\begin{itemize}[itemsep=1pt]
+  \item[$\checkmark$] Desarrollo analítico de $G(z)$ y justificación de $T_s$.
+\end{itemize}
+\textbf{Evidencia adicional --- ETN-1034}
+\begin{itemize}[itemsep=1pt]
+  \item[$\checkmark$] Tabla con los rangos de $M_C$ y $M_O$ y la conclusión de aptitud para el control por estados.
+\end{itemize}
+\textbf{Evidencia adicional --- ETN-1000}
+\begin{itemize}[itemsep=1pt]
+  \item[$\square$] Matriz de pruebas de inyección completa, con capturas.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Ponderación de la defensa (Guía 5).}
+\begin{tabularx}{\linewidth}{@{}clY@{}}
+\toprule
+Peso & Responsable & Criterio \\
+\midrule
+40~\% & ETN-902 / ETN-1034 & Fidelidad del gemelo digital frente a la planta real y justificación analítica del muestreo. \\
+30~\% & ETN-1000 & Resiliencia y control de excepciones del backend (triggers PL/pgSQL). \\
+30~\% & Todas & Rigurosidad del control de versiones en GitHub (\emph{merge} aprobado). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\input{Capitulos/cierre}
