@@ -9,65 +9,55 @@ apuntar a problemas concretos que hayan observado: ruido, saturaciones, latencia
 \begin{enumerate}
   
   \item \textbf{Identificación experimental (ETN-902):}
-  Los ensayos escalón de 22.5 y 25~Hz, realizados en lazo
-  abierto y con la válvula de descarga abierta, permitieron
-  obtener las curvas de reacción de la planta sin recorte
-  por saturación.
-  
-  La adquisición de las señales de entrada y salida se
-  realizó con un periodo de muestreo de $T_s=0.5$~s,
-  registrando la telemetría en archivos CSV.
-  
-  Mediante los métodos de Smith y Sundaresan--Krishnaswamy
-  se obtuvieron modelos de primer orden con tiempo muerto.
-  Se seleccionó el modelo de Smith para el ensayo de
-  22.5~Hz, con una ganancia estática de 0.437~cm/Hz,
-  una constante de tiempo de 236.2~s y un tiempo muerto
-  de 4.8~s. El modelo presentó un RMSE reportado de
-  0.19~cm y un FIT de 92.8~\%.
-  
-  Se recomienda repetir los ensayos bajo las mismas
-  condiciones de operación, prolongar la adquisición
-  hasta comprobar el régimen permanente y evaluar el
-  modelo con datos experimentales independientes.
-  Asimismo, se recomienda evitar la región de saturación
-  observada en los ensayos de 30 a 40~Hz.
-  
+  Los ensayos escalón de 24, 26 y 28~Hz del 12 de noviembre de 2026, realizados en lazo
+  abierto con la válvula de descarga completamente abierta, permitieron obtener las curvas de
+  reacción de la planta por debajo del techo de nivel de 24--25~cm. La telemetría se registró
+  en archivos CSV con un intervalo medio de 1.04~s.
+
+  Mediante los métodos de Smith y Sundaresan--Krishnaswamy se obtuvieron modelos de primer
+  orden con tiempo muerto. Se seleccionó el modelo de Sundaresan del ensayo de 26~Hz, el punto
+  de operación, con una ganancia de 0.735~cm/Hz, una constante de tiempo de 331.7~s y un tiempo
+  muerto de 2.4~s. El modelo presentó un RMSE de 0.22~cm y un FIT de 95.5~\%.
+
+  Se recomienda prolongar el ensayo de 28~Hz hasta el régimen permanente, porque los métodos
+  gráficos subestiman su ganancia cuando el registro se corta antes, y evitar la región por
+  encima de 28~Hz, donde el nivel no supera 24--25~cm.
+
   \item \textbf{Modelado fenomenológico y representación
   	en espacio de estados (ETN-1034):}
-  
+
   Mediante el balance de masa, la ecuación de Torricelli
   y la aproximación de la dinámica del conjunto
   variador--motor--bomba, se obtuvo un modelo no lineal
   de segundo orden, cuyos estados corresponden al nivel
   del tanque superior y a la frecuencia de salida
   del variador.
-  
-  La comparación del modelo no lineal con los datos
-  experimentales presentó valores de RMSE de 0.68 y
-  1.15~cm, con índices FIT de 77.0 y 78.5~\% para
-  los ensayos de 22.5 y 25~Hz, respectivamente.
-  
+
+  Con los parámetros ajustados por mínimos cuadrados con los escalones de 26 y 28~Hz, el
+  modelo no lineal alcanzó FIT de 96.5 y 95.6~\% (RMSE de 0.17 y 0.28~cm). En el escalón
+  reservado de 24~Hz el FIT fue de 57.8~\%, porque el modelo sobrestima el nivel por debajo de
+  26~Hz, igual que frente al mapa de equilibrios.
+
   Mediante la linealización por jacobianos alrededor
-  del punto de operación de 25~Hz se obtuvieron las
+  del punto de operación de 26~Hz ($\bar h=20.45$~cm) se obtuvieron las
   matrices $A$, $B$, $C$ y $D$. Los autovalores
-  $\lambda_1=-0.002393$~s$^{-1}$ y
-  $\lambda_2=-0.5647$~s$^{-1}$ demuestran la estabilidad
+  $\lambda_1=-0.002581$~s$^{-1}$ y
+  $\lambda_2=-0.5650$~s$^{-1}$ demuestran la estabilidad
   asintótica local del modelo linealizado.
-  
+
   Se determinó que la dinámica hidráulica es
   considerablemente más lenta que la del actuador,
   con constantes de tiempo de aproximadamente
-  418 y 1.77~s, respectivamente.
-  
+  387 y 1.77~s, respectivamente. La linealización tiene un error menor que el 3~\% para
+  variaciones de $\pm1$~Hz.
+
   Se recomienda realizar ensayos con perturbaciones
   de frecuencia de $\pm1$~Hz alrededor del punto
-  de operación de 22.5~Hz, verificar experimentalmente
-  la linealización e incorporar las restricciones
-  físicas de caudal y saturación en futuras versiones
+  de operación de 26~Hz para verificar experimentalmente
+  la linealización, e incorporar el techo de nivel en futuras versiones
   del modelo.
-  
-  \item \textbf{Estructuración física e integridad de base de datos (ETN-1000):} Se implementó exitosamente en PostgreSQL~16 el esquema físico \texttt{plantanivel} compuesto por 9 tablas normalizadas en 3FN y 10 restricciones de llave foránea con reglas \texttt{ON DELETE RESTRICT} y \texttt{ON UPDATE CASCADE}. Las pruebas de inyección y verificación confirmaron el 100\% de bloqueo ante intentos de borrado de entidades padre con registros dependientes y la propagación automática ante actualizaciones de clave, asegurando la trazabilidad temporal con precisión de milisegundos (\texttt{TIMESTAMPTZ(3)}) acorde al periodo de muestreo experimental de $0.5\text{ s}$.
+
+  \item \textbf{Estructuración física e integridad de base de datos (ETN-1000):} Se implementó exitosamente en PostgreSQL~16 el esquema físico \texttt{plantanivel} compuesto por 9 tablas normalizadas en 3FN y 10 restricciones de llave foránea con reglas \texttt{ON DELETE RESTRICT} y \texttt{ON UPDATE CASCADE}. Las pruebas de inyección y verificación confirmaron el 100\% de bloqueo ante intentos de borrado de entidades padre con registros dependientes y la propagación automática ante actualizaciones de clave, asegurando la trazabilidad temporal con precisión de milisegundos (\texttt{TIMESTAMPTZ(3)}) acorde al periodo de muestreo experimental de $\approx1\text{ s}$.
 \end{enumerate}
 
 \section*{Referencias}
@@ -128,45 +118,36 @@ informe deje solo los fragmentos que se explican.
 
 \paragraph{Registros experimentales (ETN-902).}
 
-Los archivos CSV correspondientes a los ensayos
-seleccionados para la identificación experimental son:
+Los archivos CSV usados para la identificación experimental, en
+\texttt{Entregables/ETN-902/Telemetria}, son:
 
 \begin{itemize}
-	\item \texttt{L4\_escalon\_20261006\_123706.csv}
-	(22.5~Hz).
-	\item \texttt{L4\_escalon\_20261006\_121610.csv}
-	(25~Hz).
+	\item \texttt{escalon\_24Hz\_20261112\_203628.csv} (0 $\to$ 24~Hz).
+	\item \texttt{escalon\_26Hz\_20261112\_210037.csv} (0 $\to$ 26~Hz).
+	\item \texttt{escalon\_28Hz\_20261112\_212740.csv} (0 $\to$ 28~Hz).
+	\item \texttt{mapa\_20261112\_181216\_serie.csv} y \texttt{mapa\_20261112\_181216\_equilibrios.csv} (mapa de equilibrios).
 \end{itemize}
 
 El procedimiento de identificación y comparación de
-los modelos mediante MATLAB se presenta en la tarea~3.
-
+los modelos mediante MATLAB se presenta en la tarea~3
+(\texttt{Entregables/ETN-902/lab4\_smith\_sundaresan.m}).
 
 \paragraph{Modelado en espacio de estados (ETN-1034).}
 
-Los parámetros físicos identificados para el modelo
-fenomenológico son:
+Los parámetros del modelo fenomenológico son:
 
 \begin{align*}
-	k_f &= 8.446\times10^{-3}
+	k_f &= 8.445\times10^{-3}
 	~\mathrm{cm/(s\cdot Hz)},\\
-	k_0 &= -0.07084~\mathrm{cm/s},\\
-	c &= 0.02591~\mathrm{cm^{1/2}/s},\\
-	H &= 11.11~\mathrm{cm},\\
+	k_0 &= -0.06814~\mathrm{cm/s},\\
+	c &= 0.02796~\mathrm{cm^{1/2}/s},\\
+	H &= 8.879~\mathrm{cm},\\
 	\tau_a &= 1.77~\mathrm{s}.
 \end{align*}
 
-La comparación del modelo fenomenológico con los
-datos experimentales utiliza los mismos registros
-de telemetría identificados en los anexos de ETN-902,
-evitando la duplicación de archivos.
-
-Las ecuaciones de estado, los puntos de equilibrio,
-las matrices de linealización y los resultados
-gráficos se presentan en las tareas 4 y 5.
-
-La comprobación del código de simulación con los
-registros experimentales originales queda pendiente.
+La comparación del modelo con los datos usa los mismos registros de ETN-902. El script
+\texttt{Entregables/ETN-1034/modelo\_estado\_lab4.m} calcula el equilibrio, las matrices y la
+validación, y arma el modelo Simulink en lazo abierto \texttt{modelo\_estado\_lab4.slx}.
 
 % BASE DE DATOS
 \begin{itemize}

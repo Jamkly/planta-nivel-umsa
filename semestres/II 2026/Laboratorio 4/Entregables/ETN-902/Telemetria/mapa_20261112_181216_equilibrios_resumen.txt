@@ -1,0 +1,2 @@
+No se encontro un tramo que cumpla R^2 >= 0.99 y residuo <= 0.5 cm con 4 puntos o mas.
+Prueba bajar lin_r2_min o subir lin_res_max en Configurar.

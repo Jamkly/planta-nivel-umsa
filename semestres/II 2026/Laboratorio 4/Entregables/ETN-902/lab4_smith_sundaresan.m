@@ -1,29 +1,27 @@
 %% LABORATORIO 4 - Identificacion por Smith y Sundaresan (ETN-902)
-%  Planta de nivel UMSA. Reproduce la Tabla de modelos del informe.
-%  Ejecutar desde esta carpeta (Entregables/ETN-902). Compatible con R2016a.
+%  Planta de nivel UMSA. Reproduce las Tablas de la tarea 3 del informe con los
+%  escalones del 12/11/2026. Ejecutar desde esta carpeta (Entregables/ETN-902).
+%  Compatible con R2016a.
 clear; clc; close all;
 
-archivos = {'Telemetria/L4_escalon_20261006_123706.csv', ...   % 0 -> 22.5 Hz
-            'Telemetria/L4_escalon_20261006_121610.csv'};      % 0 -> 25 Hz
+archivos = {'Telemetria/escalon_24Hz_20261112_203628.csv', ...   % 0 -> 24 Hz
+            'Telemetria/escalon_26Hz_20261112_210037.csv', ...   % 0 -> 26 Hz (modelo elegido)
+            'Telemetria/escalon_28Hz_20261112_212740.csv'};      % 0 -> 28 Hz
 p = [0.283 0.353 0.632 0.853];          % porcentajes de los dos metodos
 
 for j = 1:numel(archivos)
-    d  = readtable(archivos{j});
-    ev = d.evento;  if ~iscell(ev), ev = cellstr(num2str(ev)); end
-    i0 = find(~cellfun(@isempty, strfind(ev, 'escalon')), 1);   % instante del escalon
-    ip = find(~cellfun(@isempty, strfind(ev, 'paro')), 1);      % paro de la bomba
-    du = d.f_ref_Hz(i0);                                        % amplitud del escalon [Hz]
+    d    = readtable(archivos{j});
+    base = strcmp(d.fase, 'base');                % bomba detenida
+    ix   = strcmp(d.fase, 'escalon');             % desde el escalon
+    du   = max(d.f_ref_Hz(ix));                   % amplitud del escalon [Hz]
 
-    t  = d.t_s - d.t_s(i0);                 % tiempo desde el escalon [s]
-    y  = d.nivel_cm;                        % nivel ultrasonico [cm]
-    y0 = mean(y(t < 0));                    % nivel antes del escalon
-    ix = t >= 0 & t < t(ip);                % tramo con la bomba encendida
-    t  = t(ix);  y = y(ix);
-    yf = mean(y(t >= t(end) - 60));         % regimen: promedio del ultimo minuto
+    y0 = mean(d.nivel_cm(base));                  % nivel antes del escalon
+    t  = d.t_s(ix);  y = d.nivel_cm(ix);          % t = 0 en el escalon
+    yf = mean(y(t >= t(end) - 60));               % regimen: ultimo minuto del registro
     dy = yf - y0;
-    K  = dy/du;                             % ganancia [cm/Hz]
+    K  = dy/du;                                   % ganancia [cm/Hz]
 
-    ys = movmean(y, 5);                     % media movil de 2.5 s para leer los cruces
+    ys = movmean(y, 5);                           % media movil de ~5 s para leer los cruces
     tx = zeros(1, 4);
     for k = 1:4
         tx(k) = t(find(ys >= y0 + p(k)*dy, 1));
@@ -33,8 +31,8 @@ for j = 1:numel(archivos)
     tau = [1.5*(tx(3) - tx(1)),  0.67*(tx(4) - tx(2))];
     td  = [tx(3) - tau(1),       1.3*tx(2) - 0.29*tx(4)];
 
-    fprintf('\nEnsayo %s  (0 -> %.1f Hz)\n', archivos{j}, du);
-    fprintf('  y0 = %.2f cm   yinf = %.2f cm   K = %.3f cm/Hz\n', y0, yf, K);
+    fprintf('\nEnsayo %s  (0 -> %.0f Hz)\n', archivos{j}, du);
+    fprintf('  y0 = %.2f cm   yinf = %.2f cm   K = %.3f cm/Hz   duracion = %.0f s\n', y0, yf, K, t(end));
     fprintf('  t28.3 = %.1f  t35.3 = %.1f  t63.2 = %.1f  t85.3 = %.1f s\n', tx);
 
     figure; plot(t, y, '.', 'Color', [.6 .6 .6]); hold on; grid on
@@ -50,6 +48,7 @@ for j = 1:numel(archivos)
     end
     plot(tx, y0 + p*dy, 'ko', 'MarkerFaceColor', 'k')
     xlabel('Tiempo desde el escalon [s]'); ylabel('Nivel [cm]');
-    title(sprintf('Escalon 0 \\rightarrow %.1f Hz', du));
+    title(sprintf('Escalon 0 \\rightarrow %.0f Hz', du));
     legend('Datos', 'Smith', 'Sundaresan', 'Puntos 28.3/35.3/63.2/85.3 %', 'Location', 'southeast')
 end
+fprintf('\nModelo elegido (26 Hz, Sundaresan): G(s) = 0.735 e^(-2.4 s) / (331.7 s + 1)\n');

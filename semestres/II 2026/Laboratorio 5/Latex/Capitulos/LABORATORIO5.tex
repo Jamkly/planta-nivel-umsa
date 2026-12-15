@@ -45,9 +45,9 @@ filtro de seguridad obligatorio. Ningún grupo pasa a la Fase~3 si la simulació
 95~\% de precisión y el docente no firma la conformidad (tarea~27).
 \end{guia}
 Este laboratorio es de simulación: el gemelo digital se construye y se evalúa con telemetría
-ya registrada. Los modelos del Laboratorio~4 (octubre) quedan como antecedente; el gemelo se
-construye con los ensayos del 12 de noviembre de 2026, más recientes y con la configuración
-hidráulica actual de la planta.
+ya registrada: los mismos escalones del 12 de noviembre de 2026 con los que se identificaron
+los modelos del Laboratorio~4. Aquí esos modelos se refinan, se implementan en Simulink y se
+llevan al dominio discreto.
 
 \begin{itemize}
   \item \textbf{Ensayos usados.} Escalones 0 $\to$ 24, 0 $\to$ 26 y 0 $\to$ 28~Hz con la salida del
@@ -143,12 +143,12 @@ diferencia entre \texttt{now()} y \texttt{clock\_timestamp()} para una estampa d
 
 %=====================================================================
 \section{Planta y adquisición de datos}
-La planta, su instrumentación, el P\&ID y el programa de adquisición de los ensayos de octubre
+La planta, su instrumentación, el P\&ID y el programa de adquisición de los ensayos
 se describen en el Laboratorio~4 (secciones \emph{Descripción de la planta} y \emph{Sistema de
 adquisición de datos}); aquí no se repiten. La variable manipulada es la consigna de frecuencia
 $u=f_{ref}$ [Hz] y la controlada es el nivel $y=h$ [cm].
 
-Lo nuevo en este laboratorio son los ensayos del \textbf{12 de noviembre de 2026}: tres escalones
+Se usan los ensayos del \textbf{12 de noviembre de 2026}, los mismos del Laboratorio~4: tres escalones
 desde la bomba apagada (0~Hz) hasta 24, 26 y 28~Hz, con la salida del tanque abierta. Se
 registraron con el programa \texttt{mapa\_equilibrio.py} en su modo de escalones
 (\texttt{ESCALONES\_DESDE\_0.bat}): primero 30 muestras de línea base con la bomba detenida, luego
@@ -199,7 +199,7 @@ inferior queda cerca de la altura de succión de la bomba; por eso los escalones
 \end{enumerate}
 El auxiliar verificará el ajuste (tarea~24). Incluya una captura del diagrama de Simulink.
 \end{guia}
-\textbf{Datos usados.} Se emplean los CSV del 12 de noviembre de 2026 (24, 26 y 28~Hz) descritos en la sección de planta y adquisición. Los modelos de octubre del Laboratorio~4 quedan como antecedente.
+\textbf{Datos usados.} Se emplean los CSV del 12 de noviembre de 2026 (24, 26 y 28~Hz) descritos en la sección de planta y adquisición. En el Laboratorio~4 se identificó con ellos, por el método de Sundaresan, el modelo $G(s)=0.735\,e^{-2.4s}/(331.7\,s+1)$ a 26~Hz. Los métodos gráficos usan solo cuatro puntos de la curva y suponen que el registro llegó al régimen; aquí el modelo se refina usando todas las muestras.
 
 Se ajustó por mínimos cuadrados, mediante \texttt{fminsearch} en MATLAB R2016a, el modelo
 \[
@@ -216,7 +216,7 @@ Hz & $K$ [cm/Hz] & $\tau$ [s] & $t_d$ [s] & FIT [\%] & RMSE [cm]\\\midrule
 26 & 0.743013 & 340.101933 & 0 & 96.242 & 0.1822\\
 28 & 0.907239 & 345.831638 & 3.282070 & 96.113 & 0.2501\\\bottomrule
 \end{tabular}\end{table}
-Se propone 26 Hz como modelo nominal por su mayor FIT y ausencia de retardo identificado. Los tres ajustes son sobre sus propios registros; no constituyen validación cruzada. A 24 Hz el retardo aproxima la dinámica inicial; a 28 Hz se observa una meseta experimental cercana a 23.3 cm que el modelo no reproduce completamente.
+Se propone 26 Hz como modelo nominal por su mayor FIT y ausencia de retardo identificado, el mismo punto de operación elegido en el Laboratorio~4. Frente al modelo de Sundaresan, el ajuste por mínimos cuadrados cambia poco ($K$ de 0.735 a 0.743~cm/Hz, $\tau$ de 331.7 a 340.1~s) y sube el FIT de 95.5 a 96.2~\%. A 28~Hz la corrección es mayor ($K$ de 0.798 a 0.907~cm/Hz), porque ese registro terminó antes del régimen y los métodos gráficos subestiman su valor final. Los tres ajustes son sobre sus propios registros; no constituyen validación cruzada. A 24 Hz el retardo aproxima la dinámica inicial; a 28 Hz se observa una meseta experimental cercana a 23.3 cm que el modelo no reproduce completamente.
 
 \begin{figure}[H]\centering
 \IfFileExists{Graficos/diagrama_gemelo_nivel.png}{\includegraphics[height=.35\textheight]{Graficos/diagrama_gemelo_nivel.png}}{\fbox{Diagrama pendiente de incorporación al repositorio}}
@@ -371,7 +371,7 @@ Incluya capturas de los diagramas.
 \]
 El integrador de nivel tiene límite inferior de cero; no se impone un límite superior sin verificar la configuración hidráulica de noviembre. El modelo no implementa los paros de seguridad de la planta. Se utiliza la media de las 30 muestras de base como $h(0)$ y se supone $f_m(0)=0$. La primera consigna del escalón se mantiene desde $t=0$ y las siguientes se aplican mediante retención de orden cero.
 
-\textbf{Identificación.} Se adoptan los parámetros ajustados con los registros del 12 de noviembre de 2026 a 26 y 28~Hz, reservando el ensayo de 24~Hz para evaluar la generalización. Se mantiene $\tau_a=1.77$~s como hipótesis, sin reidentificarla. El programa versionado reproduce las simulaciones con parámetros fijos; no ejecuta nuevamente la optimización.
+\textbf{Identificación.} Se usan los parámetros identificados en el Laboratorio~4: ajustados por mínimos cuadrados con los registros del 12 de noviembre de 2026 a 26 y 28~Hz, reservando el ensayo de 24~Hz para evaluar la generalización, y $\tau_a=1.77$~s tomado de los arranques del variador. El programa versionado reproduce las simulaciones con parámetros fijos; no ejecuta nuevamente la optimización.
 \begin{table}[H]\centering
 \caption{Parámetros adoptados del modelo de estado.}\label{tab:recal1034}
 \begin{tabular}{lrl}\toprule
@@ -490,7 +490,7 @@ M_O=\begin{bmatrix}C\\CA\end{bmatrix}
 =\begin{bmatrix}1&0\\a_{11}&k_f\end{bmatrix},\qquad \det M_O=k_f\ne0.
 \]
 La presión hidrostática proporcional al nivel, $C_p=[\alpha\;\;0]$ con $\alpha\ne0$, conserva el rango. No se ha verificado experimentalmente su calibración. Con solo frecuencia, $C_f=[0\;\;1]$, el rango es uno. Con ambos estados medidos, $C=I_2$, el rango es dos.
-\begin{lstlisting}[language=Matlab,caption={Verificación estructural con las matrices recalibradas.}]
+\begin{lstlisting}[language=Matlab,caption={Verificación estructural con las matrices de 26~Hz.}]
 Mc = ctrb(A,B);
 Mo = obsv(A,[1 0]);
 rank(Mc), cond(Mc)

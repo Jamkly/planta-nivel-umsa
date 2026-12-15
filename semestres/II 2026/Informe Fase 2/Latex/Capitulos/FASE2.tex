@@ -16,8 +16,8 @@ de ambos laboratorios, certifica la precisión del gemelo frente al criterio de 
 \toprule
 Asignatura & Resultado principal & Estado \\
 \midrule
-ETN-902 & Función de transferencia identificada (Smith/Sundaresan) y gemelo FOPDT discretizado con
-  $T_s=40$~s. FIT de 95.7, 96.2 y 96.1~\% a 24, 26 y 28~Hz. & Cumple \\
+ETN-902 & Función de transferencia identificada a 26~Hz (Sundaresan, FIT 95.5~\%), refinada por
+  mínimos cuadrados y discretizada con $T_s=40$~s. FIT de 95.7, 96.2 y 96.1~\% a 24, 26 y 28~Hz. & Cumple \\
 ETN-1034 & Modelo de estado no lineal y linealizado; sistema controlable y observable con el
   sensor de nivel. FIT no lineal de 96.5 y 95.6~\% a 26 y 28~Hz; 57.8~\% en el ensayo reservado
   de 24~Hz. & Cumple parcialmente \\
@@ -49,66 +49,77 @@ estado de los triggers (entregable 29) y la matriz de pruebas de inyección.
 \end{itemize}
 
 \subsection{Ensayos realizados}
+Toda la fase se trabajó con una sola campaña, la del \textbf{12 de noviembre de 2026}, con la
+válvula de salida completamente abierta (Tabla~\ref{tab:campanas}). Los mismos archivos se usan en
+los dos laboratorios y en las tres asignaturas.
+
 \begin{table}[H]
 \centering
-\caption{Campañas experimentales de la fase.}
+\caption{Ensayos de la fase (12/11/2026, programa \texttt{mapa\_equilibrio.py}, una muestra cada 1.04~s).}
 \label{tab:campanas}
 \small
-\begin{tabularx}{\linewidth}{@{}p{1.75cm} p{4.4cm} p{3.4cm} Y@{}}
+\begin{tabularx}{\linewidth}{@{}p{5.2cm} Y@{}}
 \toprule
-Fecha & Ensayos & Programa & Uso \\
+Ensayo & Uso \\
 \midrule
-6/10/2026 & 14 escalones de 20 a 40~Hz (salida abierta y cerrada), $T_s=0.5$~s &
-  {\footnotesize\texttt{prueba\_escalon.py}} & Lab~4: identificación (22.5 y 25~Hz) y parámetros del modelo de estado \\
-12/11/2026 & Escalones 0 $\to$ 24, 26 y 28~Hz, salida abierta, $T_s\approx1.04$~s &
-  {\footnotesize\texttt{mapa\_equilibrio.py}} & Lab~5: gemelo digital y modelo de estado recalibrado \\
+Escalones 0 $\to$ 24, 26 y 28~Hz & Lab~4: Smith/Sundaresan (902) y ajuste del modelo de estado con 26 y 28~Hz, 24~Hz reservado (1034). Lab~5: gemelo digital \\
+Mapa de equilibrios de 18 a 40~Hz & Curva estática: zona útil de 22 a 28~Hz y techo de 24--25~cm desde 30~Hz \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Entre ambas campañas cambió el comportamiento hidráulico de la planta: en octubre el nivel se
-saturaba en unos 20.6~cm a partir de 30~Hz, mientras que en noviembre llegó a 23.3~cm a 28~Hz.
-Por eso el gemelo del Laboratorio~5 se construyó con los ensayos de noviembre, y los modelos de
-octubre quedan como antecedente.
+Antes, el 6 de octubre, se hicieron ensayos preliminares con otra calibración del sensor
+ultrasónico. Quedaron como respaldo en
+\nolinkurl{Laboratorio 4/Recursos adicionales/ETN-902/ensayos_preliminares_octubre} y no se usan
+en ningún resultado; de ellos solo se toma la constante del variador, $\tau_a=1.77$~s.
 
 %=====================================================================
 \section{ETN-902: identificación y gemelo digital}
 %=====================================================================
 \subsection{Identificación clásica (Laboratorio 4)}
-Con los escalones 0 $\to$ 22.5~Hz y 0 $\to$ 25~Hz se aplicaron los métodos de Smith y
-Sundaresan, que obtienen $\tau$ y $t_d$ a partir de dos instantes de la curva de reacción
-(Figura~\ref{fig:lab4}). El procedimiento paso a paso está en el Laboratorio~4, tarea~3.
+Con los tres escalones se aplicaron los métodos de Smith y Sundaresan, que obtienen $\tau$ y
+$t_d$ a partir de dos instantes de la curva de reacción (Figura~\ref{fig:lab4}). El
+procedimiento paso a paso está en el Laboratorio~4, tarea~3.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=.95\linewidth]{Graficos/lab4_curvas_reaccion.png}
-\caption{Curvas de reacción del 6/10/2026 y modelos identificados.}
+\includegraphics[width=.98\linewidth]{Graficos/lab4_curvas_reaccion.png}
+\caption{Curvas de reacción del 12/11/2026 y modelos de Smith y Sundaresan.}
 \label{fig:lab4}
 \end{figure}
 
 \begin{table}[H]
 \centering
-\caption{Modelos FOPDT del Laboratorio~4.}
+\caption{Modelos FOPDT del Laboratorio~4 (mejor método de cada ensayo).}
 \label{tab:lab4_902}
 \small
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
 Ensayo & Método & $K$ [cm/Hz] & $\tau$ [s] & $t_d$ [s] & RMSE [cm] & FIT [\%] \\
 \midrule
-0 $\to$ 22.5~Hz & Smith & 0.437 & 236.2 & 4.8 & 0.19 & 92.8 \\
-0 $\to$ 25~Hz & Sundaresan & 0.709 & 262.6 & 7.5 & 0.38 & 92.0 \\
+0 $\to$ 24~Hz & Sundaresan & 0.490 & 293.3 & 93.6 & 0.30 & 91.6 \\
+\rowcolor{gray!15} 0 $\to$ 26~Hz & Sundaresan & 0.735 & 331.7 & 2.4 & 0.22 & 95.5 \\
+0 $\to$ 28~Hz & Sundaresan & 0.798 & 228.6 & 34.4 & 0.83 & 87.1 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+Se eligió el modelo de 26~Hz, el punto de operación de la planta:
+\begin{equation}
+  G(s)=\frac{0.735\,e^{-2.4\,s}}{331.7\,s+1}~~\left[\frac{\mathrm{cm}}{\mathrm{Hz}}\right].
+\end{equation}
+A 28~Hz el registro terminó antes del régimen, por lo que los métodos gráficos subestiman su
+ganancia; a 24~Hz el retardo aparente representa el llenado inicial lento cerca del umbral de la
+bomba.
+
 \subsection{Gemelo digital y discretización (Laboratorio 5)}
-Con los ensayos de noviembre se ajustó un FOPDT por mínimos cuadrados para cada escalón y se
-implementó en Simulink con una rama continua $G(s)$ y una discreta $G(z)$ (ZOH) en paralelo
+Con los mismos ensayos se refinó cada FOPDT por mínimos cuadrados, usando todas las muestras y no
+solo cuatro puntos de la curva, y se implementó en Simulink con una rama continua $G(s)$ y una discreta $G(z)$ (ZOH) en paralelo
 (Figura~\ref{fig:gemelo902}).
 
 \begin{table}[H]
 \centering
-\caption{Modelos FOPDT del gemelo digital (12/11/2026).}
+\caption{Modelos FOPDT refinados del gemelo digital.}
 \label{tab:lab5_902}
 \small
 \begin{tabular}{@{}ccccc@{}}
@@ -121,6 +132,9 @@ Ensayo & $K$ [cm/Hz] & $\tau$ [s] & $t_d$ [s] & FIT [\%] \\
 \bottomrule
 \end{tabular}
 \end{table}
+A 26~Hz el refinamiento cambia poco el modelo del Laboratorio~4 ($K$ de 0.735 a 0.743~cm/Hz,
+$\tau$ de 331.7 a 340.1~s) y sube el FIT de 95.5 a 96.2~\%. A 28~Hz corrige la ganancia (0.798 a
+0.907~cm/Hz), porque el ajuste no necesita que el registro llegue al régimen.
 
 Con retenedor de orden cero y $T_s=40$~s (el retardo se reparte entre potencias de $z^{-1}$ y un
 término adicional del numerador):
@@ -138,7 +152,7 @@ G_{28}(z)=\frac{0.09139z+0.00771}{z(z-0.8908)}.
 \label{fig:gemelo902}
 \end{figure}
 
-\textbf{Periodo de muestreo.} Con $\tau\approx340$--$373$~s, la regla $\tau/10\le T_s\le\tau/4$
+\textbf{Periodo de muestreo.} Con $\tau\approx340$--$373$~s (modelos refinados), la regla $\tau/10\le T_s\le\tau/4$
 da un intervalo de 34 a 93~s; se adoptó $T_s=40$~s, que deja unas 8.5 muestras por constante de
 tiempo y está muy por debajo del límite de Nyquist--Shannon ($T_s<\pi\tau\approx1070$~s). El polo
 continuo $s=-1/\tau$ pasa a $z=e^{-T_s/\tau}\approx0.89$, dentro del círculo unitario.
@@ -156,27 +170,28 @@ salida $y=h$:
 
 \begin{table}[H]
 \centering
-\caption{Parámetros del modelo de estado en cada laboratorio.}
+\caption{Parámetros del modelo de estado (Laboratorio~4).}
 \label{tab:param}
 \small
-\begin{tabular}{@{}lccl@{}}
+\begin{tabular}{@{}lcl@{}}
 \toprule
-Parámetro & Lab~4 (octubre) & Lab~5 (noviembre) & Unidad \\
+Parámetro & Valor & Origen \\
 \midrule
-$k_f$ & 0.008446 & 0.008445 & cm/(s$\cdot$Hz) \\
-$k_0$ & $-0.07084$ & $-0.06814$ & cm/s \\
-$c$ & 0.02591 & 0.02796 & cm$^{1/2}$/s \\
-$H$ & 11.11 & 8.879 & cm \\
-$\tau_a$ & 1.77 & 1.77 & s \\
+$k_f$ & 0.008445~cm/(s$\cdot$Hz) & Mínimos cuadrados, escalones de 26 y 28~Hz \\
+$k_0$ & $-0.06814$~cm/s & Mismo ajuste \\
+$c$ & 0.02796~cm$^{1/2}$/s & Mismo ajuste \\
+$H$ & 8.879~cm & Mismo ajuste \\
+$\tau_a$ & 1.77~s & Arranques del variador (muestreo de 0.5~s) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-La bomba ($k_f$, $k_0$) prácticamente no cambió; lo que cambió entre campañas es la descarga
-($c$, $H$), coherente con el cambio hidráulico observado.
+El escalón de 24~Hz se reservó para comprobar si el modelo predice datos que no vio. Frente al
+mapa de equilibrios, el modelo coincide a 26~Hz (20.45 frente a 20.32~cm) y sobrestima entre
+20 y 24~Hz. El Laboratorio~5 usa estos mismos parámetros en el gemelo de Simulink.
 
 \subsection{Linealización y propiedades estructurales}
-En el equilibrio $\bar u=\bar f_m=26$~Hz, $\bar h=20.45$~cm (Laboratorio~5):
+En el equilibrio $\bar u=\bar f_m=26$~Hz, $\bar h=20.45$~cm (Laboratorios 4 y 5):
 \begin{equation}
   A=\begin{bmatrix}-0.002581 & 0.008445\\ 0 & -0.5650\end{bmatrix},\qquad
   B=\begin{bmatrix}0\\ 0.5650\end{bmatrix},\qquad C=\begin{bmatrix}1 & 0\end{bmatrix},\qquad D=0.
@@ -224,7 +239,7 @@ integradores y uno lineal con el bloque \emph{State-Space}, alimentados con la c
 \textbf{Esquema físico (Laboratorio 4, entregable 13).} Se implementó en PostgreSQL~16 el esquema
 \texttt{plantanivel} con 9 tablas normalizadas en 3FN y 10 llaves foráneas con
 \texttt{ON DELETE RESTRICT} y \texttt{ON UPDATE CASCADE}. Las estampas de tiempo usan
-\texttt{TIMESTAMPTZ(3)}, con precisión de milisegundos, suficiente para el muestreo de 0.5~s.
+\texttt{TIMESTAMPTZ(3)}, con precisión de milisegundos, suficiente para el muestreo de 1~s.
 
 \textbf{Lógica del servidor (Laboratorio 5, entregable 29).} \completar[Describir la función de verificación de límites, el trigger BEFORE INSERT, los
 umbrales usados y el resultado de la matriz de pruebas de inyección: cuántos casos y cuántos
@@ -321,7 +336,7 @@ Corriente \texttt{corriente\_A} & 0~A & 4.0~A & Paro por sobrecorriente; nominal
 \end{table}
 
 El periodo $T_s=40$~s fijado por ETN-902 es el del lazo de control; la telemetría se seguirá
-guardando a 0.5--1~s para conservar la resolución de los ensayos.
+guardando a 1~s para conservar la resolución de los ensayos.
 
 %=====================================================================
 \section{Entregables consolidados}
@@ -339,7 +354,7 @@ carpeta \texttt{semestres/II 2026}.
 N.\textsuperscript{o} & Entregable & Ubicación & Estado \\
 \midrule
 13 & Script SQL de la base física & \nolinkurl{Laboratorio 4/Entregables/ETN-1000/estructura_telemetria.sql} & $\checkmark$ \\
-14 & Telemetría cruda (CSV) & \nolinkurl{Laboratorio 4/Entregables/ETN-902/Telemetria} (octubre) y \nolinkurl{Laboratorio 5/Entregables/ETN-902/Telemetria} (noviembre) & $\checkmark$ \\
+14 & Telemetría cruda (CSV) & \nolinkurl{Laboratorio 4/Entregables/ETN-902/Telemetria} (escalones y mapa) y \nolinkurl{Laboratorio 5/Entregables/ETN-902/Telemetria} (escalones) & $\checkmark$ \\
 15 & Modelo continuo identificado & Informe del Lab~4 y \nolinkurl{Laboratorio 4/Entregables/ETN-902/lab4_smith_sundaresan.m} & $\checkmark$ \\
 28 & Gemelo digital (\texttt{.slx}, \texttt{.m}) & \nolinkurl{Laboratorio 5/Entregables/ETN-902} y \nolinkurl{ETN-1034} & $\checkmark$ \\
 29 & Script SQL de funciones y triggers & \completar & \completar \\
@@ -352,16 +367,17 @@ N.\textsuperscript{o} & Entregable & Ubicación & Estado \\
 \section{Conclusiones y paso a la Fase 3}
 %=====================================================================
 \begin{enumerate}
-  \item La planta se describe bien con un primer orden de constante de tiempo entre 236 y 373~s
-        según el punto de operación; el retardo es despreciable frente a $\tau$. Los modelos FOPDT
-        del gemelo superan el 95~\% de ajuste en los tres ensayos de noviembre.
+  \item La planta se describe bien con un primer orden: a 26~Hz, Sundaresan da
+        $G(s)=0.735\,e^{-2.4s}/(331.7s+1)$ (FIT 95.5~\%) y el refinamiento por mínimos cuadrados
+        $0.743/(340.1s+1)$ (FIT 96.2~\%). El retardo es despreciable frente a $\tau$. Los modelos
+        FOPDT del gemelo superan el 95~\% de ajuste en los tres ensayos.
   \item El periodo de muestreo de control $T_s=40$~s cumple la regla $\tau/10\le T_s\le\tau/4$ y
         deja el polo discreto en $z\approx0.89$.
   \item El modelo de estado es controlable y observable con el sensor de nivel, por lo que la
         realimentación de estados con observador es viable en la Fase~3.
   \item La no linealidad de la planta (zona muerta de la bomba y descarga tipo Torricelli) hace que
         la ganancia cambie mucho con el punto de operación: 0.52 a 0.91~cm/Hz medida desde 0~Hz, y
-        unos 3.5~cm/Hz como ganancia incremental cerca de 25~Hz. El controlador de la Fase~3 debe
+        unos 3.3--3.5~cm/Hz como ganancia incremental cerca de 26~Hz. El controlador de la Fase~3 debe
         diseñarse para un punto de operación (26~Hz) y probarse con pequeñas variaciones.
   \item \completar[Conclusión de ETN-1000 sobre los triggers y la resiliencia del backend.]
 \end{enumerate}

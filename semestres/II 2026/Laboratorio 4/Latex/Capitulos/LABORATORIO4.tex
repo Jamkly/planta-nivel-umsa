@@ -17,7 +17,7 @@ continuo de la \planta{} mediante ensayos estímulo--respuesta en lazo abierto.
 	en la frecuencia de referencia del variador, respetando los límites
 	operativos de la planta.
 	\item Registrar y exportar las señales de entrada y salida en archivos CSV,
-	con un periodo de adquisición de $T_s=0.5$~s.
+	con un periodo de adquisición de $T_s\approx1$~s.
 	\item Identificar modelos de primer orden con tiempo muerto mediante los
 	métodos de Smith y Sundaresan--Krishnaswamy, determinando la ganancia
 	estática $K$, la constante de tiempo $\tau$ y el tiempo muerto $t_d$,
@@ -67,23 +67,23 @@ El presente trabajo comprende la identificación experimental de la función de
 transferencia de la planta de nivel, así como la formulación analítica del modelo
 en espacio de estados y el ajuste de sus parámetros mediante ensayos escalón
 en \textbf{lazo abierto}.
-Los ensayos se realizaron el 6 de octubre de 2026, con la frecuencia del variador como entrada
-($u=f_{ref}$) y un periodo de adquisición de $T_s=0.5$~s, y se registraron en archivos CSV.
-Solo se emplearon los ensayos posteriores al ajuste definitivo de la calibración del sensor
-ultrasónico. Los ensayos previos presentan un desplazamiento de cero de aproximadamente 4.4~cm
-y fueron descartados.
+Los ensayos usados se realizaron el \textbf{12 de noviembre de 2026}, con la frecuencia del
+variador como entrada ($u=f_{ref}$), la válvula de salida del tanque completamente abierta y un
+intervalo medio de adquisición de 1.04~s: tres escalones desde la bomba detenida (0 $\to$ 24,
+0 $\to$ 26 y 0 $\to$ 28~Hz) y un mapa de niveles de equilibrio entre 18 y 40~Hz. Antes, el 6 de
+octubre, se hicieron ensayos preliminares con otra calibración del sensor ultrasónico; se
+conservan en \texttt{Recursos adicionales/ETN-902/ensayos\_preliminares\_octubre}, pero no se
+usan en los resultados de este informe.
 
 Por seguridad, cada escalón de frecuencia fue aprobado por el auxiliar antes del encendido y se
-limitó al rango de 20 a 40~Hz. No se trabajó cerca de la capacidad máxima del variador (50~Hz),
+limitó al rango de 18 a 40~Hz. No se trabajó cerca de la capacidad máxima del variador (50~Hz),
 porque a plena carga el motor se acerca a los 5~A y actúan las protecciones térmicas. En los
-ensayos válidos la corriente del motor en régimen permanente se mantuvo entre 2.0 y 2.6~A, con
-picos de arranque de hasta 3.3~A, siempre por debajo de su valor nominal de 3.4~A. El variador arranca el motor con una rampa de aproximadamente 6.3~Hz/s, lo que
-evita picos de corriente en el arranque.
+escalones la corriente del motor se mantuvo entre 2.05 y 2.23~A, y en el mapa de equilibrios
+no superó 2.6~A a 40~Hz, siempre por debajo de su valor nominal de 3.4~A.
 
 El programa de adquisición incorpora los siguientes paros automáticos de seguridad:
 \begin{itemize}
-  \item \textbf{Paro por nivel alto} al alcanzar 33~cm. Se activó, por ejemplo, en un ensayo con
-        la válvula de descarga cerrada.
+  \item \textbf{Paro por nivel alto} al superar el límite configurado.
   \item \textbf{Paro por sobrecorriente}, si la corriente supera 4~A durante tres muestras
         consecutivas.
   \item \textbf{Paro por pérdida de lectura} del PLC, tras cinco lecturas fallidas.
@@ -94,11 +94,12 @@ contra el funcionamiento en seco.
 
 El modelo obtenido es válido en el siguiente rango de operación:
 \begin{itemize}
-  \item Válvula de descarga abierta en la posición usada en los ensayos.
-  \item Nivel entre 0 y aproximadamente 20.5~cm. Con la válvula abierta, a partir de 30~Hz el
-        nivel se satura en ese valor.
-  \item Linealización válida para frecuencias de 20 a 25~Hz y variaciones de hasta
-        $\pm1$~Hz alrededor del punto de operación (error menor que el 5~\%).
+  \item Válvula de descarga completamente abierta.
+  \item Consigna entre 24 y 28~Hz y nivel entre 0 y unos 24~cm. Por debajo de unos 18~Hz la
+        bomba casi no eleva agua al tanque superior, y desde 30~Hz el nivel de equilibrio se queda
+        en 24--25~cm aunque se aumente la frecuencia.
+  \item Linealización válida para variaciones de hasta $\pm1$~Hz alrededor de 26~Hz (error
+        menor que el 3~\% en régimen permanente).
 \end{itemize}
 
 Las limitaciones de medición son las siguientes:
@@ -106,7 +107,7 @@ Las limitaciones de medición son las siguientes:
   \item El sensor de presión no mide niveles inferiores a 5~cm, que es la altura de su toma.
   \item El sensor ultrasónico tiene una zona ciega de 15~cm frente a su cara emisora.
 \end{itemize}
-Por ello se adoptó el sensor ultrasónico como medición principal, y el de presión solo como referencia redundante.
+Por ello se adoptó el sensor ultrasónico como medición principal.
 
 %=====================================================================
 
@@ -398,31 +399,45 @@ PostgreSQL ofrece dos tipos principales para el almacenamiento de marcas de tiem
 
 \begin{table}[H]
 \centering
-\caption{Ensayos escalón realizados el 6/10/2026 ($u$ = consigna del variador en Hz; duración = tiempo con la bomba en marcha).}
+\caption{Ensayos escalón realizados el 12/11/2026 con la salida del tanque abierta ($u$ = consigna del variador en Hz).}
 \label{tab:ensayos902}
 \small
-\begin{tabularx}{\linewidth}{@{}lcclcX@{}}
+\begin{tabularx}{\linewidth}{@{}lcccX@{}}
 \toprule
-Ensayo & $u_0$ & $u_f$ & Salida del tanque & Duración [s] & Observaciones \\
+Archivo & $u_0\to u_f$ [Hz] & Duración [s] & Nivel final [cm] & Observaciones \\
 \midrule
-\texttt{110927} & 0 & 20   & abierta & 142 & Zona muerta: el nivel no sube (0.2~cm). \\
-\texttt{123706} & 0 & 22.5 & abierta & 840 & Zona lineal, $y_\infty=9.73$~cm. \textbf{Ensayo base}. \\
-\texttt{121610} & 0 & 25   & abierta & 930 & $y_\infty=17.55$~cm. Cola lenta. \\
-\texttt{111508} & 0 & 30   & abierta & 516 & Satura en 19.8~cm. \\
-\texttt{113136} & 0 & 35   & abierta & 416 & Satura en 20.2~cm. \\
-\texttt{114511} & 0 & 40   & abierta & 233 & Satura en 20.8~cm. \\
-\texttt{115446} & 0 & 20   & cerrada & 372 & Integrador: sube 5.6~cm/min; paro automático a 33~cm. \\
-\texttt{120436} & 0 & 25   & cerrada & 154 & Sube 8.5~cm/min; no se vacía tras el paro. \\
+\texttt{escalon\_24Hz\_\ldots203628} & 0 $\to$ 24 & 1212 & 13.04 & Llenado inicial lento: la bomba trabaja cerca de su umbral. \\
+\texttt{escalon\_26Hz\_\ldots210037} & 0 $\to$ 26 & 1399 & 20.04 & Punto de operación; dura unas 4.2 constantes de tiempo. \textbf{Ensayo base}. \\
+\texttt{escalon\_28Hz\_\ldots212740} & 0 $\to$ 28 & 827 & 23.25 & Se detuvo a unas 3 constantes de tiempo, antes del régimen. \\
 \bottomrule
 \end{tabularx}
 \end{table}
-Se descartaron los ensayos de 10:38 a 10:42, hechos con la calibración antigua del ultrasónico
-(cero desplazado unos 4.4~cm), y el de 11:12, que se detuvo por pérdida de lectura del PLC.
-La salida del tanque cerrada se reconoce porque, al parar la bomba, el nivel no baja: en esos
-dos ensayos la electroválvula de descarga estaba desenergizada. Para la identificación solo se
-usan los ensayos con la salida abierta y sin saturación (22.5 y 25~Hz). El punto de 25~Hz se
-ensayó dos veces, pero con distinta condición de salida; queda pendiente repetir el escalón con
-la misma condición para comprobar la reproducibilidad. Los ensayos seleccionados duraron aproximadamente 3.55 y 3.54 constantes de tiempo de los modelos elegidos, respectivamente; por ello el promedio final es una estimación del régimen permanente y no una comprobación de equilibrio exacto.
+Cada ensayo empieza con 30 muestras de línea base con la bomba detenida (unos 30~s), aplica el
+escalón y registra hasta que el nivel se estabiliza. Además se levantó un \textbf{mapa de
+equilibrios}: el programa fija la frecuencia, espera a que la deriva del nivel sea menor que
+0.05~cm/min y pasa a la siguiente (Tabla~\ref{tab:mapa}). Los equilibrios de 18 a 36~Hz se
+estimaron por extrapolación exponencial de la parte final de cada tramo, porque el programa se
+usó en modo rápido; solo el de 40~Hz cumplió el criterio de deriva.
+
+\begin{table}[H]
+\centering
+\caption{Mapa de equilibrios del 12/11/2026 (\texttt{mapa\_20261112\_181216\_equilibrios.csv}).}
+\label{tab:mapa}
+\small
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+$u$ [Hz] & 18 & 20 & 22 & 24 & 26 & 28 & 30 & 32 & 36 & 40 \\
+\midrule
+$\bar h$ [cm] & 1.51 & 3.63 & 7.46 & 12.85 & 20.32 & 26.75 & 24.21 & 24.33 & 24.88 & 25.25 \\
+Corriente [A] & 2.08 & 2.05 & 2.05 & 2.07 & 2.13 & 2.22 & 2.28 & 2.36 & 2.52 & 2.58 \\
+\bottomrule
+\end{tabular}
+\end{table}
+La curva estática tiene tres zonas: casi sin llenado por debajo de 20~Hz, una zona útil entre
+22 y 28~Hz en la que el nivel sube con fuerza, y un techo de 24--25~cm desde 30~Hz, porque el
+tanque inferior queda cerca de la altura de succión de la bomba. El valor de 28~Hz (26.75~cm)
+es una extrapolación por encima de ese techo y debe tomarse con cautela. Por eso los escalones
+se limitaron a 24, 26 y 28~Hz.
 
 \tarea{2}{Captura de datos de la planta}
 % \begin{guia}
@@ -431,212 +446,382 @@ la misma condición para comprobar la reproducibilidad. Los ensayos seleccionado
 % adquisición. Grafique la curva de reacción con los ejes rotulados y sus unidades, y marque el
 % instante del escalón. El CSV crudo es el \textbf{entregable 14}.
 % \end{guia}
-La telemetría se registró con el programa \texttt{prueba\_escalon.py}, que lee el PLC
-MicroLogix~1100 y el variador PowerFlex~4M con un periodo de adquisición $T_s=0.5$~s. Cada
-ensayo genera un CSV con las columnas \texttt{t\_s} (tiempo), \texttt{f\_ref\_Hz} y
-\texttt{f\_salida\_Hz} (entrada), \texttt{nivel\_cm} (salida, sensor ultrasónico),
-\texttt{nivel\_presion\_cm}, \texttt{corriente\_A}, \texttt{tension\_salida\_V} y
-\texttt{evento} (escalón, arranque, paro). Los CSV crudos de todos los
-ensayos (entregable~14) están en \texttt{Entregables/ETN-902/Telemetria}; los usados para la
-identificación son \texttt{L4\_escalon\_20261006\_123706.csv} y \texttt{L4\_escalon\_20261006\_121610.csv}.
-El programa de adquisición está en \texttt{Recursos adicionales/ETN-902}. La Figura~\ref{fig:reaccion} muestra las dos curvas de reacción usadas.
+La telemetría se registró con el programa \texttt{mapa\_equilibrio.py} en su modo de escalones
+(\texttt{ESCALONES\_DESDE\_0.bat}), que lee el PLC MicroLogix~1100 por EtherNet/IP y el variador
+PowerFlex~4M por Modbus RTU en el mismo ciclo; el intervalo medio entre muestras fue de 1.04~s.
+Cada ensayo genera un CSV con las columnas \texttt{t\_s} (tiempo desde el escalón),
+\texttt{fase} (\texttt{base} o \texttt{escalon}), \texttt{f\_ref\_Hz} y \texttt{f\_salida\_Hz}
+(entrada), \texttt{corriente\_A}, \texttt{nivel\_crudo} y \texttt{nivel\_cm} (salida, sensor
+ultrasónico). Los CSV crudos (entregable~14) están en \texttt{Entregables/ETN-902/Telemetria}
+junto con el mapa de equilibrios, y el programa de adquisición en
+\texttt{Recursos adicionales/ETN-902/adquisicion\_noviembre}. La Figura~\ref{fig:reaccion}
+muestra las tres curvas de reacción.
+\pgfplotsset{every axis/.append style={/pgf/number format/1000 sep={}}}
 \pgfplotstableread{
 t h
--2 -0.10
-10 0.17
-22 0.67
-35 1.10
-47 1.44
-59 1.85
-71 2.22
-83 2.66
-95 3.13
-108 3.67
-120 4.00
-132 4.28
-144 4.55
-156 4.72
-168 4.95
-180 5.24
-193 5.32
-205 5.60
-217 5.74
-230 5.92
-242 6.16
-254 6.30
-266 6.44
-278 6.58
-290 6.73
-302 6.86
-315 6.98
-327 7.14
-339 7.28
-351 7.42
-364 7.51
-376 7.55
-388 7.66
-400 7.81
-413 7.85
-425 8.12
-437 8.01
-450 8.17
-462 8.27
-474 8.44
-486 8.44
-498 8.44
-510 8.61
-523 8.61
-535 8.69
-547 8.70
-559 9.17
-571 8.86
-583 8.97
-595 9.06
-608 9.14
-620 9.07
-632 9.11
-644 9.34
-656 9.29
-668 9.27
-680 9.30
-693 9.39
-705 9.33
-717 9.38
-729 9.62
-741 9.42
-754 9.54
-766 9.55
-778 9.49
-790 9.55
-802 9.67
-814 9.78
-826 9.79
-838 9.63
-850 8.74
-862 7.38
-874 6.00
-887 4.69
-899 3.48
-911 2.34
-923 1.24
-936 0.34
-948 0.15
-960 0.13
+-10 1.28
+1 1.30
+11 1.41
+22 1.73
+32 1.68
+43 1.76
+53 1.83
+63 1.97
+74 2.07
+84 2.21
+95 2.38
+105 2.60
+115 2.93
+126 3.11
+136 3.33
+147 3.58
+157 3.89
+167 4.29
+178 4.72
+188 4.96
+199 5.07
+209 5.33
+219 5.49
+230 5.71
+240 5.98
+251 6.18
+261 6.38
+271 6.53
+282 6.76
+292 6.97
+303 7.10
+313 7.30
+323 7.48
+334 7.65
+344 7.81
+355 8.08
+365 8.22
+375 8.36
+386 8.53
+396 8.65
+407 8.83
+417 9.06
+427 8.97
+438 9.25
+448 9.32
+459 9.43
+469 9.48
+479 9.73
+490 9.88
+500 9.98
+511 10.23
+521 10.16
+531 10.24
+542 10.39
+552 10.47
+563 10.57
+573 10.63
+583 10.76
+594 10.79
+604 10.92
+615 10.95
+625 11.06
+635 11.16
+646 11.30
+656 11.33
+667 11.40
+677 11.45
+687 11.49
+698 11.53
+708 11.62
+719 11.67
+729 11.78
+739 11.79
+750 11.84
+760 11.89
+771 11.87
+781 11.98
+791 12.01
+802 12.12
+812 12.09
+823 12.17
+833 12.20
+843 12.25
+854 12.27
+864 12.35
+875 12.36
+885 12.35
+895 12.59
+906 12.52
+916 12.45
+927 12.64
+937 12.56
+947 12.58
+958 12.66
+968 12.66
+979 12.64
+989 12.64
+999 12.68
+1010 12.76
+1020 12.81
+1031 12.74
+1041 12.82
+1051 12.90
+1062 12.83
+1072 12.89
+1083 12.87
+1093 12.97
+1103 12.92
+1114 12.93
+1124 12.97
+1135 13.00
+1145 12.97
+1155 13.01
+1166 13.05
+1176 12.99
+1187 12.99
+1197 13.06
+1207 13.11
 }\datosA
 \pgfplotstableread{
 t h
--2 -0.17
-10 0.12
-22 0.98
-34 1.83
-46 2.56
-58 3.26
-70 3.84
-82 4.50
-94 5.04
-107 5.55
-120 6.06
-132 6.56
-144 6.92
-156 7.34
-168 7.82
-180 8.15
-192 8.49
-204 8.87
-216 9.24
-228 9.62
-240 9.62
-253 10.12
-265 10.49
-277 10.83
-289 10.96
-301 11.24
-314 11.71
-326 11.73
-338 12.08
-350 12.40
-362 12.50
-374 12.76
-386 13.00
-398 13.26
-410 13.54
-422 13.69
-434 13.71
-447 13.97
-460 14.17
-472 14.37
-484 14.44
-496 14.64
-508 14.74
-520 15.06
-532 15.14
-544 15.17
-556 15.32
-568 15.46
-580 15.67
-593 15.74
-605 15.82
-617 16.01
-629 16.01
-642 16.36
-654 16.20
-666 16.37
-678 16.42
-690 16.48
-702 16.63
-714 16.75
-726 16.72
-738 16.97
-750 16.91
-762 17.06
-774 17.08
-786 17.06
-798 17.35
-810 17.36
-822 17.47
-835 17.28
-847 17.56
-860 17.55
-872 17.72
-884 17.56
-896 17.53
-908 17.82
-921 17.38
-933 17.08
-945 15.49
-958 13.94
-970 12.33
-982 10.83
-994 9.41
-1006 7.94
-1018 6.57
-1031 5.21
-1043 4.02
-1056 2.77
-1068 1.66
-1080 0.60
-1092 0.20
-1104 0.08
+-10 0.92
+1 0.94
+11 1.56
+22 2.15
+32 2.77
+43 3.33
+53 3.78
+63 4.38
+74 5.00
+84 5.50
+95 6.00
+105 6.34
+115 6.75
+126 7.11
+136 7.58
+147 7.88
+157 8.23
+167 8.56
+178 8.89
+188 9.27
+199 9.43
+209 9.92
+219 10.16
+230 10.46
+240 10.74
+251 11.01
+261 11.32
+271 11.61
+282 11.74
+292 12.06
+303 12.30
+313 12.63
+323 12.78
+334 12.92
+344 13.23
+355 13.51
+365 13.66
+375 13.81
+386 14.01
+396 14.26
+407 14.40
+417 14.58
+427 14.71
+438 14.82
+448 15.10
+459 15.28
+469 15.33
+479 15.47
+490 15.74
+500 15.67
+511 15.80
+521 15.99
+531 16.04
+542 16.20
+552 16.29
+563 16.37
+573 16.55
+583 16.60
+594 16.70
+604 16.79
+615 16.87
+625 17.07
+635 17.07
+646 17.18
+656 17.29
+667 17.42
+677 17.49
+687 17.49
+698 17.61
+708 17.69
+719 17.84
+729 17.81
+739 17.88
+750 18.06
+760 18.05
+771 18.20
+781 18.15
+791 18.20
+802 18.37
+812 18.33
+823 18.52
+833 18.46
+843 18.61
+854 18.70
+864 18.59
+875 18.70
+885 18.75
+895 18.73
+906 19.13
+916 18.89
+927 18.87
+937 19.07
+947 18.95
+958 19.00
+968 19.20
+979 19.07
+989 19.17
+999 19.14
+1010 19.16
+1020 19.21
+1031 19.32
+1041 19.38
+1051 19.34
+1062 19.35
+1072 19.31
+1083 19.45
+1093 19.48
+1103 19.53
+1114 19.59
+1124 19.55
+1135 19.62
+1145 19.61
+1155 19.63
+1166 19.61
+1176 19.57
+1187 19.71
+1197 19.72
+1207 19.88
+1218 19.81
+1228 19.77
+1239 19.80
+1249 20.08
+1259 19.83
+1270 19.88
+1280 19.97
+1291 19.96
+1301 19.94
+1311 19.94
+1322 19.99
+1332 20.08
+1343 20.00
+1353 20.00
+1363 20.04
+1374 19.99
+1384 20.11
+1395 20.06
 }\datosB
+\pgfplotstableread{
+t h
+-10 0.92
+1 0.86
+11 1.58
+22 2.22
+32 2.74
+43 3.63
+53 4.30
+63 5.05
+74 5.82
+84 6.38
+95 6.98
+105 7.50
+115 8.06
+126 8.55
+136 8.99
+147 9.63
+157 10.07
+167 10.47
+178 10.90
+188 11.45
+199 11.75
+209 12.19
+219 12.62
+230 13.05
+240 13.38
+251 13.72
+261 14.09
+271 14.43
+282 14.82
+292 15.14
+303 15.48
+313 15.77
+323 16.18
+334 16.41
+344 16.76
+355 17.15
+365 17.30
+375 17.55
+386 17.79
+396 18.02
+407 18.31
+417 18.85
+427 18.84
+438 19.36
+448 19.44
+459 19.44
+469 19.67
+479 19.95
+490 20.11
+500 20.31
+511 20.57
+521 20.67
+531 20.95
+542 20.98
+552 21.45
+563 21.63
+573 21.59
+583 21.79
+594 22.11
+604 21.98
+615 22.16
+625 22.31
+635 22.44
+646 22.55
+656 22.71
+667 22.74
+677 23.05
+687 23.00
+698 23.17
+708 23.21
+719 23.32
+729 23.35
+739 23.36
+750 23.43
+760 23.40
+771 23.33
+781 23.26
+791 23.30
+802 23.27
+812 23.22
+823 23.14
+}\datosC
 \begin{figure}[H]
   \centering
 \begin{tikzpicture}
-\begin{axis}[width=.92\linewidth,height=5.2cm,xmin=-20,xmax=1110,ymin=-1,ymax=20,
+\begin{axis}[width=.92\linewidth,height=5.4cm,xmin=-30,xmax=1420,ymin=-1,ymax=25,xtick={0,200,...,1400},
   ylabel={Nivel $h$ [cm]},xticklabels={},grid=both,grid style={gray!20},
-  legend style={font=\footnotesize,at={(0.6,0.04)},anchor=south}]
+  legend style={font=\footnotesize,at={(0.98,0.04)},anchor=south east}]
 \addplot[blue,thick] table[x=t,y=h] {\datosA};
 \addplot[red!80!black,thick] table[x=t,y=h] {\datosB};
-\draw[dashed,gray] (axis cs:0,-1)--(axis cs:0,20);
-\legend{Ensayo \texttt{123706} (22.5~Hz),Ensayo \texttt{121610} (25~Hz)}
+\addplot[green!50!black,thick] table[x=t,y=h] {\datosC};
+\draw[dashed,gray] (axis cs:0,-1)--(axis cs:0,25);
+\legend{Escalón a 24~Hz,Escalón a 26~Hz,Escalón a 28~Hz}
 \end{axis}
-\begin{axis}[at={(0,-0.4cm)},anchor=north west,width=.92\linewidth,height=3.4cm,xmin=-20,xmax=1110,ymin=-2,ymax=28,
+\begin{axis}[at={(0,-0.4cm)},anchor=north west,width=.92\linewidth,height=3.4cm,xmin=-30,xmax=1420,ymin=-2,ymax=32,xtick={0,200,...,1400},
   xlabel={Tiempo desde el escalón [s]},ylabel={$u$ [Hz]},grid=both,grid style={gray!20}]
-\addplot[blue,thick,const plot] coordinates {(-20,0) (0,0) (0,22.5) (840,22.5) (840,0) (1110,0)};
-\addplot[red!80!black,thick,const plot] coordinates {(-20,0) (0,0) (0,25) (930,25) (930,0) (1110,0)};
-\draw[dashed,gray] (axis cs:0,-2)--(axis cs:0,28);
+\addplot[blue,thick,const plot] coordinates {(-30,0) (0,0) (0,24) (1212,24)};
+\addplot[red!80!black,thick,const plot] coordinates {(-30,0) (0,0) (0,26) (1399,26)};
+\addplot[green!50!black,thick,const plot] coordinates {(-30,0) (0,0) (0,28) (827,28)};
+\draw[dashed,gray] (axis cs:0,-2)--(axis cs:0,32);
 \end{axis}
 \end{tikzpicture}
-  \caption{Curvas de reacción con la salida del tanque abierta: nivel (ultrasónico, media móvil de 5 muestras) y consigna del variador. La línea discontinua marca el escalón; la caída final es el vaciado tras el paro.}
+  \caption{Curvas de reacción del 12/11/2026 con la salida del tanque abierta: nivel (ultrasónico, media móvil de 5 muestras) y consigna del variador. La línea discontinua marca el escalón.}
   \label{fig:reaccion}
 \end{figure}
 
@@ -709,9 +894,9 @@ puede explicarse con un punto concreto de la gráfica.
 \begin{enumerate}[itemsep=1pt]
   \item \textbf{Instante del escalón ($t=0$):} la fila del CSV con el evento \texttt{escalon}.
   \item \textbf{Nivel inicial $y_0$:} promedio del nivel antes del escalón.
-  \item \textbf{Nivel final $y_\infty$:} promedio del último minuto antes del paro de la bomba.
+  \item \textbf{Nivel final $y_\infty$:} promedio del último minuto del registro.
   \item \textbf{Ganancia:} $K=\Delta y/\Delta u=(y_\infty-y_0)/\Delta u$.
-  \item \textbf{Suavizado:} media móvil de 5 muestras (2.5~s) para que el ruido del sensor no
+  \item \textbf{Suavizado:} media móvil de 5 muestras (unos 5~s) para que el ruido del sensor no
         adelante los cruces. Es mucho menor que $\tau$, así que no deforma la curva.
   \item \textbf{Niveles objetivo:} $y_p=y_0+p\,\Delta y$ para $p=$ 28.3, 35.3, 63.2 y 85.3~\%.
   \item \textbf{Instantes:} primer tiempo en que la curva suavizada alcanza cada $y_p$.
@@ -727,16 +912,16 @@ puede explicarse con un punto concreto de la gráfica.
 \caption{Valores leídos de cada ensayo.}
 \label{tab:paso1}
 \small
-\begin{tabular}{@{}lcc@{}}
+\begin{tabular}{@{}lccc@{}}
 \toprule
-Magnitud & Ensayo \texttt{123706} & Ensayo \texttt{121610} \\
+Magnitud & 24~Hz & 26~Hz & 28~Hz \\
 \midrule
-Escalón $\Delta u$ [Hz] & 0 $\to$ 22.5 & 0 $\to$ 25 \\
-Nivel inicial $y_0$ [cm] & $-0.10$ & $-0.18$ \\
-Nivel final $y_\infty$ [cm] & 9.73 & 17.55 \\
-Cambio $\Delta y=y_\infty-y_0$ [cm] & 9.83 & 17.73 \\
-Ganancia $K=\Delta y/\Delta u$ [cm/Hz] & \textbf{0.437} & \textbf{0.709} \\
-Duración con la bomba encendida [s] & 840 & 930 \\
+Escalón $\Delta u$ [Hz] & 0 $\to$ 24 & 0 $\to$ 26 & 0 $\to$ 28 \\
+Nivel inicial $y_0$ [cm] & 1.28 & 0.92 & 0.92 \\
+Nivel final $y_\infty$ [cm] & 13.04 & 20.04 & 23.25 \\
+Cambio $\Delta y=y_\infty-y_0$ [cm] & 11.76 & 19.12 & 22.33 \\
+Ganancia $K=\Delta y/\Delta u$ [cm/Hz] & \textbf{0.490} & \textbf{0.735} & \textbf{0.798} \\
+Duración del registro [s] & 1212 & 1399 & 827 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -748,16 +933,16 @@ Figura~\ref{fig:puntos}).
 \caption{Nivel que corresponde a cada porcentaje y primer instante en que la curva lo alcanza.}
 \label{tab:paso2}
 \small
-\begin{tabular}{@{}ccccc@{}}
+\begin{tabular}{@{}ccccccc@{}}
 \toprule
- & \multicolumn{2}{c}{Ensayo \texttt{123706} (22.5~Hz)} & \multicolumn{2}{c}{Ensayo \texttt{121610} (25~Hz)} \\
-\cmidrule(lr){2-3}\cmidrule(l){4-5}
-Porcentaje & $y_p=y_0+p\,\Delta y$ [cm] & $t_p$ [s] & $y_p$ [cm] & $t_p$ [s] \\
+ & \multicolumn{2}{c}{24~Hz} & \multicolumn{2}{c}{26~Hz} & \multicolumn{2}{c}{28~Hz} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Porcentaje & $y_p$ [cm] & $t_p$ [s] & $y_p$ [cm] & $t_p$ [s] & $y_p$ [cm] & $t_p$ [s] \\
 \midrule
-28.3~\% & 2.68 & 83.5  & 4.84  & 89.0 \\
-35.3~\% & 3.37 & 99.5  & 6.08  & 120.0 \\
-63.2~\% & 6.11 & 241.0 & 11.03 & 291.5 \\
-85.3~\% & 8.29 & 459.0 & 14.95 & 512.0 \\
+28.3~\% & 4.61 & 173.6 & 6.33 & 105.0 & 7.24 & 100.8 \\
+35.3~\% & 5.43 & 218.4 & 7.67 & 144.5 & 8.80 & 132.0 \\
+63.2~\% & 8.71 & 401.4 & 13.00 & 332.8 & 15.03 & 287.0 \\
+85.3~\% & 11.31 & 656.2 & 17.23 & 639.5 & 19.97 & 473.2 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -765,29 +950,29 @@ Porcentaje & $y_p=y_0+p\,\Delta y$ [cm] & $t_p$ [s] & $y_p$ [cm] & $t_p$ [s] \\
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}
-\begin{axis}[width=.92\linewidth,height=6cm,xmin=-20,xmax=860,ymin=-1,ymax=11,
+\begin{axis}[width=.92\linewidth,height=6cm,xmin=-30,xmax=1420,ymin=-1,ymax=22,xtick={0,200,...,1400},
   xlabel={Tiempo desde el escalón [s]},ylabel={Nivel $h$ [cm]},grid=both,grid style={gray!20},
   legend style={font=\footnotesize,at={(0.98,0.04)},anchor=south east}]
-\addplot[only marks,mark=*,mark size=0.7pt,gray] table[x=t,y=h,restrict x to domain=-20:840] {\datosA};
-\addlegendentry{Datos, ensayo \texttt{123706}}
-\draw[densely dotted,black!60] (axis cs:-20,9.73)--(axis cs:860,9.73) node[pos=0.03,above,font=\scriptsize]{$y_\infty=9.73$};
-\draw[dashed,blue] (axis cs:-20,2.68)--(axis cs:83.5,2.68)--(axis cs:83.5,-1);
-\fill[blue] (axis cs:83.5,2.68) circle (2pt);
-\node[blue,font=\scriptsize,anchor=south east] at (axis cs:83.5,2.68) {28.3\,\%};
-\draw[dashed,red!80!black] (axis cs:-20,3.37)--(axis cs:99.5,3.37)--(axis cs:99.5,-1);
-\fill[red!80!black] (axis cs:99.5,3.37) circle (2pt);
-\node[red!80!black,font=\scriptsize,anchor=south east] at (axis cs:99.5,3.37) {35.3\,\%};
-\draw[dashed,blue] (axis cs:-20,6.11)--(axis cs:241,6.11)--(axis cs:241,-1);
-\fill[blue] (axis cs:241,6.11) circle (2pt);
-\node[blue,font=\scriptsize,anchor=south east] at (axis cs:241,6.11) {63.2\,\%};
-\draw[dashed,red!80!black] (axis cs:-20,8.29)--(axis cs:459,8.29)--(axis cs:459,-1);
-\fill[red!80!black] (axis cs:459,8.29) circle (2pt);
-\node[red!80!black,font=\scriptsize,anchor=south east] at (axis cs:459,8.29) {85.3\,\%};
+\addplot[only marks,mark=*,mark size=0.7pt,gray] table[x=t,y=h] {\datosB};
+\addlegendentry{Datos, escalón de 26~Hz}
+\draw[densely dotted,black!60] (axis cs:-30,20.04)--(axis cs:1420,20.04) node[pos=0.06,above,font=\scriptsize]{$y_\infty=20.04$};
+\draw[dashed,blue] (axis cs:-30,6.33)--(axis cs:105.0,6.33)--(axis cs:105.0,-1);
+\fill[blue] (axis cs:105.0,6.33) circle (2pt);
+\node[blue,font=\scriptsize,anchor=south east] at (axis cs:105.0,6.33) {28.3\,\%};
+\draw[dashed,red!80!black] (axis cs:-30,7.67)--(axis cs:144.5,7.67)--(axis cs:144.5,-1);
+\fill[red!80!black] (axis cs:144.5,7.67) circle (2pt);
+\node[red!80!black,font=\scriptsize,anchor=south east] at (axis cs:144.5,7.67) {35.3\,\%};
+\draw[dashed,blue] (axis cs:-30,13.00)--(axis cs:332.8,13.00)--(axis cs:332.8,-1);
+\fill[blue] (axis cs:332.8,13.00) circle (2pt);
+\node[blue,font=\scriptsize,anchor=south east] at (axis cs:332.8,13.00) {63.2\,\%};
+\draw[dashed,red!80!black] (axis cs:-30,17.23)--(axis cs:639.5,17.23)--(axis cs:639.5,-1);
+\fill[red!80!black] (axis cs:639.5,17.23) circle (2pt);
+\node[red!80!black,font=\scriptsize,anchor=south east] at (axis cs:639.5,17.23) {85.3\,\%};
 \addlegendimage{blue,mark=*,only marks}\addlegendentry{Puntos de Smith (28.3 y 63.2~\%)}
 \addlegendimage{red!80!black,mark=*,only marks}\addlegendentry{Puntos de Sundaresan (35.3 y 85.3~\%)}
 \end{axis}
 \end{tikzpicture}
-\caption{Lectura gráfica de los cuatro instantes sobre la curva de reacción de 22.5~Hz.}
+\caption{Lectura gráfica de los cuatro instantes sobre la curva de reacción de 26~Hz.}
 \label{fig:puntos}
 \end{figure}
 
@@ -801,21 +986,26 @@ Porcentaje & $y_p=y_0+p\,\Delta y$ [cm] & $t_p$ [s] & $y_p$ [cm] & $t_p$ [s] \\
 \toprule
 Ensayo & Método & $\tau$ [s] & $t_d$ [s] \\
 \midrule
-22.5~Hz & Smith      & $1.5\,(241.0-83.5)=236.3$  & $241.0-236.3=4.8$ \\
-22.5~Hz & Sundaresan & $0.67\,(459.0-99.5)=240.9$ & $1.3(99.5)-0.29(459.0)=-3.8\to0$ \\
+24~Hz & Smith      & $1.5\,(401.4-173.6)=341.6$ & $401.4-341.6=59.8$ \\
+24~Hz & Sundaresan & $0.67\,(656.2-218.4)=293.3$ & $1.3(218.4)-0.29(656.2)=93.6$ \\
 \midrule
-25~Hz & Smith      & $1.5\,(291.5-89.0)=303.8$   & $291.5-303.8=-12.3\to0$ \\
-25~Hz & Sundaresan & $0.67\,(512.0-120.0)=262.6$ & $1.3(120.0)-0.29(512.0)=7.5$ \\
+26~Hz & Smith      & $1.5\,(332.8-105.0)=341.7$ & $332.8-341.7=-8.9\to0$ \\
+26~Hz & Sundaresan & $0.67\,(639.5-144.5)=331.7$ & $1.3(144.5)-0.29(639.5)=2.4$ \\
+\midrule
+28~Hz & Smith      & $1.5\,(287.0-100.8)=279.2$ & $287.0-279.2=7.8$ \\
+28~Hz & Sundaresan & $0.67\,(473.2-132.0)=228.6$ & $1.3(132.0)-0.29(473.2)=34.4$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 Un $t_d$ negativo significa que la curva arranca \emph{antes} de lo que predice un FOPDT con
 esa $\tau$; físicamente quiere decir que el retardo es despreciable frente a la constante de
-tiempo, y se toma $t_d=0$.
+tiempo, y se toma $t_d=0$. A 24~Hz los dos métodos dan un retardo aparente de 60 a 94~s: la
+bomba trabaja cerca de su umbral y el nivel tarda en empezar a subir, de modo que ese retardo
+representa el llenado inicial lento y no un tiempo de transporte.
 
 \textbf{Paso 4. Comparación con los datos.} Cada modelo se simula con la
-ecuación~\eqref{eq:fopdt} entre el escalón y el paro, y se compara con el nivel medido $y_i$
-mediante
+ecuación~\eqref{eq:fopdt} desde el escalón hasta el final del registro, y se compara con el
+nivel medido $y_i$ mediante
 \begin{equation}
   \mathrm{RMSE}=\sqrt{\frac{1}{N}\sum_{i=1}^{N}(y_i-\hat y_i)^2},\qquad
   \mathrm{FIT}=100\left(1-\frac{\lVert y-\hat y\rVert}{\lVert y-\bar y\rVert}\right)~[\%].
@@ -826,14 +1016,15 @@ Los resultados están en la Tabla~\ref{tab:modelos902}.
 
 \textbf{Reproducción.} Todo el cálculo está en el script \texttt{lab4\_smith\_sundaresan.m}
 (carpeta \texttt{Entregables/ETN-902}), que lee los CSV de \texttt{Entregables/ETN-902/Telemetria}
-y reproduce exactamente los valores de las Tablas~\ref{tab:paso1} a~\ref{tab:modelos902}. Su
+y reproduce los valores de las Tablas~\ref{tab:paso1} a~\ref{tab:modelos902}. Su
 parte central es:
 \begin{lstlisting}[language=Matlab,caption={Núcleo del script \texttt{lab4\_smith\_sundaresan.m}.}]
-t  = d.t_s - d.t_s(i0);            % tiempo desde el escalon
-y0 = mean(y(t < 0));               % nivel antes del escalon
-yf = mean(y(t >= t(end) - 60));    % ultimo minuto antes del paro
+base = strcmp(d.fase, 'base');  ix = strcmp(d.fase, 'escalon');
+y0 = mean(d.nivel_cm(base));       % nivel antes del escalon
+t  = d.t_s(ix);  y = d.nivel_cm(ix);
+yf = mean(y(t >= t(end) - 60));    % ultimo minuto del registro
 dy = yf - y0;   K = dy/du;
-ys = movmean(y, 5);                % suavizado de 2.5 s
+ys = movmean(y, 5);                % suavizado de unos 5 s
 for k = 1:4                        % p = [0.283 0.353 0.632 0.853]
     tx(k) = t(find(ys >= y0 + p(k)*dy, 1));
 end
@@ -847,26 +1038,39 @@ td  = [tx(3)-tau(1),       1.3*tx(2)-0.29*tx(4)];
 \label{tab:modelos902}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-Método & $K$ & $\tau$ [s] & $t_d$ [s] & RMSE & FIT [\%] \\
+Método & $K$ & $\tau$ [s] & $t_d$ [s] & RMSE [cm] & FIT [\%] \\
 \midrule
-Smith, 22.5~Hz & 0.437 & 236.2 & 4.8 & 0.19 & 92.8 \\
-Sundaresan, 22.5~Hz & 0.437 & 240.9 & $-3.8\to0$ & 0.19 & 92.7 \\
+Smith, 24~Hz & 0.490 & 341.6 & 59.8 & 0.33 & 90.7 \\
+Sundaresan, 24~Hz & 0.490 & 293.3 & 93.6 & 0.30 & 91.6 \\
 \midrule
-Smith, 25~Hz & 0.709 & 303.7 & $-12.2\to0$ & 0.65 & 86.4 \\
-Sundaresan, 25~Hz & 0.709 & 262.6 & 7.5 & 0.38 & 92.0 \\
+Smith, 26~Hz & 0.735 & 341.7 & $-8.9\to0$ & 0.26 & 94.7 \\
+\rowcolor{gray!15} Sundaresan, 26~Hz & 0.735 & 331.7 & 2.4 & 0.22 & 95.5 \\
+\midrule
+Smith, 28~Hz & 0.798 & 279.2 & 7.8 & 0.99 & 84.6 \\
+Sundaresan, 28~Hz & 0.798 & 228.6 & 34.4 & 0.83 & 87.1 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Modelo elegido.} En el ensayo de 22.5~Hz, el más cercano a la zona lineal, los dos
-métodos coinciden ($\tau$ difiere en un 2~\% y el FIT en 0.1 puntos). Se adopta el de Smith
-por su FIT ligeramente superior y porque su retardo no sale negativo; la diferencia entre ambos es pequeña:
+\textbf{Modelo elegido.} Se elige el ensayo de 26~Hz, que es el punto de operación de la planta
+(nivel de equilibrio de unos 20~cm, en el centro de la zona útil) y el único que dura más de
+cuatro constantes de tiempo. En él los dos métodos coinciden: $\tau$ difiere en un 3~\% y el FIT
+en 0.8 puntos. Se adopta el de Sundaresan, porque tiene el mayor FIT (95.5~\%) y su retardo no
+sale negativo:
 \begin{equation}
-  \boxed{G(s)=\frac{0.437\,e^{-4.8\,s}}{236.2\,s+1}\quad\left[\frac{\mathrm{cm}}{\mathrm{Hz}}\right]}
+  \boxed{G(s)=\frac{0.735\,e^{-2.4\,s}}{331.7\,s+1}\quad\left[\frac{\mathrm{cm}}{\mathrm{Hz}}\right]}
+  \label{eq:Gelegida}
 \end{equation}
-En el ensayo de 25~Hz el de Sundaresan es claramente mejor (FIT 92.0~\% frente a 86.4~\%),
-La diferencia entre las constantes de tiempo muestra que, a 25~Hz, la curva ya no es un primer
-orden puro: cada método la ajusta según los dos puntos que usa.
+El retardo de 2.4~s es despreciable frente a la constante de tiempo y está dentro de la
+resolución del muestreo. Este es el modelo que se refina en el Laboratorio~5 por mínimos
+cuadrados y se lleva al dominio discreto.
+
+Los otros dos ensayos sirven para ver cómo cambia la planta con el punto de operación. A 24~Hz
+la ganancia es menor y aparece el retardo aparente del llenado inicial; a 28~Hz el registro se
+cortó a unas 3 constantes de tiempo, antes de llegar al régimen, así que su $y_\infty$ y su
+ganancia están subestimados y su FIT es bajo (85--87~\%): los métodos gráficos suponen que la
+curva ya llegó a su valor final. En el Laboratorio~5 el ajuste por mínimos cuadrados no necesita
+esa suposición y corrige ese ensayo.
 
 %=====================================================================
 
@@ -950,7 +1154,7 @@ independiente del nivel, dado que este varía solo unos 20~cm.
 $H$ es la columna de agua equivalente de la tubería de descarga. Se incluye porque el vaciado
 medido es casi lineal y no se detiene cuando $h\to0$. El término $k_0<0$ representa la altura
 estática que la bomba debe vencer. La aproximación afín predice caudal nulo en
-$f_{min}=-k_0/k_f\approx8.39$~Hz; por debajo de ese valor no debe interpretarse
+$f_{min}=-k_0/k_f\approx8.1$~Hz; por debajo de ese valor no debe interpretarse
 el caudal negativo como flujo físico. Este umbral de la bomba no equivale al
 umbral de llenado neto del tanque con descarga abierta.
 
@@ -975,23 +1179,26 @@ sensor ultrasónico como salida:
 y = x_1 }
 \end{equation}
 Las ecuaciones describen la región interior de operación con descarga abierta.
-Para una simulación físicamente admisible fuera de esa región se propone
-limitar $q_{in}=\max(0,k_f x_2+k_0)$ e impedir que $\dot h<0$ cuando $h=0$.
-El nivel observado de saturación, aproximadamente 20.5~cm, no está incorporado
-en las ecuaciones anteriores; su modelado requiere caracterizar el mecanismo
-de limitación.
+Para una simulación físicamente admisible fuera de esa región se
+limita $q_{in}=\max(0,k_f x_2+k_0)$ y se impide que $\dot h<0$ cuando $h=0$.
+El techo de nivel observado desde 30~Hz, de 24--25~cm, no está incorporado
+en las ecuaciones anteriores; su modelado requiere caracterizar la succión de la bomba.
 
-\textbf{Parámetros identificados.} Los parámetros se ajustaron por mínimos cuadrados con los
-ensayos del 6/10/2026 (Tabla~\ref{tab:param1034}). En los vaciados con la bomba apagada se
-minimizó $\sum_i[\dot h_i+c\sqrt{h_i+H}]^2$ para obtener $c$ y $H$; en los llenados
-con la descarga cerrada (sin caudal de salida), $\sum_i[\dot h_i-k_f f_{m,i}-k_0]^2$ para obtener
-$k_f$ y $k_0$; y para el
-actuador, el error entre la frecuencia de salida registrada y la respuesta de primer orden a la
-consigna, para obtener $\tau_a$. Los CSV están en \texttt{Entregables/ETN-902/Telemetria}. El script
-\texttt{Entregables/ETN-1034/modelo\_estado\_lab4.m} calcula el equilibrio, las matrices
-$A$, $B$, $C$, $D$ y $G(s)$, arma el modelo Simulink en lazo abierto
-(\texttt{modelo\_estado\_lab4.slx}, con los subsistemas no lineal y lineal) y genera las
-figuras de validación de esta sección.
+\textbf{Parámetros identificados.} Con los ensayos del 12/11/2026 la planta no se vació ni se
+llenó con la descarga cerrada, así que los parámetros no se pueden separar ensayo por ensayo.
+Se ajustaron todos juntos por mínimos cuadrados: con \texttt{fminsearch} se buscaron los
+valores de $k_f$, $k_0$, $c$ y $H$ que minimizan
+\begin{equation}
+  J=\sum_{u\in\{26,\,28\}}\;\sum_i\big[h_i-\hat h_i(k_f,k_0,c,H)\big]^2 ,
+\end{equation}
+donde $\hat h_i$ es el nivel que da el modelo no lineal simulado con la consigna registrada en
+cada ensayo. El escalón de 24~Hz se \textbf{reservó}: no entra en el ajuste y sirve para ver si
+el modelo predice datos que no vio. Para que $k_f$, $c$ y $H$ resulten positivos y $k_0$
+negativo, la búsqueda se hizo sobre sus logaritmos. La constante del variador $\tau_a$ no se
+puede ajustar con estos datos (una muestra cada 1.04~s, menos de una por constante de tiempo);
+se tomó de los arranques registrados cada 0.5~s en los ensayos preliminares de octubre, ya que
+la rampa del variador no depende de la condición hidráulica. Los valores están en la
+Tabla~\ref{tab:param1034}.
 \begin{table}[H]
 \centering
 \caption{Parámetros del modelo de estado.}
@@ -999,29 +1206,52 @@ figuras de validación de esta sección.
 \small
 \begin{tabularx}{\textwidth}{@{}l l Y@{}}
 \toprule
-Parámetro & Valor & Ensayos usados \\
+Parámetro & Valor & Origen \\
 \midrule
-$c$ & $0.02591$ cm$^{1/2}$/s & Vaciados con la bomba apagada, después de llenar a 22.5, 25, 30, 35 y 40 Hz \\
-$H$ & $11.11$ cm & Los mismos vaciados \\
-$k_f$ & $8.446\times10^{-3}$ cm/(s$\cdot$Hz) & Llenados a 20 a 40 Hz (con válvula abierta y cerrada) \\
-$k_0$ & $-0.07084$ cm/s ($f_{min}=8.4$ Hz) & Los mismos llenados \\
-$\tau_a$ & $1.77$ s & Arranques del variador a 20 a 40 Hz \\
+$k_f$ & $8.445\times10^{-3}$ cm/(s$\cdot$Hz) & Mínimos cuadrados con los escalones de 26 y 28~Hz \\
+$k_0$ & $-0.06814$ cm/s ($f_{min}=8.1$~Hz) & Mismo ajuste \\
+$c$ & $0.02796$ cm$^{1/2}$/s & Mismo ajuste \\
+$H$ & $8.879$ cm & Mismo ajuste \\
+$\tau_a$ & $1.77$ s & Arranques del variador (muestreo de 0.5~s) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Al simular el modelo con la consigna registrada en los ensayos con salida abierta dentro del
-rango de validez (22.5 y 25~Hz), el error RMS frente al nivel medido es de 0.68 y 1.15~cm
-(sección de resultados).
+El mínimo de $J$ es poco pronunciado en la dirección en que $c$ y $H$ cambian juntos: valores
+algo distintos de ese par dan casi el mismo error. Por eso los parámetros deben leerse como un
+conjunto que reproduce la planta en la zona de 24--28~Hz, no como mediciones independientes de
+cada constante física.
+
+\textbf{Comprobación con el mapa de equilibrios.} Con $\dot x=0$ el modelo predice el nivel de
+equilibrio de cada frecuencia (ecuación siguiente). La Tabla~\ref{tab:estatica} lo compara con
+el mapa medido, que no se usó en el ajuste.
+\begin{table}[H]
+\centering
+\caption{Nivel de equilibrio: mapa medido frente al modelo.}
+\label{tab:estatica}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+$u$ [Hz] & 18 & 20 & 22 & 24 & 26 & 28 \\
+\midrule
+Mapa medido [cm] & 1.51 & 3.63 & 7.46 & 12.85 & 20.32 & 26.75$^{*}$ \\
+Modelo [cm] & 0.12 & 4.11 & 8.83 & 14.28 & 20.45 & 27.36 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize $^{*}$ Extrapolado por encima del techo de 24--25~cm; poco fiable.
+\end{table}
+En 26~Hz el modelo coincide con el mapa (0.13~cm de diferencia); entre 20 y 24~Hz lo
+sobrestima en 0.5 a 1.4~cm, lo mismo que se ve después en el escalón reservado de 24~Hz. El
+modelo es fiable alrededor de 26~Hz, que es justamente el punto de operación.
 
 \textbf{Punto de equilibrio.} Con $\dot x=0$ y $u=\bar u$:
 \begin{equation}
   \bar x_2=\bar u,\qquad \bar x_1=\left(\frac{k_f\,\bar u+k_0}{c}\right)^2-H
 \end{equation}
 La solución exige $k_f\bar u+k_0\ge0$ y un nivel de equilibrio dentro de
-la región física. Se elige el punto de operación $\bar u=25$~Hz para evaluar
-las matrices; posteriormente se analiza la linealización a 22.5~Hz. Para él, $\bar x_1=\bar h=18.21$~cm (medido:
-$\approx17.5$~cm) y $\bar x_2=25$~Hz.
+la región física. Se elige el punto de operación $\bar u=26$~Hz, el mismo del modelo de
+ETN-902. Para él, $\bar x_1=\bar h=20.45$~cm (mapa: 20.32~cm; escalón: 20.04~cm al final del
+registro) y $\bar x_2=26$~Hz.
 
 %---------------------------------------------------------------------
 \subsection*{Tarea 5. Obtención de matrices}
@@ -1068,13 +1298,13 @@ Los jacobianos evaluados en el equilibrio son:
   C=\begin{bmatrix} 1 & 0\end{bmatrix},\qquad D=0
 \end{equation}
 
-\textbf{Matrices en el punto de operación} ($\bar u=25$~Hz, $\bar h=18.21$~cm):
+\textbf{Matrices en el punto de operación} ($\bar u=26$~Hz, $\bar h=20.45$~cm):
 \begin{equation}\label{eq:matrices25}
 \boxed{
   \begin{bmatrix}\delta\dot h\\ \delta\dot f_m\end{bmatrix}
-  =\begin{bmatrix} -0.002393 & 0.008446\\ 0 & -0.5647\end{bmatrix}
+  =\begin{bmatrix} -0.002581 & 0.008445\\ 0 & -0.5650\end{bmatrix}
    \begin{bmatrix}\delta h\\ \delta f_m\end{bmatrix}
-  +\begin{bmatrix} 0\\ 0.5647\end{bmatrix}\delta u,
+  +\begin{bmatrix} 0\\ 0.5650\end{bmatrix}\delta u,
   \qquad
   \delta y=\begin{bmatrix}1 & 0\end{bmatrix}
    \begin{bmatrix}\delta h\\ \delta f_m\end{bmatrix} }
@@ -1082,8 +1312,8 @@ Los jacobianos evaluados en el equilibrio son:
 
 \textbf{Interpretación de los elementos.}
 \begin{itemize}
-  \item $a_{11}=-1/\tau_h=-0.002393$~s$^{-1}$: autorregulación hidráulica. Si el nivel sube,
-        aumenta el caudal de salida y frena la subida. La constante de tiempo es $\tau_h=418$~s.
+  \item $a_{11}=-1/\tau_h=-0.002581$~s$^{-1}$: autorregulación hidráulica. Si el nivel sube,
+        aumenta el caudal de salida y frena la subida. La constante de tiempo es $\tau_h=387$~s.
   \item $a_{12}=k_f$: ganancia de la bomba. Cada Hz extra aumenta la velocidad de llenado en
         $0.0084$~cm/s.
   \item $a_{21}=0$: se desprecia la influencia del nivel sobre la dinámica del actuador.
@@ -1091,17 +1321,17 @@ Los jacobianos evaluados en el equilibrio son:
   \item $a_{22}=-1/\tau_a$ y $b_2=1/\tau_a$: dinámica de la rampa del variador, con $\tau_a=1.77$~s.
 \end{itemize}
 
-Como $A$ es triangular, sus autovalores son $\lambda_1=-0.002393$ y $\lambda_2=-0.5647$~s$^{-1}$.
+Como $A$ es triangular, sus autovalores son $\lambda_1=-0.002581$ y $\lambda_2=-0.5650$~s$^{-1}$.
 Ambos son reales y negativos, por lo que el equilibrio del modelo linealizado
 es localmente asintóticamente estable en lazo abierto. Además, la
-dinámica del tanque es unas 236 veces más lenta que la del actuador.
+dinámica del tanque es unas 219 veces más lenta que la del actuador.
 
 \textbf{Función de transferencia equivalente.}
 \begin{equation}\label{eq:G1034}
-  G(s)=C\,(sI-A)^{-1}B+D=\frac{3.53}{(417.9\,s+1)(1.77\,s+1)}
-  \;\approx\;\frac{3.53}{417.9\,s+1}~~\left[\frac{\mathrm{cm}}{\mathrm{Hz}}\right]
+  G(s)=C\,(sI-A)^{-1}B+D=\frac{3.27}{(387.4\,s+1)(1.77\,s+1)}
+  \;\approx\;\frac{3.27}{387.4\,s+1}~~\left[\frac{\mathrm{cm}}{\mathrm{Hz}}\right]
 \end{equation}
-La ganancia incremental $K=k_f\,\tau_h=3.53$~cm/Hz y la constante $\tau_h$ dependen del punto
+La ganancia incremental $K=k_f\,\tau_h=3.27$~cm/Hz y la constante $\tau_h$ dependen del punto
 de operación, como muestra la Tabla~\ref{tab:Avar}.
 
 \begin{table}[H]
@@ -1113,18 +1343,15 @@ de operación, como muestra la Tabla~\ref{tab:Avar}.
 \toprule
 $\bar u$ [Hz] & $\bar h$ [cm] & $a_{11}$ [1/s] & $\tau_h$ [s] & $K$ [cm/Hz] \\
 \midrule
-20.0 & 3.22  & $-0.003423$ & 292.1 & 2.47 \\
-22.5 & 10.05 & $-0.002817$ & 355.0 & 3.00 \\
-25.0 & 18.21 & $-0.002393$ & 417.9 & 3.53 \\
+22.0 & 8.83  & $-0.003322$ & 301.0 & 2.54 \\
+24.0 & 14.28 & $-0.002905$ & 344.2 & 2.91 \\
+26.0 & 20.45 & $-0.002581$ & 387.4 & 3.27 \\
+28.0 & 27.36 & $-0.002322$ & 430.6 & 3.64 \\
 \bottomrule
 \end{tabular}
 \end{table}
-\textbf{Sobre los puntos de operación usados.} Las matrices de la ecuación~\eqref{eq:matrices25} se presentan en
-$\bar u=25$~Hz, el punto más alto de la zona útil. La comparación lineal frente a no lineal de
-la sección de resultados se hace en $\bar u=22.5$~Hz, el punto del ensayo base de ETN-902, para
-que ambas asignaturas trabajen sobre la misma condición. En el Laboratorio~5 se linealiza en
-26~Hz, centro de los ensayos de noviembre. Con la Tabla~\ref{tab:Avar} se obtienen las matrices
-en cualquiera de esos puntos.
+Las matrices de la ecuación~\eqref{eq:matrices25} son las que se usan en el Laboratorio~5 y en
+la Fase~3. Con la Tabla~\ref{tab:Avar} se obtienen en cualquier otro punto de la zona útil.
 
 %=====================================================================
 \parteasignatura{ETN-1000}{Bases de Datos}
@@ -1473,7 +1700,7 @@ Para cumplir con el control de versiones exigido por la guía, el script DDL y s
 El archivo CSV del ensayo escalón (entregable 14) es la interfaz común: ETN-902 lo usa para identificar $G(s)$, ETN-1034 para validar el modelo de estado y ETN-1000 para definir las columnas y tipos de \texttt{historico\_telemetria}. Compruebe que la $G(s)$ empírica y la linealización analítica sean coherentes: misma constante de tiempo dominante y ganancia comparable en el punto de operación.
 \end{guia}
 \textbf{Coherencia entre la $G(s)$ empírica y la linealización.} Los dos modelos se obtuvieron
-de los mismos CSV, pero no miden lo mismo, y la comparación debe hacerse con cuidado
+de los mismos CSV de noviembre, pero no miden lo mismo, y la comparación debe hacerse con cuidado
 (Tabla~\ref{tab:coherencia}).
 
 \begin{table}[H]
@@ -1485,33 +1712,36 @@ de los mismos CSV, pero no miden lo mismo, y la comparación debe hacerse con cu
 \toprule
 Magnitud & ETN-902 (datos) & ETN-1034 (modelo) \\
 \midrule
-Nivel de régimen a 22.5~Hz [cm]\,$^{*}$ & 9.73 & 10.05 \\
-Nivel de régimen a 25~Hz [cm]\,$^{*}$ & 17.55 & 18.21 \\
-Ganancia incremental entre 22.5 y 25~Hz [cm/Hz] & $(17.55-9.73)/2.5=3.13$ & 3.00 a 3.53 \\
-Ganancia del escalón 0 $\to$ 22.5~Hz [cm/Hz] & 0.437 & 0.447 \\
-Constante de tiempo, escalón 0 $\to$ 22.5~Hz [s] & 236 (Smith) & 257 a 355 \\
+Nivel de régimen a 26~Hz [cm]\,$^{*}$ & 20.04 (mapa: 20.32) & 20.45 \\
+Nivel de régimen a 24~Hz [cm]\,$^{*}$ & 13.04 (mapa: 12.85) & 14.28 \\
+Ganancia incremental entre 24 y 26~Hz [cm/Hz] & $(20.04-13.04)/2=3.50$ & 2.91 a 3.27 \\
+Ganancia del escalón 0 $\to$ 26~Hz [cm/Hz] & 0.735 & $(20.45-0.92)/26=0.751$ \\
+Constante de tiempo, escalón 0 $\to$ 26~Hz [s] & 332 (Sundaresan) & 213 a 387 \\
 \bottomrule
 \end{tabular}
-\par\smallskip\footnotesize $^{*}$ Datos: promedio del último minuto antes del paro (unas 3.5 constantes de tiempo, cerca del 97~\% del cambio). Modelo: equilibrio exacto de la ecuación de equilibrio.
+\par\smallskip\footnotesize $^{*}$ Datos: promedio del último minuto del registro. Modelo: equilibrio exacto de la ecuación de equilibrio.
 \end{table}
 
 \begin{itemize}
-  \item La ganancia $K=0.437$~cm/Hz de la $G(s)$ empírica es una ganancia \emph{secante}: el
-        escalón parte de 0~Hz y cruza la zona muerta de la bomba ($f_{min}\approx8.4$~Hz). La
-        ganancia del modelo linealizado, $K=k_f\tau_h\approx3$~cm/Hz, es \emph{incremental}.
-        La pendiente medida de la curva estática entre 22.5 y 25~Hz (3.13~cm/Hz) coincide con
-        ella, y el modelo no lineal reproduce la ganancia secante (0.447~cm/Hz).
+  \item La ganancia $K=0.735$~cm/Hz de la $G(s)$ empírica es una ganancia \emph{secante}: el
+        escalón parte de 0~Hz y cruza la zona en que la bomba casi no llena. La
+        ganancia del modelo linealizado, $K=k_f\tau_h=3.27$~cm/Hz, es \emph{incremental}: dice
+        cuánto cambia el nivel por cada Hz alrededor de 26~Hz. La pendiente medida entre 24 y
+        26~Hz (3.50~cm/Hz) es del mismo orden, y el modelo no lineal reproduce la ganancia
+        secante (0.751 frente a 0.735~cm/Hz, un 2~\%).
   \item La constante de tiempo local del tanque, $\tau_h=2\sqrt{h+H}/c$, crece con el nivel: vale
-        257~s con el tanque vacío y 355~s a 10~cm. El escalón 0 $\to$ 22.5~Hz recorre todo ese
-        rango, por lo que la $\tau=236$~s del FOPDT es un valor efectivo del gran escalón, menor que el intervalo de constantes locales calculadas; esta diferencia requiere comprobación experimental.
-  \item Conclusión: los dos modelos son coherentes en el régimen permanente y en la ganancia
-        incremental. Para comparar también la constante de tiempo con la linealización, se
-        recomienda repetir el ensayo con escalones pequeños ($\pm1$~Hz) alrededor de 22.5~Hz,
-        donde el modelo predice $K\approx3.0$~cm/Hz y $\tau\approx355$~s.
+        213~s con el tanque vacío y 387~s a 20.45~cm. El escalón 0 $\to$ 26~Hz recorre todo ese
+        rango, por lo que la $\tau=332$~s del FOPDT es un valor efectivo del gran escalón,
+        comprendido entre esos dos extremos.
+  \item Conclusión: los dos modelos son coherentes en el régimen permanente a 26~Hz, en la
+        ganancia secante y en la constante de tiempo efectiva. Para comparar directamente la
+        constante local con la linealización, se recomienda un ensayo con escalones pequeños
+        ($\pm1$~Hz) alrededor de 26~Hz, donde el modelo predice $K\approx3.3$~cm/Hz y
+        $\tau\approx387$~s.
 \end{itemize}
 
 % BASE DE DATOS:
-La arquitectura de datos diseñada en ETN-1000 articula directamente con las asignaturas de control: los archivos CSV generados durante los ensayos escalón de ETN-902 ($T_s = 0.5\text{ s}$) determinaron la precisión temporal \texttt{TIMESTAMPTZ(3)} y el tipo \texttt{DOUBLE PRECISION} de la tabla \texttt{historico\_telemetria}, mientras que las variables físicas del modelo en espacio de estados de ETN-1034 ($x_1 = h$ medida por sensor ultrasónico y $x_2 = f_m$ comandada en el variador) quedaron normalizadas como subentidades \texttt{sensores} y \texttt{actuadores} vinculadas bajo etiquetas ISA-S5.1-2009.
+La arquitectura de datos diseñada en ETN-1000 articula directamente con las asignaturas de control: los archivos CSV generados durante los ensayos escalón de ETN-902 ($T_s \approx 1\text{ s}$) determinaron la precisión temporal \texttt{TIMESTAMPTZ(3)} y el tipo \texttt{DOUBLE PRECISION} de la tabla \texttt{historico\_telemetria}, mientras que las variables físicas del modelo en espacio de estados de ETN-1034 ($x_1 = h$ medida por sensor ultrasónico y $x_2 = f_m$ comandada en el variador) quedaron normalizadas como subentidades \texttt{sensores} y \texttt{actuadores} vinculadas bajo etiquetas ISA-S5.1-2009.
 
 
 \subsection{Resultados --- ETN-902}
@@ -1523,45 +1753,54 @@ La arquitectura de datos diseñada en ETN-1000 articula directamente con las asi
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}
-\begin{axis}[width=.47\linewidth,height=5.2cm,xlabel={Tiempo desde el escalón [s]},xmin=-20,xmax=840,
-  title={Ensayo \texttt{123706}, 0 $\to$ 22.5~Hz},grid=both,grid style={gray!20},legend pos=south east,legend style={font=\scriptsize},ylabel={Nivel [cm]}]
-\addplot[only marks,mark=*,mark size=0.6pt,gray] table[x=t,y=h,restrict x to domain=-20:840] {\datosA};
-\addplot[blue,thick,domain=0:840,samples=80] {-0.10+9.8317*(1-exp(-max(x-4.8,0)/236.2))};
-\addplot[red!80!black,thick,dashed,domain=0:840,samples=80] {-0.10+9.8317*(1-exp(-max(x-0.0,0)/240.9))};
+\begin{axis}[width=.355\linewidth,height=5.2cm,xlabel={Tiempo [s]},xmin=-30,xmax=1212,ymin=-1,ymax=15,
+  title={0 $\to$ 24~Hz},grid=both,grid style={gray!20},legend pos=south east,legend style={font=\scriptsize},ylabel={Nivel [cm]}]
+\addplot[only marks,mark=*,mark size=0.5pt,gray] table[x=t,y=h] {\datosA};
+\addplot[blue,thick,domain=0:1212,samples=80] {1.281+11.7577*(1-exp(-max(x-59.8,0)/341.6))};
+\addplot[red!80!black,thick,dashed,domain=0:1212,samples=80] {1.281+11.7577*(1-exp(-max(x-93.6,0)/293.3))};
 \legend{Datos,Smith,Sundaresan}
 \end{axis}
-\begin{axis}[width=.47\linewidth,height=5.2cm,xlabel={Tiempo desde el escalón [s]},xmin=-20,xmax=930,
-  title={Ensayo \texttt{121610}, 0 $\to$ 25~Hz},grid=both,grid style={gray!20},legend pos=south east,legend style={font=\scriptsize},at={(.53\linewidth,0)}]
-\addplot[only marks,mark=*,mark size=0.6pt,gray] table[x=t,y=h,restrict x to domain=-20:930] {\datosB};
-\addplot[blue,thick,domain=0:930,samples=80] {-0.18+17.7320*(1-exp(-max(x-0.0,0)/303.7))};
-\addplot[red!80!black,thick,dashed,domain=0:930,samples=80] {-0.18+17.7320*(1-exp(-max(x-7.5,0)/262.6))};
-\legend{Datos,Smith,Sundaresan}
+\begin{axis}[width=.355\linewidth,height=5.2cm,xlabel={Tiempo [s]},xmin=-30,xmax=1399,ymin=-1,ymax=22,
+  title={0 $\to$ 26~Hz},grid=both,grid style={gray!20},legend pos=south east,legend style={font=\scriptsize},at={(0.325\linewidth,0)}]
+\addplot[only marks,mark=*,mark size=0.5pt,gray] table[x=t,y=h] {\datosB};
+\addplot[blue,thick,domain=0:1399,samples=80] {0.921+19.1183*(1-exp(-max(x-0.0,0)/341.7))};
+\addplot[red!80!black,thick,dashed,domain=0:1399,samples=80] {0.921+19.1183*(1-exp(-max(x-2.4,0)/331.7))};
+
+\end{axis}
+\begin{axis}[width=.355\linewidth,height=5.2cm,xlabel={Tiempo [s]},xmin=-30,xmax=827,ymin=-1,ymax=25,
+  title={0 $\to$ 28~Hz},grid=both,grid style={gray!20},legend pos=south east,legend style={font=\scriptsize},at={(0.65\linewidth,0)}]
+\addplot[only marks,mark=*,mark size=0.5pt,gray] table[x=t,y=h] {\datosC};
+\addplot[blue,thick,domain=0:827,samples=80] {0.921+22.3314*(1-exp(-max(x-7.8,0)/279.2))};
+\addplot[red!80!black,thick,dashed,domain=0:827,samples=80] {0.921+22.3314*(1-exp(-max(x-34.4,0)/228.6))};
+
 \end{axis}
 \end{tikzpicture}
-\caption{Datos medidos y modelos FOPDT de Smith y Sundaresan.}
+\caption{Datos medidos y modelos FOPDT de Smith y Sundaresan para los tres escalones.}
 \label{fig:fit902}
 \end{figure}
 
 \begin{itemize}
-  \item \textbf{¿Es lineal la planta en el rango ensayado?} No. La curva estática con la
-        salida abierta (Tabla~\ref{tab:ensayos902}) tiene tres zonas: una zona muerta por debajo
-        de unos 20~Hz, una zona útil muy estrecha entre 20 y 25~Hz, donde el nivel pasa de
-        $\approx0$ a 17.5~cm, y una saturación en 20--21~cm desde 30~Hz. La ganancia secante
-        cambia de 0.437 (22.5~Hz) a 0.709~cm/Hz (25~Hz). El FOPDT caracteriza el escalón ensayado; su validez para pequeñas variaciones
-        alrededor de 22.5~Hz requiere ensayos adicionales.
-  \item \textbf{Saturaciones.} A 30, 35 y 40~Hz el nivel se recorta en 19.8--20.8~cm. Si se
-        aplican igualmente los métodos, salen $\tau$ de 150, 91 y 67~s con FIT de solo 77--82~\%:
-        esas constantes miden la llegada a la saturación, no la dinámica del tanque, y no se usan.
-  \item \textbf{Efecto del ruido.} En régimen permanente el nivel tiene una desviación estándar
-        de 0.16--0.18~cm, el 1--2~\% de $\Delta y$. En la zona del 28~\% y del 35~\% la pendiente
-        de la curva es de unos 0.04~cm/s, así que sin filtrar el ruido podría adelantar esos
-        instantes hasta unos 5--10~s y, con ellos, cambiar $t_d$ en la misma medida. Por eso se
-        suavizó con una media móvil de 2.5~s, mucho menor que $\tau$. El tiempo muerto estimado
-        (de $-12$ a 7.5~s) es pequeño respecto a la constante de tiempo y sensible al ruido;
-        no se puede establecer con precisión su valor físico.
-  \item \textbf{¿Coinciden los dos métodos?} A 22.5~Hz sí (FIT 92.8 y 92.7~\%). A 25~Hz
-        Sundaresan ajusta mejor (92.0 frente a 86.4~\%). Los índices se calcularon con los mismos
-        ensayos usados para identificar; la validación con ensayos nuevos se hace en el Laboratorio~5.
+  \item \textbf{¿Es lineal la planta en el rango ensayado?} No. La curva estática
+        (Tabla~\ref{tab:mapa}) casi no sube hasta 20~Hz, crece con fuerza entre 22 y 28~Hz y se
+        queda en 24--25~cm desde 30~Hz. La ganancia secante cambia de 0.490 (24~Hz) a
+        0.735~cm/Hz (26~Hz), y la constante de tiempo también cambia. El FOPDT caracteriza el
+        escalón ensayado en su punto de operación; por eso se elige el de 26~Hz, que es donde
+        se va a controlar la planta.
+  \item \textbf{Saturaciones.} Desde 30~Hz el nivel de equilibrio no supera 24--25~cm, por lo que
+        no se hicieron escalones por encima de 28~Hz. El de 28~Hz se acerca a ese techo y además
+        se cortó antes del régimen: su FIT bajo (85--87~\%) se debe a que los métodos gráficos
+        suponen que la curva ya llegó a su valor final.
+  \item \textbf{Efecto del ruido.} Con la bomba detenida el nivel tiene una desviación estándar
+        de 0.02--0.03~cm, menos del 0.2~\% de $\Delta y$. En la zona del 28~\% y del 35~\% la
+        pendiente de la curva es de unos 0.05~cm/s, así que el ruido sin filtrar podría mover
+        esos instantes uno o dos segundos. Por eso se suavizó con una media móvil de unos 5~s,
+        mucho menor que $\tau$. A 26~Hz el tiempo muerto estimado ($-8.9$ y 2.4~s) es del orden
+        del periodo de muestreo y no se puede establecer con precisión; a 24~Hz el retardo
+        aparente (60--94~s) sí es real y corresponde al llenado inicial lento.
+  \item \textbf{¿Coinciden los dos métodos?} A 26~Hz sí: FIT 94.7 y 95.5~\%, con $\tau$ de 342 y
+        332~s. A 24 y 28~Hz Sundaresan ajusta algo mejor. Los índices se calcularon con los
+        mismos ensayos usados para identificar; en el Laboratorio~5 el modelo se refina por
+        mínimos cuadrados y se valida en Simulink.
 \end{itemize}
 
 \subsection{Resultados --- ETN-1034}
@@ -1569,81 +1808,264 @@ La arquitectura de datos diseñada en ETN-1000 articula directamente con las asi
 % Muestre una figura del modelo no lineal frente a los datos y otra del modelo lineal frente al no
 % lineal. Discuta el rango de validez de la linealización y cómo cambia $A$ con el punto de operación.
 % \end{guia}
+\pgfplotstableread{
+t h
+-10 1.28
+1 1.19
+22 1.92
+43 2.77
+63 3.55
+84 4.27
+105 4.93
+126 5.54
+147 6.11
+167 6.64
+188 7.13
+209 7.58
+230 8.01
+251 8.40
+271 8.77
+292 9.11
+313 9.43
+334 9.73
+355 10.01
+375 10.27
+396 10.52
+417 10.75
+438 10.96
+459 11.16
+479 11.35
+500 11.53
+521 11.70
+542 11.85
+563 12.00
+583 12.13
+604 12.26
+625 12.38
+646 12.50
+667 12.60
+687 12.70
+708 12.80
+729 12.88
+750 12.97
+771 13.04
+791 13.12
+812 13.19
+833 13.25
+854 13.31
+875 13.37
+895 13.42
+916 13.47
+937 13.52
+958 13.57
+979 13.61
+999 13.65
+1020 13.68
+1041 13.72
+1062 13.75
+1083 13.78
+1103 13.81
+1124 13.84
+1145 13.86
+1166 13.89
+1187 13.91
+1207 13.93
+1212 13.94
+}\nlA
+\pgfplotstableread{
+t h
+-10 0.92
+1 0.84
+22 1.91
+43 3.10
+63 4.19
+84 5.20
+105 6.13
+126 6.99
+147 7.80
+167 8.55
+188 9.24
+209 9.90
+230 10.50
+251 11.07
+271 11.61
+292 12.11
+313 12.58
+334 13.02
+355 13.44
+375 13.83
+396 14.20
+417 14.54
+438 14.87
+459 15.17
+479 15.46
+500 15.73
+521 15.99
+542 16.23
+563 16.46
+583 16.68
+604 16.88
+625 17.07
+646 17.26
+667 17.43
+687 17.59
+708 17.74
+729 17.89
+750 18.03
+771 18.16
+791 18.28
+812 18.39
+833 18.50
+854 18.61
+875 18.71
+895 18.80
+916 18.89
+937 18.97
+958 19.05
+979 19.12
+999 19.19
+1020 19.26
+1041 19.32
+1062 19.38
+1083 19.44
+1103 19.49
+1124 19.54
+1145 19.59
+1166 19.64
+1187 19.68
+1207 19.72
+1228 19.76
+1249 19.80
+1270 19.83
+1291 19.86
+1311 19.89
+1332 19.92
+1353 19.95
+1374 19.98
+1395 20.00
+1399 20.01
+}\nlB
+\pgfplotstableread{
+t h
+-10 0.92
+1 0.84
+22 2.24
+43 3.73
+63 5.11
+84 6.39
+105 7.57
+126 8.68
+147 9.70
+167 10.67
+188 11.57
+209 12.41
+230 13.20
+251 13.95
+271 14.65
+292 15.31
+313 15.93
+334 16.52
+355 17.07
+375 17.60
+396 18.09
+417 18.56
+438 19.00
+459 19.42
+479 19.82
+500 20.19
+521 20.55
+542 20.88
+563 21.20
+583 21.51
+604 21.80
+625 22.07
+646 22.33
+667 22.57
+687 22.81
+708 23.03
+729 23.24
+750 23.44
+771 23.63
+791 23.81
+812 23.98
+827 24.10
+}\nlC
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}
-\begin{axis}[width=.47\linewidth,height=5.4cm,xlabel={Tiempo desde el escalón [s]},ylabel={Nivel [cm]},
-  title={Modelo no lineal frente a los datos},grid=both,grid style={gray!20},xmin=-20,xmax=1110,ymin=-1,ymax=20,
-  legend style={font=\scriptsize,at={(0.98,0.98)},anchor=north east}]
-\addplot[only marks,mark=*,mark size=0.6pt,blue!50] table[x=t,y=h] {\datosA};
-\addplot[blue!70!black,thick] coordinates {(-2,0.0) (18,0.4) (38,1.0) (58,1.6) (78,2.1) (98,2.6) (119,3.1) (139,3.5) (159,3.9) (179,4.2) (199,4.6) (219,4.9) (239,5.2) (259,5.5) (279,5.8) (300,6.0) (320,6.2) (340,6.5) (360,6.7) (380,6.9) (400,7.0) (421,7.2) (441,7.4) (461,7.5) (481,7.7) (502,7.8) (522,7.9) (542,8.1) (562,8.2) (583,8.3) (603,8.4) (623,8.5) (643,8.6) (663,8.6) (683,8.7) (703,8.8) (723,8.9) (743,8.9) (763,9.0) (783,9.1) (803,9.1) (823,9.2) (843,9.0) (863,6.7) (884,4.6) (904,2.6) (924,0.7) (944,0.0) (964,0.0)};
-\addplot[only marks,mark=*,mark size=0.6pt,red!50] table[x=t,y=h] {\datosB};
-\addplot[red!70!black,thick] coordinates {(-2,0.0) (18,0.8) (39,1.8) (59,2.7) (80,3.6) (100,4.4) (120,5.1) (140,5.8) (160,6.5) (180,7.1) (200,7.7) (220,8.2) (240,8.7) (260,9.2) (280,9.7) (300,10.1) (320,10.5) (341,10.9) (361,11.3) (381,11.6) (401,11.9) (422,12.3) (442,12.6) (462,12.8) (482,13.1) (502,13.4) (522,13.6) (542,13.8) (562,14.0) (582,14.2) (603,14.4) (623,14.6) (644,14.8) (664,15.0) (684,15.1) (704,15.3) (724,15.4) (744,15.5) (764,15.7) (784,15.8) (804,15.9) (824,16.0) (844,16.1) (864,16.2) (884,16.3) (904,16.4) (925,16.5) (945,14.7) (965,12.1) (985,9.7) (1005,7.4) (1025,5.2) (1045,3.2) (1065,1.3) (1085,0.0) (1105,0.0)};
+\begin{axis}[width=.46\linewidth,height=5.6cm,xlabel={Tiempo desde el escalón [s]},ylabel={Nivel [cm]},
+  title={Modelo no lineal frente a los datos},grid=both,grid style={gray!20},xmin=-30,xmax=1420,ymin=-1,ymax=26,xtick={0,400,...,1200},
+  legend style={font=\scriptsize,at={(0.98,0.02)},anchor=south east}]
+\addplot[only marks,mark=*,mark size=0.6pt,blue!60] table[x=t,y=h] {\datosA};
+\addplot[only marks,mark=*,mark size=0.6pt,red!60] table[x=t,y=h] {\datosB};
+\addplot[only marks,mark=*,mark size=0.5pt,green!45!black] table[x=t,y=h] {\datosC};
+\addplot[blue!70!black,thick] table[x=t,y=h] {\nlA};
+\addplot[red!70!black,thick] table[x=t,y=h] {\nlB};
+\addplot[green!40!black,thick] table[x=t,y=h] {\nlC};
+\legend{24~Hz (reservado),26~Hz,28~Hz}
 \end{axis}
-\begin{axis}[at={(.53\linewidth,0)},width=.47\linewidth,height=5.4cm,xlabel={Tiempo [s]},ylabel={$\delta h$ [cm]},
+\begin{axis}[at={(.52\linewidth,0)},width=.46\linewidth,height=5.6cm,xlabel={Tiempo [s]},ylabel={$\delta h$ [cm]},
   title={Lineal (--\,--) frente a no lineal (---)},grid=both,grid style={gray!20},xmin=0,xmax=2000,ymin=-10,ymax=11]
-\addplot[blue,thick] coordinates {(0,0.0) (100,0.7) (200,1.3) (300,1.7) (400,2.0) (500,2.3) (600,2.5) (700,2.6) (800,2.7) (900,2.8) (1000,2.9) (1100,2.9) (1200,3.0) (1300,3.0) (1400,3.0) (1500,3.0) (1600,3.1) (1700,3.1) (1800,3.1) (1900,3.1) (2000,3.1)};
-\addplot[blue,thick,dashed,domain=0:2000,samples=60] {2.999*(1-exp(-x/355.1))};
-\addplot[blue,thick] coordinates {(0,0.0) (100,-0.7) (200,-1.3) (300,-1.7) (400,-2.0) (500,-2.2) (600,-2.4) (700,-2.5) (800,-2.6) (900,-2.7) (1000,-2.7) (1100,-2.8) (1200,-2.8) (1300,-2.8) (1400,-2.8) (1500,-2.9) (1600,-2.9) (1700,-2.9) (1800,-2.9) (1900,-2.9) (2000,-2.9)};
-\addplot[blue,thick,dashed,domain=0:2000,samples=60] {-2.999*(1-exp(-x/355.1))};
-\addplot[red!80!black,thick] coordinates {(0,0.0) (100,1.8) (200,3.2) (300,4.3) (400,5.2) (500,5.8) (600,6.3) (700,6.7) (800,7.0) (900,7.3) (1000,7.5) (1100,7.6) (1200,7.7) (1300,7.8) (1400,7.9) (1500,8.0) (1600,8.0) (1700,8.0) (1800,8.1) (1900,8.1) (2000,8.1)};
-\addplot[red!80!black,thick,dashed,domain=0:2000,samples=60] {7.498*(1-exp(-x/355.1))};
-\addplot[red!80!black,thick] coordinates {(0,0.0) (100,-1.8) (200,-3.2) (300,-4.2) (400,-4.9) (500,-5.5) (600,-5.9) (700,-6.1) (800,-6.3) (900,-6.5) (1000,-6.6) (1100,-6.7) (1200,-6.7) (1300,-6.7) (1400,-6.8) (1500,-6.8) (1600,-6.8) (1700,-6.8) (1800,-6.8) (1900,-6.8) (2000,-6.8)};
-\addplot[red!80!black,thick,dashed,domain=0:2000,samples=60] {-7.498*(1-exp(-x/355.1))};
+\addplot[blue,thick] coordinates {(0,0) (100,0.73) (200,1.31) (300,1.76) (400,2.11) (500,2.39) (600,2.6) (700,2.77) (800,2.9) (900,3.0) (1000,3.08) (1100,3.14) (1200,3.19) (1300,3.23) (1400,3.26) (1500,3.28) (1600,3.3) (1700,3.31) (1800,3.32) (1900,3.33) (2000,3.34)};
+\addplot[blue,thick,dashed,domain=0:2000,samples=60] {3.272*(1-exp(-x/387.4))};
+\addplot[blue,thick] coordinates {(0,0) (100,-0.73) (200,-1.31) (300,-1.75) (400,-2.09) (500,-2.35) (600,-2.55) (700,-2.7) (800,-2.81) (900,-2.9) (1000,-2.97) (1100,-3.02) (1200,-3.06) (1300,-3.09) (1400,-3.11) (1500,-3.13) (1600,-3.14) (1700,-3.15) (1800,-3.16) (1900,-3.16) (2000,-3.17)};
+\addplot[blue,thick,dashed,domain=0:2000,samples=60] {-3.272*(1-exp(-x/387.4))};
+\addplot[red!80!black,thick] coordinates {(0,0) (100,1.84) (200,3.29) (300,4.43) (400,5.33) (500,6.04) (600,6.59) (700,7.04) (800,7.39) (900,7.67) (1000,7.89) (1100,8.06) (1200,8.2) (1300,8.31) (1400,8.4) (1500,8.47) (1600,8.53) (1700,8.57) (1800,8.61) (1900,8.64) (2000,8.66)};
+\addplot[red!80!black,thick,dashed,domain=0:2000,samples=60] {8.179*(1-exp(-x/387.4))};
+\addplot[red!80!black,thick] coordinates {(0,0) (100,-1.83) (200,-3.26) (300,-4.35) (400,-5.17) (500,-5.79) (600,-6.26) (700,-6.6) (800,-6.86) (900,-7.05) (1000,-7.2) (1100,-7.3) (1200,-7.38) (1300,-7.44) (1400,-7.48) (1500,-7.52) (1600,-7.54) (1700,-7.56) (1800,-7.57) (1900,-7.58) (2000,-7.59)};
+\addplot[red!80!black,thick,dashed,domain=0:2000,samples=60] {-8.179*(1-exp(-x/387.4))};
 \node[font=\scriptsize,blue] at (axis cs:1000,4.4) {$\delta u=\pm1$~Hz};
 \node[font=\scriptsize,red!80!black] at (axis cs:1000,9.9) {$\delta u=\pm2.5$~Hz};
 \end{axis}
 \end{tikzpicture}
-\caption{Validación del modelo de estado. Izquierda: datos (puntos) y modelo no lineal (línea) para 22.5~Hz (azul)
-y 25~Hz (rojo), simulado con la consigna registrada (incluye el vaciado tras el paro). Derecha: escalones alrededor de $\bar u=22.5$~Hz,
-$\bar h=10.05$~cm.}
+\caption{Validación del modelo de estado. Izquierda: datos (puntos) y modelo no lineal (línea)
+simulado con la consigna registrada; el escalón de 24~Hz no se usó en el ajuste. Derecha: escalones
+alrededor de $\bar u=26$~Hz, $\bar h=20.45$~cm.}
 \label{fig:val1034}
 \end{figure}
 
 \textbf{Modelo no lineal frente a los datos.} Con la consigna registrada en cada ensayo, el
-modelo reproduce el llenado y el vaciado (Tabla~\ref{tab:val1034}). Fuera del rango de validez
-el modelo falla: a 30, 35 y 40~Hz predice niveles de 25.7, 34.1 y 30.5~cm, mientras que el tanque
-se satura en unos 20.5~cm. Esa saturación no está en las ecuaciones; para simular la planta
-completa (gemelo del Lab~5) hay que añadir el límite $x_1\le20.5$~cm.
+modelo reproduce el llenado de los dos escalones de ajuste con FIT mayor que el 95~\%
+(Tabla~\ref{tab:val1034}). En el escalón reservado de 24~Hz el FIT baja al 57.8~\%: el modelo
+predice bien la forma, pero llena demasiado rápido al principio y termina 0.9~cm por encima de
+la medición, lo mismo que se vio en la comparación con el mapa de equilibrios
+(Tabla~\ref{tab:estatica}). Como el FIT se normaliza con la variación del propio ensayo, un error
+de 1~cm pesa más en un escalón de 12~cm que en uno de 20~cm.
 
 \begin{table}[H]
 \centering
-\caption{Error del modelo no lineal frente a los ensayos con salida abierta.}
+\caption{Error del modelo no lineal frente a los escalones de noviembre.}
 \label{tab:val1034}
 \small
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-Ensayo & $u$ [Hz] & RMSE [cm] & FIT [\%] & \makecell{Nivel al paro [cm]\\medido / modelo} & \makecell{Equilibrio del\\modelo [cm]} \\
+Ensayo & Uso & RMSE [cm] & FIT [\%] & \makecell{Nivel final [cm]\\medido / modelo} & \makecell{Equilibrio del\\modelo [cm]} \\
 \midrule
-\texttt{123706} & 22.5 & 0.68 & 77.0 & 9.73 / 9.2 & 10.05 \\
-\texttt{121610} & 25   & 1.15 & 78.5 & 17.55 / 16.5 & 18.21 \\
-\texttt{111508} & 30   & 3.18 & 53.1 & 19.83 / 25.7 (saturado) & 38.5 \\
+24~Hz & reservado & 1.52 & 57.8 & 13.04 / 13.94 & 14.28 \\
+26~Hz & ajuste    & 0.17 & 96.5 & 20.04 / 20.01 & 20.45 \\
+28~Hz & ajuste    & 0.28 & 95.6 & 23.25 / 24.10 & 27.36 \\
 \bottomrule
 \end{tabular}
 \end{table}
-El FIT del modelo de estado (77--79~\%) es menor que el del FOPDT (92~\%) porque es un único
-modelo con cinco parámetros para todos los ensayos, mientras que cada FOPDT se ajusta a su propio
-escalón. El modelo de estado representa la dependencia hidráulica del nivel y el vaciado
-en su región de aplicación, pero no reproduce por sí solo la saturación ni
-la zona muerta completa. Como estos ensayos también se usaron para ajustar los parámetros,
-la validación con ensayos nuevos (24, 26 y 28~Hz, noviembre de 2026) se presenta en el
-Laboratorio~5.
+A 28~Hz el equilibrio del modelo (27.4~cm) supera el techo de 24--25~cm que muestra el mapa; el
+registro terminó antes de llegar a él, pero el modelo no debe usarse por encima de unos 24~cm de
+nivel. El modelo de estado tiene un FIT parecido al del FOPDT en su punto de operación, pero con
+un único juego de cinco parámetros para todos los ensayos, y explica además por qué la ganancia y
+la constante de tiempo cambian con la frecuencia.
 
-\textbf{Modelo lineal frente al no lineal.} Alrededor de 22.5~Hz, el error del modelo lineal en
-régimen permanente es de $-3.4$~\% y $+3.7$~\% para $\delta u=\pm1$~Hz, y de $-8.1$~\% y
-$+9.7$~\% para $\pm2.5$~Hz. La asimetría se debe a la raíz de Torricelli: al subir el nivel el
+\textbf{Modelo lineal frente al no lineal.} Alrededor de 26~Hz, el error del modelo lineal en
+régimen permanente es de $-2.7$~\% y $+2.9$~\% para $\delta u=\pm1$~Hz, y de $-6.5$~\% y
+$+7.5$~\% para $\pm2.5$~Hz. La asimetría se debe a la raíz de Torricelli: al subir el nivel el
 tanque se vuelve más lento y de mayor ganancia. Se fija como rango de validez de la
-linealización $|\delta u|\le1$~Hz ($|\delta h|\lesssim3$~cm), con error menor que el 5~\% en la comparación de modelos reportada, no como
-garantía experimental para cualquier perturbación.
-La comparación del modelo lineal con datos medidos no se hace aquí, porque los escalones de
-octubre parten del tanque vacío (0~Hz), muy lejos del punto de equilibrio, donde el modelo
-lineal no es válido. Esa comparación (lineal, no lineal y datos) está en el Laboratorio~5, con
-los ensayos de 24, 26 y 28~Hz.
+linealización $|\delta u|\le1$~Hz ($|\delta h|\lesssim3$~cm), con error menor que el 3~\%.
+La comparación del modelo lineal con datos medidos no se hace aquí, porque los escalones
+parten del tanque vacío (0~Hz), muy lejos del punto de equilibrio, donde el modelo lineal no es
+válido. Esa comparación (lineal, no lineal y datos) está en el Laboratorio~5.
 
 \textbf{Variación de $A$ con el punto de operación.} Como muestra la Tabla~\ref{tab:Avar}, al
-pasar de 20 a 25~Hz el polo del tanque se desplaza de $-0.00342$ a $-0.00239$~s$^{-1}$
-($\tau_h$ de 292 a 418~s) y la ganancia de 2.47 a 3.53~cm/Hz, un 43~\%. Un controlador diseñado
-en un punto (Labs 6 y 7) debe tener margen para esta variación, o bien programarse por ganancia
+pasar de 22 a 28~Hz el polo del tanque se desplaza de $-0.00332$ a $-0.00232$~s$^{-1}$
+($\tau_h$ de 301 a 431~s) y la ganancia de 2.54 a 3.64~cm/Hz, un 43~\%. Un controlador diseñado
+en un punto (Fase~3) debe tener margen para esta variación, o bien programarse por ganancia
 según el nivel.
 
 \subsection{Resultados --- ETN-1000}

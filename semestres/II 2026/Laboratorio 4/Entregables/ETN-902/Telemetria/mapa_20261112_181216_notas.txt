@@ -1,0 +1,5 @@
+Fecha: 2026-11-12 18:47
+Valvula de salida: 100
+Frecuencias: 18:32:2, 36, 40
+Criterio: deriva <= 0.05 cm/min en 180 s x3
+Calibracion: I = 0.3788397787101468*h + 3.414899178721452
