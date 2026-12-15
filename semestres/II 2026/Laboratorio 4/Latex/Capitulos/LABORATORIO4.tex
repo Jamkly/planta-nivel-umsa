@@ -987,8 +987,11 @@ minimizó $\sum_i[\dot h_i+c\sqrt{h_i+H}]^2$ para obtener $c$ y $H$; en los llen
 con la descarga cerrada (sin caudal de salida), $\sum_i[\dot h_i-k_f f_{m,i}-k_0]^2$ para obtener
 $k_f$ y $k_0$; y para el
 actuador, el error entre la frecuencia de salida registrada y la respuesta de primer orden a la
-consigna, para obtener $\tau_a$. Los CSV están en \texttt{Entregables/ETN-902/Telemetria} y las
-funciones de simulación en \texttt{Recursos adicionales/ETN-1034}.
+consigna, para obtener $\tau_a$. Los CSV están en \texttt{Entregables/ETN-902/Telemetria}. El script
+\texttt{Entregables/ETN-1034/modelo\_estado\_lab4.m} calcula el equilibrio, las matrices
+$A$, $B$, $C$, $D$ y $G(s)$, arma el modelo Simulink en lazo abierto
+(\texttt{modelo\_estado\_lab4.slx}, con los subsistemas no lineal y lineal) y genera las
+figuras de validación de esta sección.
 \begin{table}[H]
 \centering
 \caption{Parámetros del modelo de estado.}
