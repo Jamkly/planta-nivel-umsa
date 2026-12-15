@@ -133,13 +133,15 @@ todos los polos en lazo cerrado solo si el par $(A,B)$ es controlable. Si no tod
 miden, hay que estimarlos con un observador, que existe solo si el par $(A,C)$ es observable.
 
 \subsection{Bases de Datos (ETN-1000)}
-\begin{guia}
-Explique: funciones y procedimientos almacenados; triggers \texttt{BEFORE}/\texttt{AFTER} y
-\texttt{FOR EACH ROW}; las variables \texttt{NEW}/\texttt{OLD}; qué pasa cuando un trigger
-\texttt{BEFORE} devuelve \texttt{NULL} (la fila no se inserta); transacciones y atomicidad; y la
-diferencia entre \texttt{now()} y \texttt{clock\_timestamp()} para una estampa de tiempo precisa.
-\end{guia}
-\completar
+\textbf{Funciones y procedimientos almacenados.} Son rutinas que se guardan y ejecutan en el servidor. Una función devuelve un valor y puede usarse dentro de una consulta; un procedimiento se invoca con \texttt{CALL}.
+
+\textbf{Triggers.} Un trigger ejecuta una función automáticamente ante un evento. \texttt{BEFORE} actúa antes de guardar la fila y puede modificarla o descartarla; \texttt{AFTER} actúa cuando la fila ya fue escrita. Con \texttt{FOR EACH ROW} se ejecuta una vez por cada fila afectada.
+
+\textbf{Variables \texttt{NEW} y \texttt{OLD}.} \texttt{NEW} contiene la fila nueva (\texttt{INSERT}, \texttt{UPDATE}) y \texttt{OLD} la fila anterior (\texttt{UPDATE}, \texttt{DELETE}). En un trigger \texttt{BEFORE} por fila, devolver \texttt{NEW} permite continuar y devolver \texttt{NULL} descarta la operación sobre esa fila.
+
+\textbf{Transacciones y atomicidad.} Una transacción se confirma completa o no se aplica. La inserción, la alarma y el cambio de estado ocurren en la misma transacción, por lo que un \texttt{RAISE EXCEPTION} sin capturar revertiría también la alarma.
+
+\textbf{Estampas de tiempo.} \texttt{now()} devuelve el instante de inicio de la transacción y se mantiene constante dentro de ella; \texttt{clock\_timestamp()} devuelve la hora real en el momento de cada llamada.
 
 %=====================================================================
 \section{Planta y adquisición de datos}
@@ -510,82 +512,302 @@ Los números de condición dependen de las unidades: al expresar el nivel en mm 
 
 %=====================================================================
 \parteasignatura{ETN-1000}{Bases de Datos}
+\begingroup % estilos solo para ETN-1000
+\lstset{language=SQL,basicstyle=\ttfamily\scriptsize,
+ literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {°}{{\textdegree}}1}
+\tikzset{
+ caja/.style={draw,rounded corners,align=center,minimum height=8mm,fill=blue!6,font=\small},
+ dec/.style={draw,diamond,aspect=2.4,align=center,fill=yellow!15,font=\small,inner sep=1pt},
+ ok/.style={caja,fill=green!12}, mal/.style={caja,fill=red!12},
+ ent/.style={draw,align=center,minimum width=27mm,minimum height=8mm,fill=blue!6,font=\scriptsize},
+ nueva/.style={ent,fill=orange!30,very thick},
+ rel/.style={draw,diamond,aspect=2,align=center,font=\scriptsize,inner sep=1pt},
+ fl/.style={-{Stealth},thick}
+}
+
+\providecommand{\capturabd}{}
+\renewcommand{\capturabd}[2][0.82]{\capturabdfig{#1}{#2}}
+\providecommand{\capturabdfig}[3]{\begin{figure}[H]\centering
+\IfFileExists{Graficos/#2.png}{\includegraphics[width=#1\textwidth,height=0.4\textheight,keepaspectratio]{#2.png}}{%
+\IfFileExists{Graficos/#2.jpg}{\includegraphics[width=#1\textwidth,height=0.4\textheight,keepaspectratio]{#2.jpg}}{%
+\fbox{\completar[Falta la captura \texttt{\detokenize{#2}}]}}}
+\caption{#3}\end{figure}}
+
 \section{Desarrollo}
 \tarea{21}{Programación de triggers de seguridad (PL/pgSQL)}
-\begin{guia}
-Cree la función \texttt{verificar\_limites\_variables()} (\texttt{RETURNS TRIGGER}) y el trigger
-que la llama \texttt{BEFORE INSERT ... FOR EACH ROW} sobre \texttt{historico\_telemetria}.
-Si no existe aún, cree la tabla \texttt{registro\_alertas} (id, id\_planta FK, variable, valor,
-umbral, estampa \texttt{TIMESTAMPTZ} en UTC, mensaje).
-\end{guia}
+En el Laboratorio 4 se construyó el esquema físico \texttt{plantanivel} en PostgreSQL en base al esquema en fisico realizado en MySQL. Ese esquema almacena datos, pero no juzga su contenido, un nivel de 999\,cm se guarda sin objeción. En este laboratorio la base de datos pasa a vigilar la planta, revisando cada lectura antes de guardarla, bloquea la que es peligrosa o imposible, registra una alarma y cambia el estado lógico de la planta.
+
+Como referencias de diseño se tomaron, en forma simplificada: ISA-18.2 / IEC 62682 (estados de alarma), NAMUR NE43 (señal de falla en lazos 4--20\,mA), ISA-88 (modos de operación) e ISA-5.1 (etiquetas de instrumentos).
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=9mm]
+\node[caja] (a) {Sensor / actuador\\(en las pruebas: \texttt{INSERT} manual)};
+\node[caja,right=of a] (b) {Triggers\\\texttt{BEFORE INSERT}};
+\node[ok,right=of b] (c) {\texttt{historico\_telemetria}\\dato válido};
+\node[mal,below=of b] (d) {\texttt{registro\_alertas}\\alarma};
+\node[mal,right=of d] (e) {\texttt{planta}\\\texttt{estado\_planta = FALSE}};
+\node[caja,left=of d] (f) {\texttt{limites\_seguridad}\\reglas};
+\draw[fl] (a)--(b); \draw[fl] (b)--(c); \draw[fl] (b)--(d); \draw[fl] (d)--(e);
+\draw[fl,dashed] (f)--(b);
+\end{tikzpicture}
+\caption{Flujo de un dato a través de la lógica de servidor.}
+\end{figure}
+
+\subsubsection*{Ajustes al modelo de datos}
+El script \texttt{05\_maestros\_limites.sql} realiza cambios de \emph{datos} y de \emph{estructura}.
+\subsubsection*{Corrección de datos maestros}
+Los equipos cargados en el Laboratorio 4 no coincidían con la planta descrita en la ingeniería inversa. Se corrigieron y se agregaron los que faltaban.
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}|l|l|l|@{}}\hline
+Etiqueta & Equipo & Cambio\\\hline
+LT-101 & Ultrasónico Allen-Bradley 873P & marca y modelo\\
+FT-101 & Caudalímetro Bürkert 8035 & marca y modelo\\
+SC-101 & Variador PowerFlex 4M & antes FCV-101\\
+P-101 & Bomba Pentax CMT 100/00 & antes PUMP-101\\
+PT-101 & Presión Cerabar T-PMC131 & nuevo\\
+IT-101 & Corriente del motor & nuevo\\
+LSH-101 & Interruptor de nivel alto & nuevo\\
+TT-101 & Temperatura (RTD Pt100) & nuevo\\
+EH-101 & Calentador (modelo por confirmar) & nuevo\\\hline
+\end{tabular}\caption{Dispositivos de campo.}\end{table}
+
+\subsubsection*{Entidad nueva: \texttt{limites\_seguridad}}
+El trigger necesita saber desde qué valor un dato es peligroso. Los campos \texttt{rango\_min} y \texttt{rango\_max} de \texttt{sensores} solo indican cuánto puede \emph{medir} el instrumento, y los actuadores no los tienen. Se evaluaron tres alternativas:
+\begin{itemize}[nosep]
+\item Escribir los límites dentro del trigger: cada ajuste obliga a modificar código.
+\item Agregar columnas a \texttt{dispositivos\_campo}: altera una entidad aprobada.
+\item Crear una tabla aparte, relacionada 1 a 0..1 con el dispositivo: \textbf{elegida}, porque permite ajustar límites sin tocar lo anterior.
+\end{itemize}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}|l|l|X|@{}}\hline
+Atributo & Tipo & Descripción\\\hline
+dispositivos\_campo\_id\_disp & INTEGER, PK, FK & Dispositivo (\texttt{RESTRICT}/\texttt{CASCADE})\\
+falla\_min, falla\_max & DOUBLE PRECISION & Fuera de ellos la señal es inválida\\
+lim\_ll, lim\_hh & DOUBLE PRECISION & Límites críticos\\
+lim\_l, lim\_h & DOUBLE PRECISION, NULL & Límites preventivos\\
+banda\_muerta & DOUBLE PRECISION & Margen para retornar a normal\\
+validado & BOOLEAN & Indica si el límite fue confirmado\\
+justificacion & VARCHAR(200) & Origen del valor\\\hline
+\end{tabularx}\caption{Diccionario de datos de la entidad nueva.}\end{table}
+\capturabd{06_limites}{Límites cargados para los nueve dispositivos.}
+
+
+
+\subsubsection*{Lógica de servidor}
+El script \texttt{06\_triggers\_alarmas.sql} no crea tablas; agrega funciones, procedimientos y dos triggers.
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}|l|X|@{}}\hline
+Elemento & Función\\\hline
+\texttt{verificar\_limites\_variables} & Revisa sensores y actuadores contra sus límites\\
+\texttt{verificar\_calentador} & Enclavamiento del calentador\\
+\texttt{activar\_alarma}, \texttt{retornar\_alarma} & Abren la alarma y marcan su retorno\\
+\texttt{reconocer\_alarma} & El operador acepta una alarma\\
+\texttt{rearmar\_planta} & Rehabilita la planta si la falla ya no está\\\hline
+\end{tabularx}\caption{Objetos de la lógica de servidor.}\end{table}
+\capturabd[0.55]{08_triggers}{Los dos triggers instalados y activos (\texttt{O}).}
 
 \tarea{22}{Lógica del filtro de datos}
-\begin{guia}
-Para cada variable crítica, compare \texttt{NEW.<variable>} con su umbral. Los umbrales conviene
-guardarlos en una tabla (por ejemplo \texttt{limites\_variable}) y no escribirlos dentro del código.
-Si se viola un límite, el trigger debe:
-\begin{enumerate}[itemsep=0pt]
-  \item insertar un registro en \texttt{registro\_alertas} con la estampa UTC de alta precisión
-        (\texttt{clock\_timestamp() AT TIME ZONE 'UTC'});
-  \item cambiar el estado lógico de la planta a falso (\texttt{UPDATE planta SET en\_operacion = FALSE});
-  \item \textbf{desviar el flujo}: devolver \texttt{NULL} para que la fila inválida no se guarde,
-        o marcarla, según lo que decida el grupo. Justifique la decisión.
-\end{enumerate}
-Explique por qué cada umbral tiene el valor elegido, basándose en la física de la planta.
-\end{guia}
-\begin{ejemplo}
-Umbrales razonables para la planta de nivel, según la telemetría:
-el nivel no debe superar el de desborde (el PLC hizo un \texttt{PARO\_AUTO\_nivel} cerca de 33~cm);
-la frecuencia debe estar entre 0 y 50~Hz; la corriente del motor no debe superar el valor nominal
-(se observó \texttt{PARO\_AUTO\_corriente}; en régimen consume de 2.0 a 2.7~A); y un nivel negativo
-grande indica una falla del sensor. Confirme los valores con el auxiliar.
-\end{ejemplo}
-\begin{lstlisting}[language=pgsql,caption={Esqueleto orientativo del trigger.}]
-CREATE OR REPLACE FUNCTION verificar_limites_variables()
-RETURNS TRIGGER AS $$
-DECLARE
-  v_planta INTEGER;
-BEGIN
-  SELECT e.id_planta INTO v_planta FROM ensayo e WHERE e.id_ensayo = NEW.id_ensayo;
+\subsubsection*{Trigger de límites}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=6mm]
+\node[caja] (n) {Llega \texttt{NEW.valor}};
+\node[dec,below=of n] (a) {¿Tiene límites?};
+\node[dec,below=of a] (b) {¿Señal válida?};
+\node[dec,below=of b] (c) {¿Entre LL y HH?};
+\node[dec,below=of c] (d) {¿Entre L y H?};
+\node[ok,below=of d] (g) {Guardar (\texttt{RETURN NEW})};
+\node[mal,right=18mm of a] (x) {\texttt{SISTEMA}: bloquear};
+\node[mal,right=18mm of b] (y) {\texttt{BADPV}: bloquear};
+\node[mal,right=18mm of c] (z) {\texttt{HH}/\texttt{LL}: bloquear};
+\node[caja,fill=orange!15,right=18mm of d] (w) {\texttt{H}/\texttt{L}: avisar y guardar};
+\draw[fl] (n)--(a); \draw[fl] (a)--node[left]{sí}(b); \draw[fl] (b)--node[left]{sí}(c);
+\draw[fl] (c)--node[left]{sí}(d); \draw[fl] (d)--node[left]{sí}(g);
+\draw[fl] (a)--node[above]{no}(x); \draw[fl] (b)--node[above]{no}(y);
+\draw[fl] (c)--node[above]{no}(z); \draw[fl] (d)--node[above]{no}(w);
+\end{tikzpicture}
+\caption{Diagrama de flujo de \texttt{verificar\_limites\_variables()}. Todo bloqueo pone la planta en \texttt{FALSE}.}
+\end{figure}
 
-  IF NEW.nivel_cm > 30.0 OR NEW.nivel_cm < -2.0 THEN
-    INSERT INTO registro_alertas(id_planta, variable, valor, estampa_utc, mensaje)
-    VALUES (v_planta, 'nivel_cm', NEW.nivel_cm,
-            clock_timestamp() AT TIME ZONE 'UTC', 'Nivel fuera de rango');
-    UPDATE planta SET en_operacion = FALSE WHERE id_planta = v_planta;
-    RETURN NULL;                       -- la fila invalida no se inserta
-  END IF;
-  -- ... repetir para corriente_a, f_ref_hz, etc.
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=1.7mm,font=\scriptsize]
+\def\franja#1#2#3#4{\fill[#3] (#1,0) rectangle (#2,1); \node at ({(#1+#2)/2},0.5) {#4};}
+\franja{-12}{-5.08}{red!35}{BADPV}
+\franja{-5.08}{-1}{red!18}{LL}
+\franja{-1}{30}{green!25}{Normal}
+\franja{30}{33}{orange!40}{H}
+\franja{33}{47.98}{red!18}{HH}
+\franja{47.98}{55}{red!35}{BADPV}
+\draw (-12,0) rectangle (55,1);
+\foreach \v/\t in {-5.08/{$-5.08$},-1/{$-1$},30/30,33/33,47.98/{$47.98$}} \draw (\v,0)--(\v,-0.15) node[below]{\t};
+\node[right] at (55,-0.4) {cm};
+\end{tikzpicture}
+\caption{Bandas del sensor de nivel LT-101.}
+\end{figure}
 
-CREATE TRIGGER trg_verificar_limites
-BEFORE INSERT ON historico_telemetria
-FOR EACH ROW EXECUTE FUNCTION verificar_limites_variables();
-\end{lstlisting}
+La señal inválida de nivel proviene de NAMUR NE43 ($\leq 3.6$\,mA o $\geq 21$\,mA), convertida con la calibración $I = 0.3279\,h + 5.266$ del Laboratorio 4. Por ejemplo, un cable cortado (0\,mA) equivale a $h=(0-5.266)/0.3279\approx-16$\,cm.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}|l|l|l|l|@{}}\hline
+Variable & Permitido & Aviso & Origen\\\hline
+Nivel LT-101 & $-1$ a 33\,cm & 30\,cm & paro del programa de ensayos\\
+Presión PT-101 & $-1$ a 27.5\,mbar & 24.5\,mbar & equivalencia con el nivel\\
+Frecuencia SC-101, P-101 & 0 a 40\,Hz & --- & máximo de los ensayos\\
+Corriente IT-101 & 0 a 4\,A & 3.4\,A & nominal y paro\\
+Caudal FT-101 & 0 a 1.5\,L/s & --- & placa (por validar)\\
+Nivel alto LSH-101 & 0 a 0.5 & --- & señal digital (por validar)\\
+Temperatura TT-101 & 0 a 55\,°C & 45\,°C & provisional (tubería PVC)\\
+Calentador EH-101 & 0 o 1 & --- & apagado / encendido\\\hline
+\end{tabular}\caption{Límites de seguridad.}\end{table}
+
+\subsubsection*{Trigger del calentador}
+Se ejecuta antes que el anterior porque PostgreSQL ordena los triggers por nombre. Los 5\,cm de nivel mínimo son provisionales.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=7mm]
+\node[caja] (n) {Orden para EH-101};
+\node[dec,below=of n] (a) {¿Es apagar (0)?};
+\node[dec,below=of a] (b) {¿Planta activa, nivel\\reciente ($\leq$5\,s) y $\geq$5\,cm?};
+\node[ok,below=of b] (c) {Pasa al trigger de límites};
+\node[ok,right=16mm of a] (p) {Permitir apagado};
+\node[mal,right=16mm of b] (q) {\texttt{INTERLOCK}: bloquear};
+\draw[fl] (n)--(a); \draw[fl] (a)--node[left]{no}(b); \draw[fl] (b)--node[left]{sí}(c);
+\draw[fl] (a)--node[above]{sí}(p); \draw[fl] (b)--node[above]{no}(q);
+\end{tikzpicture}
+\caption{Enclavamiento del calentador.}
+\end{figure}
+
+\subsubsection*{Ciclo de vida de una alarma}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\scriptsize}]
+\node[mal] (an) at (0,0) {ACTIVA\_NO\_RECONOCIDA};
+\node[caja,fill=orange!20] (ar) at (7,0) {ACTIVA\_RECONOCIDA};
+\node[caja,fill=yellow!20] (rn) at (0,-2.8) {RETORNO\_NO\_RECONOCIDO};
+\node[ok] (no) at (7,-2.8) {NORMAL};
+\draw[fl] (an)--node[above]{reconocer}(ar);
+\draw[fl] (an)--node[left]{vuelve a normal}(rn);
+\draw[fl] (ar)--node[right]{vuelve a normal}(no);
+\draw[fl] (rn)--node[below]{reconocer o rearmar}(no);
+\end{tikzpicture}
+\caption{Estados de alarma (subconjunto de ISA-18.2).}
+\end{figure}
+
+\textbf{Rearmar} es volver a autorizar la operación después de una falla, como subir un disyuntor. El trigger puede detener la planta, pero no rehabilitarla: un operador registrado debe ejecutar \texttt{CALL rearmar\_planta(1,'1878783')}, que se rechaza si sigue presente una falla crítica.
 
 \tarea{23}{Pruebas de inyección de carga}
-\begin{guia}
-Diseñe una \textbf{matriz de pruebas} con casos válidos, valores en el límite exacto, valores
-fuera de rango, valores \texttt{NULL} y tipos erróneos. Ejecute cada \texttt{INSERT} a mano y
-registre el resultado esperado frente al obtenido. Para cada caso muestre:
-\texttt{SELECT} sobre \texttt{historico\_telemetria} (que la fila no entró),
-sobre \texttt{registro\_alertas} (que se creó la alerta) y sobre \texttt{planta} (que
-\texttt{en\_operacion = false}). El auxiliar supervisa estas pruebas (tarea~25).
-\end{guia}
 \begin{table}[H]
 \centering
 \caption{Matriz de pruebas de inyección.}
-\begin{tabularx}{\linewidth}{@{}clXXc@{}}
+\begin{tabularx}{\linewidth}{@{}clYYc@{}}
 \toprule
 Caso & Valor inyectado & Resultado esperado & Resultado obtenido & ¿OK? \\
 \midrule
-1 & \completar & & & \\
-2 & \completar & & & \\
+1 & Nivel 17.5~cm & Se guarda & Se guardó, sin alarma & Sí \\
+2 & Nivel 31~cm & Se guarda y avisa (H) & Se guardó con alarma H & Sí \\
+3 & Nivel 40~cm & Se bloquea (HH) & Bloqueado, planta detenida & Sí \\
+4 & Nivel $-16$~cm & Se bloquea (BADPV) & Bloqueado, con alarma & Sí \\
+5 & Frecuencia 45~Hz & Se bloquea (HH) & Bloqueado, con alarma & Sí \\
+6 & Calentador, 2~cm de agua & Se bloquea (INTERLOCK) & Bloqueado & Sí \\
+7 & Calentador, 15~cm de agua & Se permite & Quedó registrado & Sí \\
+8 & Límite exacto & \completar & \completar & \\
+9 & Valor \texttt{NULL} & \completar & \completar & \\
+10 & Tipo erróneo & \completar & \completar & \\
 \bottomrule
 \end{tabularx}
 \end{table}
+Las pruebas se realizaron insertando datos manualmente en \texttt{historico\_telemetria}.
+\subsubsection*{Nivel normal, alto y desborde}
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}|c|c|c|c|l|@{}}\hline
+Valor & Planta activa & Lecturas & Alarmas & Resultado\\\hline
+17.5\,cm & true & 1 & 0 & se guarda\\
+31\,cm & true & 2 & 1 & se guarda y avisa (\texttt{H})\\
+40\,cm & false & 2 & 2 & se bloquea (\texttt{HH})\\\hline
+\end{tabular}\caption{Resultados obtenidos.}\end{table}
+\capturabd[0.55]{09_p_normal}{Nivel normal (17.5\,cm).}
+\capturabd[0.55]{10_p_alto}{Nivel alto (31\,cm).}
+\capturabd[0.55]{11_p_desborde}{Desborde (40\,cm): la planta queda detenida.}
+\capturabd[1]{12_alarmas}{Alarmas \texttt{H} (media) y \texttt{HH} (crítica).}
+
+\subsubsection*{Retorno y rearme}
+Con la falla presente, el rearme debe rechazarse. Al llegar un nivel de 20\,cm las alarmas retornan, pero la planta sigue detenida hasta que el operador la rearma.
+\capturabd[0.4]{13_planta_false}{Estado de la planta después del desborde.}
+\capturabd{14_rearme_rechazado}{Rearme rechazado: el error es el resultado esperado.}
+\capturabd{15_retorno}{Retorno a normal sin reconocimiento; planta aún en \texttt{false}.}
+\capturabd{16_rearmada}{Rearme: alarmas normales, operador registrado y planta activa.}
+
+\subsubsection*{Enclavamiento del calentador}
+\capturabd{17_cal_bloqueo}{Con 2\,cm de agua el encendido se bloquea (\texttt{INTERLOCK}).}
+\capturabd{18_cal_rearme}{Apagado del calentador y rearme.}
+\capturabd{19_cal_ok}{Con 15\,cm el encendido se permite y queda registrado.}
+
+\subsubsection*{Sensor dañado y actuador fuera de límite}
+Un nivel de $-16$\,cm es imposible: indica falla de medición (\texttt{BADPV}). Los 45\,Hz sí son posibles, pero superan el máximo permitido (\texttt{HH}).
+\capturabd{20_badpv_hh}{Alarmas por falla de señal y sobrefrecuencia.}
+\capturabd{21_todo_normal}{Las cinco alarmas vuelven a normal y quedan reconocidas.}
+
+\subsubsection*{Corrección: una fila por episodio}
+Durante la revisión se detectó que, si una falla terminaba y reaparecía antes de ser reconocida, se reutilizaba la misma fila y se perdía el intervalo normal. Se corrigió para que las repeticiones continuas incrementen \texttt{ocurrencias}, mientras que una nueva falla crea una fila nueva. La corrección se aplicó con \texttt{08\_episodios.sql} y quedó incorporada en los scripts \texttt{05} y \texttt{06} del repositorio.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\scriptsize,x=18mm]
+\draw[fl] (0,0)--(7,0) node[right]{lecturas};
+\foreach \x/\v/\c in {0.5/40/red,1.5/41/red,2.5/20/green!60!black,3.5/42/red,4.5/43/red,5.5/44/red}
+ {\fill[\c] (\x,0) circle (2.5pt); \node[above=2pt] at (\x,0) {\v\,cm};}
+\draw[very thick,red] (0.3,-0.4)--node[below]{episodio 1: 2 ocurrencias}(1.8,-0.4);
+\draw[very thick,red] (3.3,-0.4)--node[below]{episodio 2: 3 ocurrencias}(5.8,-0.4);
+\end{tikzpicture}
+\caption{Separación de la secuencia de prueba en dos episodios.}
+\end{figure}
+\capturabd[0.7]{22_episodios_script}{Script de corrección ejecutado.}
+\capturabd{23_episodios}{Dos episodios nuevos, además de la alarma \texttt{HH} anterior.}
+\capturabd[0.65]{24_episodios_rearme}{Retorno a normal y rearme final.}
+Los saltos en \texttt{id\_alarma} son normales: cada repetición consume un valor de la secuencia aunque no cree una fila.
+
+\subsubsection*{Control de versiones}
+Trabajar en una rama permite hacer cambios sin afectar la versión oficial (\texttt{main}), saber quién cambió qué y revisar antes de integrar.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\scriptsize]
+\draw[very thick] (0,0)--(10,0); \node[left] at (0,0) {\texttt{main}};
+\draw[very thick,blue] (2,0)--(3,-1.4)--(7,-1.4)--(8,0);
+\node[blue,below] at (5,-1.8) {\texttt{feature/lab05-base-datos}};
+\foreach \p in {(1,0),(2,0),(8,0)} \fill \p circle (2.5pt);
+\fill[blue] (5,-1.4) circle (2.5pt);
+\node[above] at (5,-1.4) {commit}; \node[above] at (8,0) {merge (Pull Request \#3)};
+\end{tikzpicture}
+\caption{Rama de trabajo e integración.}
+\end{figure}
+Repositorio: \url{https://github.com/Jamkly/planta-nivel-umsa}, carpeta \texttt{database/scripts/}.
+\capturabd[0.6]{25_rama}{Creación de la rama en GitHub Desktop.}
+\capturabd[0.6]{26_carpeta}{Carpeta de scripts antes de agregar los del Laboratorio 5.}
+\capturabd[0.65]{27_cambios}{Tres archivos nuevos listos para el \emph{commit}.}
+\capturabd[0.6]{28_publicada}{Rama publicada.}
+\capturabd{29_pr}{Pull Request de la rama hacia \texttt{main}.}
+\capturabd{30_merged}{Pull Request fusionado y revisión automática aprobada.}
+
+\subsubsection*{Alcance y limitaciones}
+\begin{itemize}[nosep]
+\item El trigger \textbf{no apaga equipos} ni reemplaza protecciones físicas; el calentador requiere un termostato de corte y un interruptor de nivel.
+\item Los datos se inyectaron manualmente. La temperatura aún no llega al PLC y sus límites no están validados.
+\item Solo se controlan las inserciones, no las modificaciones de datos ya guardados.
+\item El enclavamiento se evalúa al llegar una orden del calentador; una bajada de agua posterior no lo dispara por sí sola.
+\item De las lecturas bloqueadas repetidas se conserva el primer valor, la cantidad y la hora de la última.
+\item Las capturas muestran hora local ($-04$). \texttt{TIMESTAMPTZ} almacena en UTC; se consulta con \texttt{AT TIME ZONE 'UTC'}.
+\item El script \texttt{07\_pruebas.sql} (15 casos, para \texttt{psql}) queda como herramienta de repetición; las evidencias de este informe son las pruebas manuales.
+\end{itemize}
+
+\subsubsection*{Recomendaciones}
+\begin{itemize}[nosep]
+\item Confirmar en planta modelo y altura del calentador, sensor de temperatura y polaridad del interruptor de nivel alto.
+\item Que otro integrante revise cada Pull Request antes del \emph{merge}.
+\item En el Laboratorio 6, verificar que el middleware maneje las inserciones descartadas (\texttt{INSERT 0 0}).
+\end{itemize}
+
+\subsubsection*{Scripts SQL}
+\paragraph*{05\_maestros\_limites.sql}
+\IfFileExists{sql/05_maestros_limites.sql}{\lstinputlisting{sql/05_maestros_limites.sql}}{\completar[Falta \texttt{sql/05\_maestros\_limites.sql}]}
+\paragraph*{06\_triggers\_alarmas.sql}
+\IfFileExists{sql/06_triggers_alarmas.sql}{\lstinputlisting{sql/06_triggers_alarmas.sql}}{\completar[Falta \texttt{sql/06\_triggers\_alarmas.sql}]}
+\paragraph*{07\_pruebas.sql}
+\IfFileExists{sql/07_pruebas.sql}{\lstinputlisting{sql/07_pruebas.sql}}{\completar[Falta \texttt{sql/07\_pruebas.sql}]}
+\endgroup
 
 %=====================================================================
 \partecomun{Integración de las tres asignaturas}
@@ -667,12 +889,13 @@ Hz & FIT NL [\%] & FIT LIN [\%] & Error NL [cm] & Error LIN [cm]\\\midrule
 El modelo no lineal supera el 95~\% en los dos ensayos de identificación, pero no en el ensayo reservado de 24~Hz, donde sobreestima el llenado. El lineal obtiene mejor ajuste a 24~Hz, aunque ninguno supera allí el criterio. A 28~Hz se observa una discrepancia al final del registro. No se ha determinado su causa física. La concordancia MATLAB--Simulink verifica la implementación numérica, no la fidelidad global. Se recomienda repetir ensayos con condiciones hidráulicas documentadas y pequeñas perturbaciones alrededor de 26~Hz antes del diseño de control. La advertencia de nombre del modelo no impidió la ejecución en R2016a.
  
 \subsection{Resultados --- ETN-1000}
-\begin{guia}
-Discuta si el trigger es determinista, cuánto penaliza el rendimiento (mida el tiempo de 10\,000
-inserciones con y sin trigger) y qué pasaría si la alerta se generara con \texttt{AFTER} en vez
-de \texttt{BEFORE}.
-\end{guia}
-\completar
+En las pruebas manuales se bloquearon los datos críticos (40~cm, $-16$~cm, 45~Hz y encendido del calentador con 2~cm de agua), mientras que el aviso de 31~cm se guardó. El rearme se rechazó con la falla presente.
+
+\textbf{Determinismo.} La decisión del trigger no es aleatoria, pero no depende solo del valor insertado: también depende de los límites configurados, del estado de la planta y, en el calentador, de que la lectura de nivel tenga como máximo 5~s de antigüedad. Con el mismo estado y las mismas condiciones, el resultado se repite; las estampas de tiempo cambian.
+
+\textbf{\texttt{AFTER} frente a \texttt{BEFORE}.} Con \texttt{AFTER} la fila ya estaría escrita y devolver \texttt{NULL} no la descartaría. Habría que borrarla después o lanzar una excepción, que revertiría también la alarma y el cambio de estado.
+
+\textbf{Rendimiento.} Tiempo de 10\,000 inserciones: sin trigger \completar[medir], con trigger \completar[medir].
 
 %=====================================================================
 \section{Entregables y criterios de evaluación}
@@ -681,7 +904,7 @@ La siguiente lista es la \emph{Definition of Done}: todo debe estar marcado ante
 \textbf{Entregables oficiales de la guía}
 \begin{itemize}[itemsep=1pt]
   \item[$\checkmark$] \textbf{(28)} Archivos \texttt{.slx} y \texttt{.m} del gemelo digital, versionados en GitHub. --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034}}
-  \item[$\square$] \textbf{(29)} Script SQL de lógica del servidor (funciones + creación de triggers). --- {\footnotesize\textit{Responsable: ETN-1000}}
+  \item[$\checkmark$] \textbf{(29)} Script SQL de lógica del servidor (funciones + creación de triggers). --- {\footnotesize\textit{Responsable: ETN-1000}}
   \item[$\square$] \textbf{(30)} Informe de cierre de Fase~2 que certifique la precisión del gemelo (FIT $>95~\%$). --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034, ETN-1000}}
 \end{itemize}
 \textbf{Ubicación de los archivos.} Los programas y modelos (MATLAB/Simulink R2016a) están en
