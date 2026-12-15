@@ -669,9 +669,9 @@ El renglón del piloto (\texttt{S:4/6} $\rightarrow$ \texttt{MSG MG11:0}) se ree
 
 \subsection{Paso 5: pruebas}
 
-\subsubsection{Marcha y frecuencia}
+\subsubsection{Marcha, paro y frecuencia}
 
-Con el PLC en línea se escribió la consigna en N10:12 y se activó la marcha con B3:0/2 = 1. Se probaron 20, 25 y 30~Hz (N10:12 = 200, 250 y 300); en los tres casos el motor arrancó y la frecuencia leída del variador (N10:3) llegó al valor pedido. La Figura~\ref{fig:datos_30hz} muestra las tablas de datos en línea a 30~Hz.
+Con el PLC en línea se escribió la consigna en N10:12 y se activó la marcha con B3:0/2 = 1. Se probaron 20, 25 y 30~Hz (N10:12 = 200, 250 y 300); en los tres casos el motor arrancó y la frecuencia leída del variador (N10:3) llegó al valor pedido. Al poner B3:0/2 = 0, el PLC envió el comando de paro (N10:10 = 1) y el motor se detuvo. La Figura~\ref{fig:datos_30hz} muestra las tablas de datos en línea a 30~Hz.
 
 \begin{figure}[H]
 \centering
@@ -707,7 +707,28 @@ N10:20 / N10:21 & 23 / 23 & Errores acumulados de lectura / escritura \\
 
 \subsubsection{Pérdida de comunicación}
 
-La protección queda configurada con C304 = 0 y C305 = 5,0~s: si el variador pasa 5~s sin recibir mensajes, se detiene con la falla F081. La prueba consiste en desconectar el RJ45 con el motor girando y medir el tiempo hasta F081. Para recuperarse se pone B3:0/2 = 0, se reconecta el cable, se activa B3:0/3 durante 1--2~s (comando 8, borrar falla) y se vuelve a dar marcha.
+La protección está configurada con C304 = 0 y C305 = 5,0~s: si el variador pasa 5~s sin recibir mensajes, entra en falla y detiene el motor. Para probarla se desconectó el RJ45 con el motor girando: el variador mostró la falla \textbf{F081} (pérdida de comunicación), como se esperaba. Así, si el cable se corta o el PLC deja de escribir, la bomba no queda funcionando sin control.
+
+Para volver a operar se pone B3:0/2 = 0, se reconecta el cable, se activa B3:0/3 durante 1--2~s (comando 8, borrar falla) y se vuelve a dar marcha.
+
+\subsection{Archivos de los programas}
+
+Los dos programas de RSLogix 500 están en el repositorio, en la carpeta \nolinkurl{semestres/II 2026/Comunicacion Serial PLC-Variador/Recursos adicionales/Programas PLC/}:
+
+\begin{table}[H]
+\centering\small
+\caption{Programas del PLC entregados.}
+\label{tab:programas}
+\begin{tabular}{@{}l p{9.6cm}@{}}
+\toprule
+\textbf{Archivo} & \textbf{Contenido} \\
+\midrule
+\texttt{LECTURA.RSS} & Programa piloto: lectura de P101--P105 con la MSG MG11:0 (Sección~\ref{sec:piloto}) \\
+\texttt{ESCRITURA.RSS} & Programa de marcha, paro y frecuencia con MG11:1 y MG11:2 (Sección~\ref{sec:escritura}) \\
+\texttt{ESCRITURA\_reporte.pdf} & Reporte de RSLogix 500 del programa de escritura, con renglones, tablas de datos y símbolos \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Uso en la Fase 3}
 
@@ -752,9 +773,9 @@ Las escalas de los parámetros d$xxx$ se confirman comparando el valor leído co
 Lectura de P101--P105 & Valores iguales al teclado y a la placa & Aprobada (Tabla~\ref{tab:piloto_param}) \\
 Desfase de direcciones & N10:30 recibe P101 con dirección 102 & Aprobada: +1 \\
 Lectura repetida & Los datos se refrescan sin reactivar el contacto & Aprobada con S:4/6 \\
-Marcha desde el PLC & El motor arranca con el comando 18 & Aprobada (estado: en marcha, control por red) \\
+Marcha y paro desde el PLC & El motor arranca con 18 y para con 1 & Aprobada \\
 Consignas de 20, 25 y 30~Hz & Frecuencia leída igual a la escrita & Aprobada (Tabla~\ref{tab:prueba_frec}) \\
-Pérdida de comunicación & El variador para por F081 en $\approx$5~s & Configurada (C304 = 0, C305 = 5~s) \\
+Pérdida de comunicación & El variador entra en falla F081 al desconectar el cable & Aprobada \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -769,7 +790,7 @@ Pérdida de comunicación & El variador para por F081 en $\approx$5~s & Configur
     \item En la MSG del MicroLogix 1100 la dirección es el registro del variador más uno. Con esa regla quedan definidas las direcciones de comando (8193), estado (8449) y frecuencia de salida (8452 o d001 = 2).
     \item La MSG necesita su propio bloque de control (MG11:0) y un disparo por flanco. Con S:4/6, el bit 6 del reloj libre, la lectura se repite sola cada pocos milisegundos.
     \item Con dos MSG más (MG11:1 escribe comando y referencia; MG11:2 lee estado y frecuencia) y un temporizador de 0,5~s que reparte el canal, el PLC arrancó el motor y lo llevó a 20, 25 y 30~Hz. La frecuencia leída del variador coincidió con la enviada (300 $\rightarrow$ 30,0~Hz) y el estado confirmó que la marcha y la referencia se controlan por la red.
-    \item La consigna se limita a 0--40~Hz antes de enviarla, y si el PLC deja de escribir el variador se detiene solo por F081. Con esto el enlace queda listo para que el controlador de nivel de la Fase~3 escriba su salida en N10:12 y use N10:3 como medida de la frecuencia del motor.
+    \item La consigna se limita a 0--40~Hz antes de enviarla, el paro funciona desde el PLC y, al desconectar el cable, el variador entró en falla F081: si se pierde la comunicación, la bomba no queda funcionando sin control. Con esto el enlace queda listo para que el controlador de nivel de la Fase~3 escriba su salida en N10:12 y use N10:3 como medida de la frecuencia del motor.
 \end{itemize}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
