@@ -1,0 +1,102 @@
+\documentclass[letterpaper,12pt]{article}
+\newif\ifguias \guiasfalse
+\newcommand{\numlab}{--}
+\newcommand{\fase}{--}
+\newcommand{\planta}{Planta de nivel}
+\newcommand{\titulolab}{Modelo, lazo abierto y diseño preliminar del control digital}
+\newcommand{\fechapresentacion}{17 -- 12 -- 2026}
+
+% Se mantiene el preámbulo general del repositorio, sin alterarlo.
+\input{../../Comunicacion Serial PLC-Variador/Latex/Preambulo/PREAMBULO}
+
+% Estilo propio: más legible para estudiar; no modifica otros informes.
+\definecolor{azulestudio}{HTML}{173A5E}
+\definecolor{grisestudio}{HTML}{526272}
+\definecolor{lineaestudio}{HTML}{C7D2DE}
+\hypersetup{colorlinks=true,linkcolor=azulestudio,urlcolor=azulestudio}
+\titleformat{\section}
+  {\Large\bfseries\color{azulestudio}\raggedright}
+  {\thesection}{.7em}{}
+  [\vspace{.25ex}\titlerule]
+\titleformat{\subsection}
+  {\normalsize\bfseries\color{azulestudio}\raggedright}
+  {\thesubsection}{.65em}{}
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\color{grisestudio}\raggedright}
+  {\thesubsubsection}{.65em}{}
+\titlespacing*{\section}{0pt}{2.2ex}{1.2ex}
+\titlespacing*{\subsection}{0pt}{1.65ex}{.6ex}
+\setlength{\parskip}{.45em}
+\setlength{\parindent}{0pt}
+\setcounter{tocdepth}{2}
+\setlist[enumerate]{leftmargin=*,topsep=4pt,itemsep=2pt}
+\renewcommand{\arraystretch}{1.17}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{grisestudio} ETN-902 \,|\, Planta de nivel}
+\fancyhead[R]{\footnotesize\color{grisestudio} Cuaderno de estudio}
+\fancyfoot[C]{\footnotesize\color{grisestudio}\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\setlength{\headheight}{15pt}
+
+\renewcommand{\portada}{%
+\begin{titlepage}
+  \thispagestyle{empty}
+  \vspace*{.15cm}
+  {\color{azulestudio}\rule{\textwidth}{2pt}}
+
+  \begin{minipage}[t]{.73\textwidth}
+    \vspace{.30cm}
+    {\large\bfseries Universidad Mayor de San Andrés}\\[.1cm]
+    {\normalsize Facultad de Ingeniería}\\
+    {\normalsize Carrera de Ingeniería Electrónica}\\
+    {\color{grisestudio}\small ETN-902 — Sistemas de Control II}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{.23\textwidth}\raggedleft
+    \IfFileExists{../../Comunicacion Serial PLC-Variador/Latex/Graficos/screenshot041.png}{%
+      \includegraphics[height=3.1cm,keepaspectratio]{../../Comunicacion Serial PLC-Variador/Latex/Graficos/screenshot041.png}%
+    }{}
+  \end{minipage}
+
+  \vspace{1.6cm}
+  {\color{azulestudio}\Large\bfseries INFORME TÉCNICO Y GUÍAO\par}
+  \vspace{.3cm}
+  {\fontsize{27}{32}\selectfont\bfseries Diseño del controlador\\[.2cm] de nivel\par}
+  \vspace{.45cm}
+  {\large\color{grisestudio} De la identificación experimental al controlador discreto\par}
+
+  \vspace{.85cm}
+  \begingroup\color{azulestudio}\rule{\textwidth}{1pt}\endgroup
+  \vspace{.3cm}
+  {\bfseries Alcance de esta versión}\\
+  {\small Modelo nominal, origen de las ecuaciones, interpretación de la respuesta,
+  discretización con ZOH y desarrollo didáctico del PI. El diseño del controlador
+  se distingue expresamente de una validación en planta.}
+  \vspace{.35cm}
+  {\color{lineaestudio}\rule{\textwidth}{.6pt}}
+
+  \vspace{.8cm}
+  \begin{tabularx}{\textwidth}{@{}p{3.1cm}X@{}}
+    \textbf{Asignatura} & ETN-902 — Sistemas de Control II\\[.12cm]
+    \textbf{Docente} & Ing. Jorge Antonio Nava Amador\\[.12cm]
+    \textbf{Planta} & Sistema experimental de control de nivel\\[.12cm]
+    \textbf{Fecha} & Diciembre de 2026\\
+  \end{tabularx}
+
+  \vfill
+  {\color{grisestudio}\small\textbf{Equipo:} Ramiro Nina Yujra, Ady Willams Quispe Condori,
+  Huascar Gabriel Anavi Loayza, Benjamin Gabriel Mamani Villca,
+  Alejandro Chino Quispe y Felix Israel Mamani Pari.}
+
+  \vspace{.55cm}
+  {\color{azulestudio}\rule{\textwidth}{2pt}}
+  \begin{center}\small La Paz — Bolivia\end{center}
+\end{titlepage}
+}
+
+\begin{document}
+\portada
+\tableofcontents
+\clearpage
+\input{Graficos/Capitulos/DISENO}
+\end{document}

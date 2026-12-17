@@ -7,7 +7,12 @@ o «el trigger bloqueó las 20 inserciones inválidas de prueba»). Las recomend
 apuntar a problemas concretos que hayan observado: ruido, saturaciones, latencias, etc.
 \end{guia}
 \begin{enumerate}
-  \item \completar
+  \item \textbf{Diseño LQR (ETN-1034):} con $T_s=1$~s, la regla de Bryson (2~cm, 14~Hz, 60~cm$\cdot$s)
+        y la acción integral se obtuvo $K=[\,9.810\;\;0.3661\;\;-0.2021\,]$, con polos en
+        $|z|=0.455$ y $0.967$ y margen de fase de 87.7°. En la simulación no lineal el nivel se
+        establece en 130~s sin sobrepaso apreciable, frente a 200--240~s del PI del Laboratorio~6.
+        Sin integrador, un 5~\% de error en la descarga deja hasta 0.2~cm de error en régimen; con
+        el integrador, ninguno. \completar[Resultado en la planta]
   \item \textbf{Estructuración física e integridad de base de datos (ETN-1000):} Se implementó exitosamente en PostgreSQL~16 el esquema físico \texttt{plantanivel} compuesto por 9 tablas normalizadas en 3FN y 10 restricciones de llave foránea con reglas \texttt{ON DELETE RESTRICT} y \texttt{ON UPDATE CASCADE}. Las pruebas de inyección y verificación confirmaron el 100\% de bloqueo ante intentos de borrado de entidades padre con registros dependientes y la propagación automática ante actualizaciones de clave, asegurando la trazabilidad temporal con precisión de milisegundos (\texttt{TIMESTAMPTZ(3)}) acorde al periodo de muestreo experimental de $0.5\text{ s}$.
 \end{enumerate}
 
@@ -20,6 +25,23 @@ Navathe, etc.), las hojas de datos de los equipos y la documentación oficial de
 (MATLAB, PostgreSQL, Node-RED). Toda figura o ecuación tomada de otra fuente debe llevar su cita.
 \end{guia}
 \begin{enumerate}[label={[\arabic*]}]
+
+%------------------CONTROL ETN-1034
+  \bibitem{ogata_moderna} K. Ogata, \textit{Ingeniería de control moderna}, 5.ª ed. Madrid: Pearson Educación, 2010.
+  \bibitem{ogata_discreto} K. Ogata, \textit{Sistemas de control en tiempo discreto}, 2.ª ed. México: Prentice Hall Hispanoamericana, 1996.
+  \bibitem{astrom_cc} K. J. Åström y B. Wittenmark, \textit{Computer-Controlled Systems: Theory and Design}, 3.ª ed. Upper Saddle River, NJ: Prentice Hall, 1997.
+  \bibitem{franklin_digital} G. F. Franklin, J. D. Powell y M. L. Workman, \textit{Digital Control of Dynamic Systems}, 3.ª ed. Menlo Park, CA: Addison-Wesley, 1998.
+  \bibitem{astrom_pid} K. J. Åström y T. Hägglund, \textit{Advanced PID Control}. Research Triangle Park, NC: ISA, 2006.
+  \bibitem{skogestad} S. Skogestad, ``Simple analytic rules for model reduction and PID controller tuning,'' \textit{Journal of Process Control}, vol. 13, n.º 4, pp. 291--309, 2003.
+  \bibitem{rivera} D. E. Rivera, M. Morari y S. Skogestad, ``Internal model control. 4. PID controller design,'' \textit{Industrial \& Engineering Chemistry Process Design and Development}, vol. 25, n.º 1, pp. 252--265, 1986.
+  \bibitem{seborg} D. E. Seborg, T. F. Edgar, D. A. Mellichamp y F. J. Doyle III, \textit{Process Dynamics and Control}, 3.ª ed. Hoboken, NJ: Wiley, 2011.
+  \bibitem{bryson} A. E. Bryson y Y.-C. Ho, \textit{Applied Optimal Control: Optimization, Estimation and Control}. Washington, DC: Hemisphere, 1975.
+  \bibitem{franklin_feedback} G. F. Franklin, J. D. Powell y A. Emami-Naeini, \textit{Feedback Control of Dynamic Systems}, 7.ª ed. Boston: Pearson, 2015.
+  \bibitem{murata} T. Murata, ``Petri nets: Properties, analysis and applications,'' \textit{Proceedings of the IEEE}, vol. 77, n.º 4, pp. 541--580, 1989.
+  \bibitem{ml1100rm} Rockwell Automation, \textit{MicroLogix 1100 Programmable Controllers Instruction Set Reference Manual}, publicación 1763-RM001.
+  \bibitem{ml1100um} Rockwell Automation, \textit{MicroLogix 1100 Programmable Controllers User Manual}, publicación 1763-UM001.
+  \bibitem{if2of2} Rockwell Automation, \textit{MicroLogix 1762-IF2OF2 Analog Input/Output Module Installation Instructions}, publicación 1762-IN005.
+  \bibitem{pf4m} Rockwell Automation, \textit{PowerFlex 4M Adjustable Frequency AC Drive User Manual}, publicación 22F-UM001.
 
 %------------------BASE DE DATOS
   \bibitem{elmasri} R. Elmasri y S. B. Navathe, \textit{Fundamentals of Database Systems}, 7.ª ed. Pearson, 2016.
@@ -35,6 +57,13 @@ pantalla de ejecución, las hojas de datos y las tablas de datos extensas. En el
 informe deje solo los fragmentos que se explican.
 \end{guia}
 \completar[Anexos]
+% CONTROL ETN-1034
+\begin{itemize}
+  \item \texttt{Laboratorio 7/\allowbreak Entregables/\allowbreak ETN-1034}: \texttt{disenio\_lqr\_lab7.m},
+        \texttt{construir\_lazo\_lqr.m}, \texttt{lazo\_lqr.slx}, \texttt{ladder\_control\_sti.txt},
+        \texttt{registro\_lazo.py}, \texttt{comparar\_ensayo.m} y las funciones comunes con el
+        Laboratorio~6. El orden de ejecución está en su \texttt{LEEME.md}.
+\end{itemize}
 % BASE DE DATOS
 \begin{itemize}
   \item Script DDL Postgre SQL - \texttt{estructura\_telemetria}

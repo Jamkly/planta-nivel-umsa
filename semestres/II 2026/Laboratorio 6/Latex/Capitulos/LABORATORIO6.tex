@@ -25,6 +25,9 @@ ingeniería y garantizar, con una lógica de eventos discretos, una operación s
   \item Validar la máquina de estados o red de Petri de seguridad (I0/I1, emergencia) que
         supervisa el lazo.
   \item Garantizar que ante una falla se corta de forma determinista la acción sobre el actuador.
+  \item Diseñar con criterios el controlador PI a partir del modelo de la planta, discretizarlo y
+        ejecutarlo en una interrupción STI de periodo fijo, con saturación y \emph{anti-windup}.
+  \item Validar el controlador en simulación (MATLAB y Simulink) y en la planta.
 \end{enumerate}
 
 \subsection{Bases de Datos (ETN-1000)}
@@ -47,7 +50,13 @@ registros del PLC de la \planta{} y los inserta como JSON en PostgreSQL.
 analógicas del PLC (4--20~mA o 0--10~V) con un multímetro. Solo después de que el docente apruebe
 el lazo flotante (tarea~40) se conecta el actuador. Documente este procedimiento con fotos.
 \end{guia}
-\completar
+\textbf{ETN-1034.} En la planta de nivel el actuador se maneja por Modbus RTU y no por la salida
+analógica. El lazo flotante se implementa con el bit \texttt{B3:0/14} (\emph{actuador
+habilitado}): con \texttt{B3:0/14}$\,=0$ el PLC ejecuta el controlador dentro de la STI y calcula
+la consigna, pero la subrutina \texttt{MODBUS\_VFD} sigue enviando el comando de paro al variador,
+de modo que la bomba no gira. Así se comprueba el cálculo contra la simulación
+(Tabla~\ref{tab:flotante}) antes de habilitar el actuador. Solo después se pone
+\texttt{B3:0/14}$\,=1$. \completar[Fotos y aprobación del docente]
 
 %=====================================================================
 \section{Marco teórico}
@@ -65,7 +74,7 @@ Explique: la conversión A/D y su resolución; el escalado lineal entre dos punt
 instrucciones de escalado del PLC (\texttt{SCP} en MicroLogix, operaciones con \texttt{REAL} en
 S7-200); las redes de Petri (lugares, transiciones, marcado) y su traducción a lógica de escalera.
 \end{guia}
-\completar
+\input{Capitulos/marco1034}
 
 \subsection{Bases de Datos (ETN-1000)}
 \begin{guia}
@@ -150,69 +159,7 @@ $u(k-1)$ & \completar & REAL & acción anterior \\
 %=====================================================================
 \parteasignatura{ETN-1034}{Aplicación de Técnicas de Control}
 \section{Desarrollo}
-\tarea{34}{Acondicionamiento y escalado de variables}
-\begin{guia}
-Para cada canal analógico, obtenga la recta de escalado
-\[
-y = \frac{N-N_{min}}{N_{max}-N_{min}}\,(Y_{max}-Y_{min}) + Y_{min},
-\]
-donde $N$ son las cuentas del ADC e $Y$ la variable física. \textbf{Calibre con al menos dos
-puntos medidos} (por ejemplo, el tanque vacío y un nivel medido con regla) y no solo con los
-datos de la hoja técnica. Haga lo mismo con la salida al actuador: consigna en Hz
-$\rightarrow$ cuentas del DAC $\rightarrow$ 0--10~V o 4--20~mA en el variador. Verifique con un
-multímetro y presente una tabla de calibración con el error.
-\end{guia}
-\begin{ejemplo}
-Escalado actual de la planta de nivel (deducido de la telemetría):
-$I\,[\mathrm{mA}] = N/780$;
-ultrasónico: $h_u = 3.0499\,I - 16.062$~cm;
-presión: $P = 12.5\,(I-4)$~mbar y $h_p = 1.0197\,P + 5.0$~cm.
-El cero del ultrasónico cambió entre ensayos (de $\approx4.4$~cm a 0~cm), lo que muestra por qué
-hay que documentar y fijar la calibración.
-\end{ejemplo}
-\begin{table}[H]
-\centering
-\caption{Tabla de calibración por canal.}
-\begin{tabular}{@{}lcccc@{}}
-\toprule
-Canal & $N$ [cuentas] & Señal [mA/V] & Valor patrón & Valor escalado (error) \\
-\midrule
-\completar & & & & \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\tarea{35}{Lógica del evento discreto}
-\begin{guia}
-\begin{enumerate}[itemsep=1pt]
-  \item Presente la red de Petri o máquina de estados de la Fase~2, con sus lugares (Reposo,
-        Arranque, Operación en lazo cerrado, Paro, Falla/Emergencia) y sus transiciones
-        (pulsadores I0/I1, emergencia, condiciones de falla).
-  \item Traduzca la red a lógica de escalera: un bit por lugar y transiciones con
-        \emph{set}/\emph{reset}.
-  \item Demuestre que \textbf{en cualquier estado} la emergencia o una falla llevan a la salida
-        segura: la acción de control se pone en cero y se corta la marcha del variador (o el tren
-        de pulsos PTO/PWM si el actuador es de pulsos).
-  \item Pruebe cada transición y registre los resultados en una tabla.
-\end{enumerate}
-\end{guia}
-\begin{ejemplo}
-La telemetría de la planta de nivel ya registra los eventos \texttt{PARO\_AUTO\_nivel},
-\texttt{PARO\_AUTO\_corriente} y \texttt{PARO\_AUTO\_sin\_lectura\_PLC}. Todos son candidatos
-naturales a transiciones hacia el lugar «Falla». Otra condición útil es el nivel máximo
-($\approx20.5$~cm con la válvula abierta, y menor que el de desborde).
-\end{ejemplo}
-\begin{table}[H]
-\centering
-\caption{Pruebas de transiciones de la lógica de seguridad.}
-\begin{tabularx}{\linewidth}{@{}llXc@{}}
-\toprule
-Estado inicial & Evento & Estado final y acción sobre el actuador & ¿OK? \\
-\midrule
-\completar & & & \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\input{Capitulos/desarrollo1034}
 
 %=====================================================================
 \parteasignatura{ETN-1000}{Bases de Datos}
@@ -275,7 +222,28 @@ FROM historico_telemetria ORDER BY dt DESC LIMIT 10;
 \begin{guia}
 La tabla de direcciones de memoria del PLC (ETN-902: $e(k)$, $u(k)$; ETN-1034: variables escaladas y bits de estado) es la misma que lee el middleware (ETN-1000: PV, MV, DV). Presente un mapa de registros único, acordado entre las tres materias.
 \end{guia}
-\completar
+\begin{table}[H]
+\centering
+\caption{Registros del PLC que publica el control de nivel (ETN-1034) para el middleware.}
+\label{tab:mapa1034}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Variable & Dirección & Tipo & Unidad \\
+\midrule
+PV: nivel $h$ & \texttt{F13:0} & real & cm \\
+SP: referencia $r$ & \texttt{F13:2} (escrita en \texttt{N12:5}) & real (entero) & cm \\
+MV: consigna $u$ & \texttt{F13:8} & real & Hz \\
+Frecuencia del motor $f$ & \texttt{F13:1} (\texttt{N10:3}$/10$) & real & Hz \\
+Error $e$ & \texttt{F13:3} & real & cm \\
+Marcha / falla memorizada & \texttt{B3:0/2} / \texttt{B3:0/8} & bit & --- \\
+Controlador (0 PI, 1 LQR) & \texttt{B3:0/9} & bit & --- \\
+Código de falla del variador & \texttt{N10:1} & entero & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+El registrador \texttt{registro\_lazo.py} lee estas direcciones por EtherNet/IP cada segundo; el
+middleware de ETN-1000 puede usar las mismas. \completar[Columnas de ETN-902 y ETN-1000]
 
 \subsection{Resultados --- ETN-902}
 \begin{guia}
@@ -286,7 +254,7 @@ osciloscopio (tarea~38); y, ya con el actuador conectado, la respuesta en lazo c
 \completar
 
 \subsection{Resultados --- ETN-1034}
-\completar
+\input{Capitulos/resultados1034}
 
 \subsection{Resultados --- ETN-1000}
 \completar
@@ -308,6 +276,9 @@ La siguiente lista es la \emph{Definition of Done}: todo debe estar marcado ante
 \textbf{Evidencia adicional --- ETN-1034}
 \begin{itemize}[itemsep=1pt]
   \item[$\square$] Tablas de calibración y de pruebas de transiciones.
+  \item[$\square$] Scripts de diseño y simulación (\texttt{disenio\_pi\_lab6.m}, \texttt{construir\_lazo\_pi.m}, \texttt{lazo\_pi.slx}) y sus figuras.
+  \item[$\square$] \texttt{ladder\_control\_sti.txt} y el programa \texttt{.RSS} con la STI.
+  \item[$\square$] CSV del ensayo en lazo cerrado y su comparación con la simulación.
 \end{itemize}
 \textbf{Evidencia adicional --- ETN-1000}
 \begin{itemize}[itemsep=1pt]
