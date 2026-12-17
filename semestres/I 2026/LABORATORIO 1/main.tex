@@ -1,0 +1,1575 @@
+\documentclass{article}
+
+% --- Paquetes de formato general ---
+\usepackage[letterpaper,margin=2.5cm]{geometry} % Configuración de página
+\usepackage{graphicx}   % Imágenes
+\usepackage{subfig}     % Subfiguras
+\usepackage{float}      % Control de figuras con [H]
+\usepackage{circuitikz}
+\usepackage{array}      % Tablas avanzadas
+\usepackage{amsmath}    % Ecuaciones matemáticas
+\usepackage{booktabs}
+ \usepackage{makecell} % poner esto en el preámbulo
+ \usepackage{comment}
+ \usepackage{pdflscape}
+
+
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows}
+
+% --- Paquetes para código fuente ---
+\usepackage{xcolor}
+\usepackage{listings}
+
+% --- Configuración para lstlisting ---
+\definecolor{codegray}{gray}{0.9}
+\lstset{
+  backgroundcolor=\color{codegray},
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue},
+  commentstyle=\color{green!50!black},
+  stringstyle=\color{red},
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny,
+  breaklines=true
+}
+
+% --- Datos del documento ---
+\title{} 
+\author{}
+\date{}
+
+\begin{document}
+\thispagestyle{empty}
+% --- Encabezado: Universidad y Facultad ---
+\begin{center}
+    {\bfseries\LARGE UNIVERSIDAD MAYOR DE SAN ANDRÉS}\\[0.5cm]
+    {\bfseries\Large FACULTAD DE INGENIERÍA}\\[0.5cm]
+    {\bfseries\Large INGENIERÍA ELECTRÓNICA}\\[0.5cm]
+    {\bfseries\LARGE ETN - 902 / ETN - 1034}\\[1cm]
+    % --- Logo ---
+        \includegraphics[height=8cm]{logo (1).png}\\[1cm] 
+    % --- Datos del laboratorio ---
+    {\bfseries\LARGE \textbf{LABORATORIO 1}\\[0.7cm]
+    \textbf{Identificación de variables y sistemas en
+procesos}}\\[1cm]
+
+    %\\[1.5cm]
+    
+    % --- Docente ---
+    \large
+    \textbf{Docente:}\,\, Ing. Jorge Antonio Nava Amador\\[0.5cm]
+    
+% --- Estudiantes ---
+\textbf{Integrantes:}\,\,
+Univ. Abel Guillermo Limachi Mujica\\
+\qquad \quad \,
+Univ. Alejandro Chino Quispe\\
+\qquad \quad \,\,\,
+Univ. Ivan Ruddy Lovera Cruz\\
+\qquad \qquad \qquad \quad\,\,
+Univ. Alexander Gabriel Bustos Segales\\
+\qquad \qquad \quad  \,
+Univ. Brian Israel Chauca Mamani
+\\[1.5cm]
+
+    % --- Ciudad y país ---
+    {\bfseries La Paz - Bolivia}
+\end{center}
+\newpage
+
+
+
+%-------------- Objetivos --------------
+\section{Objetivos}
+
+\subsection{Objetivo General}
+Desarrollar la capacidad de identificar, clasificar y analizar las variables fundamentales que intervienen en los sistemas de control, comprendiendo su función dentro del sistema y reconociendo los subsistemas que los componen, con el fin de interpretar correctamente su comportamiento dinámico.
+
+\subsection{Objetivos Específicos}
+\begin{itemize}
+    \item Reconocer físicamente los elementos que constituyen un lazo de control, tales como sensores, actuadores y controladores, en las distintas plantas de laboratorio disponibles (Manufactura, Nivel de Agua y Brazos Articulados).
+    
+    \item Identificar y diferenciar las principales variables del sistema de control: Variable Manipulada (MV), Variable Controlada (PV) y Variables de Perturbación (DV), analizando su influencia en el desempeño del sistema.
+    
+    \item Representar el proceso mediante diagramas de bloques funcionales, estableciendo claramente la relación de causalidad entre las entradas y las salidas del sistema.
+    
+    \item Determinar si los sistemas analizados operan en lazo abierto o en lazo cerrado, justificando técnicamente la configuración empleada en cada caso.
+\end{itemize}
+
+
+%------------ Marco teorico ---------
+\section{Fundamento Teórico}
+
+\subsection{Definiciones Básicas}
+
+\subsubsection{Planta:}  
+La planta es el objeto o sistema físico que se desea controlar, el cual puede ser de naturaleza mecánica, eléctrica, térmica u otra. En el control automático, la planta presenta un comportamiento dinámico propio que puede representarse mediante un modelo matemático, el cual describe la relación entre las señales de entrada y salida del sistema.
+
+\subsubsection{Proceso:}  
+El proceso se refiere al fenómeno físico que ocurre dentro de la planta y mediante el cual las variables de entrada se transforman en variables de salida. Este proceso puede involucrar almacenamiento de energía, retardos o efectos dinámicos que determinan la respuesta temporal del sistema.
+
+\subsubsection{Sistema:}  
+Un sistema es un conjunto de elementos que interactúan entre sí para cumplir un objetivo determinado. En el contexto del control, un sistema se caracteriza por la presencia de señales de entrada, salida y posibles perturbaciones, y su comportamiento puede analizarse mediante modelos matemáticos.
+
+\subsubsection{Variable Controlada (PV):}  
+Es la variable de salida del sistema que se mide a través de un sensor y que se desea mantener en un valor específico o dentro de un rango determinado. Su comportamiento refleja el desempeño del sistema de control, ya que cualquier desviación respecto al valor de referencia indica la presencia de errores o perturbaciones.
+
+\subsubsection{Variable Manipulada (MV):}  
+Es la variable que se ajusta directamente mediante la señal de control con el objetivo de llevar la variable controlada hacia el valor deseado.
+
+\subsubsection{Perturbación (DV):}  
+Las perturbaciones son señales externas no deseadas que ingresan al sistema y provocan desviaciones en la salida respecto al comportamiento esperado. Estas pueden originarse por cambios en el entorno, variaciones de carga o ruido de medición, afectando el desempeño del sistema.
+
+\subsubsection{Retroalimentación:}  
+La retroalimentación es un mecanismo mediante el cual una parte de la salida del sistema se devuelve a la entrada para compararla con un valor de referencia. Este método permite reducir el efecto de las perturbaciones y mejorar la precisión del sistema, dando lugar a un sistema en lazo cerrado.
+
+\subsection{Clasificación de Sensores}
+
+\subsubsection{Dispositivos resistivos:}  
+Funcionan mediante la variación de la resistencia eléctrica cuando cambia una magnitud física.
+
+Relación general:
+\[
+R = f(x)
+\]
+donde:
+\begin{itemize}
+    \item $R$: resistencia eléctrica,
+    \item $x$: magnitud física aplicada (temperatura, desplazamiento, deformación, etc.),
+    \item $f(x)$: función que describe la variación de la resistencia.
+\end{itemize}
+
+Ejemplos:
+\begin{itemize}
+    \item Potenciómetros: medición de posición o desplazamiento.
+    \item Termistores (NTC, PTC): medición de temperatura.
+    \item Galgas extensométricas: medición de deformación o fuerza.
+\end{itemize}
+
+\subsubsection{Dispositivos capacitivos:}  
+Se basan en la variación de la capacitancia debido a cambios en la distancia entre placas, el área efectiva o el material dieléctrico.
+
+Relación fundamental:
+\[
+C = \frac{\varepsilon A}{d}
+\]
+donde:
+\begin{itemize}
+    \item $C$: capacitancia,
+    \item $\varepsilon$: permitividad del medio dieléctrico,
+    \item $A$: área efectiva de las placas,
+    \item $d$: distancia entre las placas.
+\end{itemize}
+
+Ejemplos:
+\begin{itemize}
+    \item Sensores capacitivos de proximidad.
+    \item Sensores de nivel.
+    \item Sensores de desplazamiento de alta precisión.
+\end{itemize}
+
+\subsubsection{Dispositivos inductivos:}  
+Funcionan mediante la variación de la inductancia producida por la presencia o movimiento de materiales metálicos dentro de un campo magnético generado por una bobina.
+
+Ejemplos:
+\begin{itemize}
+    \item Sensores inductivos de proximidad.
+    \item LVDT (Transformador Diferencial Variable Lineal).
+    \item Sensores de velocidad y posición.
+\end{itemize}
+
+\subsubsection{Dispositivos ópticos:}  
+Utilizan luz visible o infrarroja para detectar presencia, posición, desplazamiento o velocidad mediante la interrupción o reflexión de un haz luminoso.
+
+Ejemplos:
+\begin{itemize}
+    \item Fotodiodos y fototransistores.
+    \item Encoders ópticos.
+    \item Barreras ópticas.
+\end{itemize}
+
+\subsubsection{Dispositivos piezoeléctricos:}  
+Generan una señal eléctrica cuando se aplica una fuerza mecánica, debido al efecto piezoeléctrico presente en ciertos materiales cristalinos.
+
+Ejemplos:
+\begin{itemize}
+    \item Sensores de vibración.
+    \item Sensores de presión dinámica.
+    \item Sensores acústicos.
+\end{itemize}
+
+\subsection{Clasificación de Actuadores}
+
+\subsubsection{Actuadores eléctricos:}  
+Transforman energía eléctrica en movimiento mecánico o fuerza, siendo ampliamente utilizados en sistemas de control por su facilidad de integración y control preciso.
+
+Ejemplos:
+\begin{itemize}
+    \item Motores de corriente continua (DC) y corriente alterna (AC).
+    \item Servomotores.
+    \item Solenoides.
+\end{itemize}
+
+\subsubsection{Actuadores neumáticos:}  
+Utilizan aire comprimido para producir movimiento lineal o rotativo. Son comunes en aplicaciones industriales donde se requiere rapidez y simplicidad.
+
+Ejemplos:
+\begin{itemize}
+    \item Cilindros neumáticos.
+    \item Válvulas de control neumáticas.
+\end{itemize}
+
+\subsubsection{Actuadores hidráulicos:}  
+Emplean fluidos a alta presión para generar grandes fuerzas, siendo adecuados para aplicaciones que demandan alta potencia y robustez.
+
+Ejemplos:
+\begin{itemize}
+    \item Cilindros hidráulicos.
+    \item Sistemas industriales de potencia hidráulica.
+\end{itemize}
+
+%---------- Descripcion de la planta ----------
+\section{Descripción de la Planta Analizada}
+
+\subsection{Descripción General}
+
+La planta analizada está diseñada para medir, monitorear y controlar el nivel de agua en un tanque, simulando un proceso industrial real a escala reducida. Su objetivo principal es permitir el estudio del comportamiento dinámico del nivel de un líquido y la aplicación de técnicas de control, tanto en modo manual como automático.
+
+El funcionamiento de la planta se basa en un sistema de recirculación, en el cual una bomba impulsa el agua desde un depósito inferior hacia un tanque vertical transparente. En dicho tanque, el nivel de agua es medido de forma continua mediante sensores de nivel. La señal medida es enviada a un controlador, el cual la compara con un valor de referencia o \emph{setpoint}. A partir de esta comparación, el controlador ajusta el accionamiento de la bomba y/o de las válvulas, con el fin de mantener el nivel de agua dentro de los valores deseados.
+
+Este esquema corresponde a un sistema de control en lazo cerrado, ya que existe retroalimentación de la variable controlada hacia el controlador. Gracias a esta configuración, el sistema es capaz de regular automáticamente el proceso de llenado y vaciado del tanque, compensando perturbaciones y garantizando un nivel estable.
+
+En este sistema, el Controlador Lógico Programable (PLC) es el encargado de coordinar todo el proceso de control de nivel. En el PLC se implementa la lógica de control necesaria para recibir las señales provenientes de los sensores de nivel y de los pulsadores de mando, los cuales operan con una alimentación de 24 VDC. El PLC analiza de manera continua el valor del nivel medido y lo compara con el nivel de referencia previamente establecido.
+
+Cuando el nivel de agua se encuentra por debajo del valor deseado, el PLC activa la bomba para permitir el llenado del tanque. Una vez alcanzado el nivel establecido, el PLC desactiva la bomba o regula su funcionamiento de acuerdo con la estrategia de control programada. Adicionalmente, el PLC gestiona las alarmas e indicadores del sistema en situaciones de nivel demasiado alto o demasiado bajo. De esta manera, el PLC actúa como el cerebro del sistema, permitiendo un control automático, seguro y eficiente del nivel de agua.
+
+\subsection{Componentes Identificados}
+
+\subsubsection{Sensores}
+\begin{itemize}
+    \item \textbf{Sensor de ultrasonido (873P-DCAC1S-D5):}  
+Es un sensor ultrasónico utilizado para la medición continua de la altura del nivel de líquido. Dispone de cinco pines: dos destinados a la alimentación (19 a 30 VDC), dos correspondientes a salidas discretas (P1 y P2) y un pin para la salida analógica de corriente en el rango de 4 a 20 mA. El sensor cuenta con compensación interna para variaciones de temperatura, lo que mejora la precisión de la medición.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{Curva_del_sensor.png}
+    \caption{Curva característica de entrada--salida del sensor de ultrasonido 873P-DCAC1S-D5}
+\end{figure}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{imagen_del_sensor.png}
+    \caption{Sensor de ultrasonido 873P-DCAC1S-D5}
+\end{figure}
+
+
+
+    
+    \item \textbf{Sensores vibratorios (Endress+Hauser Liquiphant T FTL20-0024 DC-PNP):}
+    Estos sensores funcionan mediante un diapasón que alcanza su frecuencia de resonancia gracias a un accionamiento piezoeléctrico. Cuando el diapasón entra en contacto con el líquido, la frecuencia de resonancia se modifica, permitiendo detectar la presencia de fluido. El modelo utilizado detecta fluidos con densidad relativa mayor a 0.7. Cuenta con cuatro clavijas: dos para alimentación, una salida digital de 0 a 24 VDC y una conexión a tierra. Su comportamiento es de tipo ON--OFF, con accionamiento por relé, un retardo de conmutación entre 0.5 s y 1 s, y una corriente máxima de 250 mA.
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.5\linewidth]{Conexiones_sensor_vibratorio.png}
+        \caption{Conexiones eléctricas del sensor vibratorio Liquiphant T FTL20}
+    \end{figure}
+
+    \item \textbf{Flujómetro digital (dosificador):}
+    Este dispositivo actúa como un sensor de caudal instalado en la tubería por donde circula el agua. Su función es medir en tiempo real el caudal volumétrico del líquido y enviar dicha información al PLC para la supervisión del proceso. Cuenta con una pantalla digital y botones que permiten visualizar el valor del caudal y configurar parámetros. El rango típico de medición es de aproximadamente 0.5 a 20 L/min, con una precisión entre $\pm 2\%$ y $\pm 5\%$. Puede entregar señales analógicas de 4--20 mA o 0--10 V, así como salidas digitales tipo pulso o transistor. Opera a presiones máximas de 10 a 16 bar y temperaturas entre 0~$^\circ$C y 60~$^\circ$C.
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.3\linewidth]{imagen_del_flujometro.png}
+        \caption{Flujómetro digital instalado en la tubería del sistema}
+    \end{figure}    
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.5\linewidth]{conxion_del_t.png}
+        \caption{Conexión eléctrica del flujómetro digital}
+    \end{figure}
+
+    \item \textbf{Transductor de presión (CERABAR T PMC131):}
+    Es un transmisor de presión industrial utilizado para medir presión absoluta o relativa en líquidos, gases y vapores. Posee un rango de medición de 0 a 200 mbar y una presión máxima de trabajo de 3.3 bar. Funciona mediante un sistema de dos hilos, alimentado con 24 VDC, entregando una señal de corriente de 4 a 20 mA proporcional a la presión medida.
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.3\linewidth]{imagen_del_transductor_medidor_de_precion.png}
+        \caption{Transductor de presión CERABAR T PMC131}
+    \end{figure}
+
+    \item \textbf{Sensor de temperatura TC (Termocupla TC12):}
+    La termocupla está formada por dos metales diferentes unidos en un extremo. Al aplicar temperatura en la unión, se genera un pequeño voltaje debido al efecto Seebeck, el cual es proporcional a la temperatura. Presenta un rango de trabajo de $-40~^\circ$C a $750~^\circ$C, una presión máxima de proceso de 40 bar y una salida de 4 a 20 mA.
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.3\linewidth]{imagen_de_termocupla.png}
+        \caption{Sensor de temperatura tipo termocupla TC12}
+    \end{figure}
+
+    \item \textbf{Sensor de temperatura RTD (OMNIGRAD T TST487):}
+    Los RTD funcionan midiendo la variación de la resistencia eléctrica de un metal con la temperatura. El modelo utilizado es del tipo Pt100, fabricado en platino, con una resistencia de 100~$\Omega$ a $0~^\circ$C. Posee un rango de operación de $-50~^\circ$C a $300~^\circ$C y presenta buena inmunidad al ruido eléctrico.
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.7\linewidth]{imagen_sensor_tem_pt100.png}
+        \caption{Sensor de temperatura RTD Pt100 OMNIGRAD T TST487}
+    \end{figure}    
+\end{itemize}
+
+
+\subsubsection{Actuadores}
+\begin{itemize}
+    \item \textbf{Electroválvulas:}
+    Se utilizan para controlar el paso del agua dentro del sistema, permitiendo regular el llenado y vaciado del tanque según la lógica de control implementada en el PLC.
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.5\linewidth]{imagen_de_la_electrobalbula.png}
+        \caption{Electroválvula utilizada en el sistema de control de nivel}
+    \end{figure}
+
+    \item Motor trifásico de 1 HP y Variador de frecuencia:    
+    Es un motor eléctrico trifásico acoplado a una bomba centrífuga, encargado de impulsar el agua dentro del sistema. Actúa como el actuador principal del proceso de llenado del tanque. Es controlado por el PLC, que lo activa o desactiva según el nivel de agua medido. Opera con alimentación trifásica de 220/380 V en configuración estrella--triángulo, tiene una potencia aproximada de 0.75 kW, una velocidad nominal de 2800 rpm, un caudal de 30 a 60 L/min y una altura manométrica de 20 a 30 m.
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.5\linewidth]{imagen_motor.png}
+        \caption{Motor trifásico de 1 HP acoplado a la bomba centrífuga}
+    \end{figure} 
+    Es un dispositivo electrónico que permite controlar la velocidad y el torque del motor trifásico variando la frecuencia y el voltaje de alimentación. En este sistema se emplea un variador PowerFlex 4M, el cual permite arranques y paradas suaves, protección contra fallas eléctricas y control de velocidad mediante señales analógicas de 0--10 V o 4--20 mA. Su rango de frecuencia de salida es de 0 a 400 Hz y es compatible con motores de inducción trifásicos.
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.3\linewidth]{imagen_vfd.png}
+        \caption{Variador de frecuencia PowerFlex 4M}
+    \end{figure}
+        
+
+    
+\end{itemize}
+
+\subsubsection{Controladores:}
+
+\begin{itemize}
+    \item\textbf{Controlador de temperatura:}  
+    Dispositivo encargado de regular la temperatura del proceso a partir de las señales de los sensores térmicos, actuando sobre los elementos de control correspondientes.
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.4\linewidth]{imagen_control_tem_ab.png}
+        \caption{Controlador de temperatura del sistema}
+    \end{figure}
+    \item \textbf{Controlador Lógico Programable (PLC MicroLogix 1100):}  
+    Es un PLC compacto utilizado para automatización industrial. Dispone de dos entradas analógicas, diez entradas digitales, seis salidas digitales tipo relé y alimentación de 24 VDC. Cuenta con memoria de usuario de 4 KB, pantalla LCD integrada, reloj en tiempo real y múltiples opciones de comunicación como Ethernet, RS-232 y RS-485. Soporta protocolos como DF1, Modbus RTU y Ethernet/IP, y permite la expansión mediante módulos adicionales.
+    
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.5\linewidth]{image_plc.png}
+        \caption{PLC MicroLogix 1100}
+    \end{figure}
+    
+\end{itemize}
+
+
+
+
+\subsubsection{Fuente conmutada del sistema:}  
+Es la encargada de suministrar energía al PLC y a diversos sensores del sistema, garantizando una tensión estable. Opera con una entrada de 100 a 240 V AC.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.2\linewidth]{image_fuente.png}
+    \caption{Fuente conmutada de alimentación del sistema}
+\end{figure}
+
+
+\subsubsection{Módulo de entradas y salidas analógicas MicroLogix:}  
+Este módulo trabaja en el rango de 4 a 20 mA, posee una resolución de 15 bits y cuatro entradas diferenciales bipolares. Utiliza un convertidor ADC de aproximaciones sucesivas y presenta una impedancia de entrada de 275~$\Omega$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.2\linewidth]{image_modulo.png}
+    \caption{Módulo de entradas y salidas analógicas MicroLogix}
+\end{figure}
+
+\subsubsection{Pantalla táctil PanelView:}  
+Es una interfaz hombre--máquina (HMI) de aproximadamente 6 pulgadas, utilizada para la visualización de variables del proceso, estados del sistema y la interacción del operador con la planta.
+Opera con una alimentación nominal de 24 VDC, cuenta con batería de respaldo de 3 V, pantalla táctil de 5.7 pulgadas con resolución de $320 \times 240$ píxeles, y comunicación mediante Ethernet y RS-232. Permite la supervisión del sistema y la interacción directa del operador con el proceso de control de nivel.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{image_hmi.png}
+    \caption{Pantalla HMI PanelView Component}
+\end{figure}
+
+%-------------- Identificaion de variables ---------------
+\begin{comment}
+\section{Identificación y Clasificación de Variables}
+
+\subsection{Tabla General de Variables}
+
+\begin{table}[H]
+\centering
+\caption{Clasificación general de variables del sistema de control de nivel}
+\begin{tabular}{|c|c|p{6cm}|c|}
+\hline
+\textbf{Tipo de variable} & \textbf{Símbolo} & \textbf{Descripción} & \textbf{Unidades} \\ \hline
+Referencia & $r(t)$ & Nivel de líquido deseado en el tanque superior (setpoint programado en el PLC o HMI). & cm \\ \hline
+Error & $e(t)=r(t)-y(t)$ & Diferencia entre el nivel deseado y el nivel medido por el sensor ultrasónico. & cm \\ \hline
+Control (Variable Manipulada) & $u(t)$ & Señal enviada al variador de frecuencia para regular la velocidad del motor de la bomba (4--20 mA o señal digital RUN/STOP). & Hz o mA \\ \hline
+Salida (Variable Controlada) & $y(t)$ & Nivel real del líquido medido por el sensor ultrasónico. & cm \\ \hline
+Perturbación & $d(t)$ & Variaciones externas que afectan el nivel: cambios de caudal, apertura manual de válvulas, variaciones de presión, turbulencias, evaporación. & Variable \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Descripción de las Variables}
+
+\subsubsection{Variable de referencia $r(t)$:}  
+Corresponde al valor objetivo del nivel de líquido que se desea mantener en el tanque. Este valor es introducido por el usuario mediante el sistema de supervisión, ya sea desde el PLC o desde la interfaz HMI.
+
+\subsubsection{Variable de salida $y(t)$:}  
+Representa el nivel real del líquido dentro del tanque. Esta variable es medida principalmente por el sensor ultrasónico, cuya señal analógica de 4--20 mA es escalada y procesada en el PLC.
+
+\subsubsection{Variable manipulada $u(t)$:}  
+Es la acción de control aplicada al sistema para regular el nivel de agua. En la planta analizada, esta variable corresponde a:
+\begin{itemize}
+    \item La variación de la frecuencia del motor mediante el variador de frecuencia.
+    \item La activación o desactivación del motor de la bomba.
+\end{itemize}
+La modificación de esta variable afecta directamente el caudal de entrada al tanque.
+
+\subsubsection{Variables medidas:}  
+Durante el análisis del sistema se identificaron diversas variables físicas que pueden ser medidas a partir de los sensores disponibles. Entre ellas se encuentra la distancia medida por el sensor ultrasónico, la cual se traduce en el nivel de agua. Asimismo, se miden variables de presión y temperatura mediante los sensores correspondientes. Estas variables constituyen el conjunto de información disponible para el monitoreo y análisis del sistema.
+
+\subsubsection{Variable controlada:}  
+Se identifica como variable controlada principal el nivel de agua en el tanque, ya que es la magnitud que se desea mantener en un valor de referencia definido. Adicionalmente, se reconoce la temperatura como una variable de posible interés desde el punto de vista del control; sin embargo, su regulación se considera únicamente de forma hipotética, debido a que el sistema no dispone de un actuador específico para su control.
+
+\subsubsection{Error $e(t)$:}  
+El error representa la diferencia instantánea entre el nivel deseado y el nivel real del líquido. Esta señal es utilizada por el controlador para determinar la acción correctiva necesaria sobre el sistema.
+
+\subsubsection{Perturbaciones $d(t)$:}  
+Las perturbaciones incluyen todos aquellos factores externos que afectan el comportamiento del sistema y generan desviaciones en el nivel de agua. Entre las principales perturbaciones identificadas se encuentran:
+\begin{itemize}
+    \item Cambios en la presión del sistema.
+    \item Fluctuaciones eléctricas.
+    \item Obstrucciones en las tuberías.
+    \item Acumulación de suciedad en las electroválvulas.
+    \item Zona ciega del sensor ultrasónico.
+    \item Variaciones en la densidad del líquido.
+\end{itemize}
+Estas perturbaciones influyen directamente en la dinámica del sistema y deben ser compensadas por el controlador para mantener un desempeño adecuado.
+
+\end{comment}
+%------------------ Diagrama de bloques del sistema ----------
+
+
+%\newpage
+\begin{landscape}
+    \section{Diagrama de Bloques del Sistema}
+
+
+\subsection{Diagrama de bloques genera}
+
+\begin{figure}[H]
+\resizebox{23cm}{!}{
+\centering
+\begin{tikzpicture}[auto, node distance=2cm,>=latex']
+
+    \tikzstyle{block} = [rectangle, draw, fill=green!20, 
+        text centered, minimum height=1cm, minimum width=2.5cm]
+    \tikzstyle{sum} = [mixer, draw, fill=red!20]
+    \tikzstyle{plc} = [rectangle, draw, fill=black!10, font=\large,
+        align=center  ,text=red,text height=1.5ex,
+        text depth=30ex]
+    \tikzstyle{input} = [coordinate]
+%%%% nodos
+
+
+    \node [plc, xshift = 4cm,yshift=-1cm,   minimum height=6cm, minimum width=7cm] (plc1) {PLC};
+
+    \node [input] (input) {};
+    \node [sum, right of=input] (sum) {};
+    \node [sum, below of=sum, xshift=1cm] (sum1) {};
+
+    \node [block, right of=sum, node distance=3cm] (pid1) {PID};
+
+    \node [block, below of=pid1, node distance=3cm] (cmpdis) {
+    \begin{tabular}{l}
+         Comparador\\
+         discreto
+    \end{tabular}
+    };
+
+     \node [block, right of=plc1, node distance=6cm] (vfd) {
+     \begin{tabular}{l}
+          Variador de\\
+          frecuencia
+     \end{tabular}
+     };
+     \node [block, right of=vfd, node distance=3cm] (bomba) {
+     \begin{tabular}{l}
+          Bomba de \\
+          agua
+     \end{tabular}
+     };
+     \node [block, right of=bomba, node distance=3.5cm] (valvu) {
+     \begin{tabular}{l}
+          Electro válvula\\
+          y\\
+          Válvula manual
+     \end{tabular}
+     };
+     \node [block, right of=valvu, node distance=3.5cm, yshift=-0.4cm] (planta) {
+     \begin{tabular}{l}
+          Planta\\
+          Tanque de\\
+          agua
+     \end{tabular}
+     };
+
+     \node [block, below of=valvu, node distance=3.5cm] (senonof) {
+     \begin{tabular}{l}
+          Sensores\\
+          vibratorios\\
+          on-off
+     \end{tabular}
+     };
+     \node [block, below of=bomba, node distance=1.5cm,yshift=-
+     3cm] (senpre) {
+     \begin{tabular}{l}
+          Sensores\\
+          de presión
+     \end{tabular}
+     };
+
+     \node [block, below of=vfd, node distance=0.8cm,yshift=-5cm] (senult) {
+     \begin{tabular}{l}
+     Sensor\\
+          ultrasonico
+     \end{tabular}
+     };
+
+
+     
+
+    \node [plc, xshift = 4cm,yshift=-9.5cm,   minimum height=3cm, minimum width=7cm] (plc2) {
+    \begin{tabular}{c}
+       \\     \\
+         Controlador\\
+         de temperatura
+    \end{tabular}
+    };
+
+    \node [input, below of=input, yshift=-7cm] (input1) {};
+    \node [sum, right of=input1] (sum2) {};
+    \node [sum, below of=sum2, xshift=1cm] (sum3) {};
+
+    \node [block, right of=sum2, node distance=3cm] (pid2) {PID};
+    \node [block, right of=plc2, node distance=7cm] (calefon) {
+    \begin{tabular}{c}
+        Cale fon\\
+        resistencia sumergible
+    \end{tabular}
+    };
+
+    \node [block, below of=calefon, node distance=3cm, xshift=-2cm] (pt100) {
+    \begin{tabular}{c}
+        Termistor\\
+        PT-100
+    \end{tabular}
+    };
+
+    \node [block, below of=calefon, node distance=4cm, xshift=3cm] (termo) {
+    \begin{tabular}{c}
+        Termocupla
+    \end{tabular}
+    };
+
+
+    
+    %\node [block, right of=sum, node distance=3cm] (controller) {PLC};
+    %\node [block, right of=controller, node distance=3cm] (actuator) {VFC + Bomba};
+    %\node [block, right of=actuator, node distance=3cm] (plant) {Tanque};
+
+    %\node [block, below of=plant, node distance=2cm] (sensor) {Sensor ultrasónico};
+
+    
+
+     % flechas
+    \draw [->] (input) node[left] { 
+    \begin{tabular}{l}
+         Nivel \\deseado
+    \end{tabular}} -- (sum)node[left] {+};
+    
+    \draw [->] (input)  -- ++(1,0) |- (sum1)node[left] {+};
+    \draw [->] (sum) -- ++(1,0) |- (pid1.165);
+    \draw [->] (sum1.n) |- (pid1.-165);
+
+    \draw [->] (senult.west) -| (sum.south)node[above] {-};
+    \draw [->] (senpre.west) -| (sum1.south)node[above] {-};
+    \draw [->] (pid1) -- (plc1.16);
+    \draw [->] (cmpdis.east) -- (plc1.-30);
+
+    \draw [->] (plc1) -- (vfd);
+    \draw [->] (vfd) -- (bomba);
+    \draw [->] (bomba) -- (valvu);
+    \draw [->] (valvu.e) -- (planta.160);
+
+    \draw [->] (planta.east) -- ++(1,0) |- (senonof);
+    \draw [->] (senonof.west) -| (cmpdis);
+
+    \draw [->] (planta.east) -- ++(1,0) |- (senpre);
+
+    \draw [->] (planta.east) -- ++(1,0) |- (senult);
+
+
+     \draw [->] (input1) node[left] { 
+    \begin{tabular}{l}
+         Temperatura \\deseada
+    \end{tabular}} -- (sum2)node[left] {+};
+    \draw [->] (input1)  -- ++(1,0) |- (sum3)node[left] {+};
+
+    \draw [->] (sum2) -- ++(1,0) |- (pid2.165);
+    \draw [->] (sum3.n) |- (pid2.-165);
+    \draw [->] (plc2) -- (calefon);
+    \draw [->] (calefon) -- ++(7.5,0) |- (planta);
+
+    \draw [->] (planta.east) -- ++(2,0) |- (pt100);
+
+    \draw [->] (pt100.west) -| (sum3.south)node[above] {-};
+    \draw [->] (planta.east) -- ++(2,0) |- (termo);
+    \draw [->] (termo.west) -| (sum2.south)node[above] {-};
+
+     \draw [->] (pid2) -- (plc2.8);
+
+\node [input,right of=planta, node distance=6cm] (out) {};
+    \draw [->] (planta) -- (out)node[right] {\begin{tabular}{l}
+         salida
+    \end{tabular}};
+
+
+  
+  %  \draw [->] (sum) -- (controller);
+  %  \draw [->] (controller) -- (actuator);
+  %  \draw [->] (actuator) -- (plant);
+   % \draw [->] (plant.south) -- (sensor.north);
+   % \draw [->] (sensor.west) -| (sum.south)node[above] {-};
+    
+    % Perturbación
+    \node [input, above of=planta, node distance=2cm] (dist) {};
+    % Perturbación entrando
+    \draw [->] (dist) node[above] {
+    \begin{tabular}{c}
+    Perturbaciones
+    \end{tabular}
+    } -- (planta);
+
+\end{tikzpicture}}
+
+\caption{Diagrama de control integral del sistema de nivel y temperatura en un tanque de agua, implementado mediante PLC, incluyendo lazos de control PID, sensores (ultrasónico, presión, PT-100 y termocupla), actuadores (variador de frecuencia, bomba, válvulas) y perturbaciones del proceso.}
+\label{fig:control_general}
+\end{figure}
+
+
+\newpage
+
+
+\begin{figure}[H]
+\resizebox{23cm}{!}{
+\centering
+\begin{tikzpicture}[auto, node distance=2cm,>=latex']
+
+    \tikzstyle{block} = [rectangle, draw, fill=green!20, 
+        text centered, minimum height=1cm, minimum width=2.5cm]
+    \tikzstyle{sum} = [mixer, draw, fill=red!20]
+    \tikzstyle{plc} = [rectangle, draw, fill=black!10, font=\large,
+        align=center  ,text=red,text height=1.5ex,
+        text depth=30ex]
+    \tikzstyle{input} = [coordinate]
+%%%% nodos
+
+
+    \node [plc, xshift = 4cm,   minimum height=3cm, minimum width=7cm] (plc1) {
+    \begin{tabular}{c}
+         \\
+         \\
+         PLC
+    \end{tabular}
+    };
+
+    \node [input] (input) {};
+    \node [sum, right of=input] (sum) {};
+    
+
+    \node [block, right of=sum, node distance=3cm] (pid1) {PID};
+
+   
+     \node [block, right of=plc1, node distance=6cm] (calefon) {
+     \begin{tabular}{l}
+          Calefon
+     \end{tabular}
+     };
+     
+     \node [block, right of=calefon, node distance=3.5cm] (planta) {
+     \begin{tabular}{l}
+          Planta\\
+          Tanque de\\
+          agua
+     \end{tabular}
+     };
+     
+
+     \node [block, below of=vfd, node distance=0.8cm,yshift=-2cm] (senult) {
+     \begin{tabular}{l}
+     Termistor \\
+     o termocupla
+     \end{tabular}
+     };
+
+     % flechas
+    \draw [->] (input) node[left] { 
+    \begin{tabular}{l}
+         Temperatura \\deseado
+    \end{tabular}} -- (sum)node[left] {+};
+    
+  
+    \draw [->] (sum) -- ++(1,0) |- (pid1);
+
+    \draw [->] (senult.west) -| (sum.south)node[above] {-};
+    
+    \draw [->] (pid1) -- (plc1);
+
+
+    \draw [->] (plc1) -- (calefon);
+    \draw [->] (calefon) -- (planta);
+   
+
+
+    \draw [->] (planta.east) -- ++(1,0) |- (senult);
+
+
+     
+
+\node [input,right of=planta, node distance=4cm] (out) {};
+    \draw [->] (planta) -- (out)node[right] {\begin{tabular}{l}
+         salida
+    \end{tabular}};
+
+
+  
+  %  \draw [->] (sum) -- (controller);
+  %  \draw [->] (controller) -- (actuator);
+  %  \draw [->] (actuator) -- (plant);
+   % \draw [->] (plant.south) -- (sensor.north);
+   % \draw [->] (sensor.west) -| (sum.south)node[above] {-};
+    
+    % Perturbación
+    \node [input, above of=planta, node distance=2cm] (dist) {};
+    % Perturbación entrando
+    \draw [->] (dist) node[above] {
+    \begin{tabular}{c}
+    Perturbaciones
+    \end{tabular}
+    } -- (planta);
+
+\end{tikzpicture}}
+
+\caption{Diagrama simplificado del sistema de control de temperatura del tanque, basado en un controlador PID implementado en PLC, con realimentación mediante sensores térmicos (termistor o termocupla) y actuación sobre un calefón.}
+\label{fig:control_temperatura}
+\end{figure}
+
+
+\begin{figure}[H]
+\resizebox{23cm}{!}{
+\centering
+\begin{tikzpicture}[auto, node distance=2cm,>=latex']
+
+    \tikzstyle{block} = [rectangle, draw, fill=green!20, 
+        text centered, minimum height=1cm, minimum width=2.5cm]
+    \tikzstyle{sum} = [mixer, draw, fill=red!20]
+    \tikzstyle{plc} = [rectangle, draw, fill=black!10, font=\large,
+        align=center  ,text=red,text height=1.5ex,
+        text depth=30ex]
+    \tikzstyle{input} = [coordinate]
+%%%% nodos
+
+
+    \node [plc, xshift = 4cm,   minimum height=3cm, minimum width=7cm] (plc1) {
+    \begin{tabular}{c}
+         \\
+         \\
+         PLC
+    \end{tabular}
+    };
+
+    \node [input] (input) {};
+    \node [sum, right of=input] (sum) {};
+    
+
+    \node [block, right of=sum, node distance=3cm] (pid1) {PID};
+
+   
+     \node [block, right of=plc1, node distance=6cm] (vfd) {
+     \begin{tabular}{l}
+          Variador de\\
+          frecuencia
+     \end{tabular}
+     };
+     \node [block, right of=vfd, node distance=3cm] (bomba) {
+     \begin{tabular}{l}
+          Bomba de \\
+          agua
+     \end{tabular}
+     };
+     \node [block, right of=bomba, node distance=3.5cm] (valvu) {
+     \begin{tabular}{l}
+          Electro válvula\\
+          y\\
+          Válvula manual
+     \end{tabular}
+     };
+     \node [block, right of=valvu, node distance=3.5cm] (planta) {
+     \begin{tabular}{l}
+          Planta\\
+          Tanque de\\
+          agua
+     \end{tabular}
+     };
+     
+
+     \node [block, below of=vfd, node distance=0.8cm,yshift=-2cm] (senult) {
+     \begin{tabular}{l}
+     
+     Sensor  ultrasonico \\
+     o Sensores de presión
+     \end{tabular}
+     };
+
+     % flechas
+    \draw [->] (input) node[left] { 
+    \begin{tabular}{l}
+         Nivel \\deseado
+    \end{tabular}} -- (sum)node[left] {+};
+    
+  
+    \draw [->] (sum) -- ++(1,0) |- (pid1);
+
+    \draw [->] (senult.west) -| (sum.south)node[above] {-};
+    
+    \draw [->] (pid1) -- (plc1);
+
+
+    \draw [->] (plc1) -- (vfd);
+    \draw [->] (vfd) -- (bomba);
+    \draw [->] (bomba) -- (valvu);
+    \draw [->] (valvu.e) -- (planta);
+
+
+    \draw [->] (planta.east) -- ++(1,0) |- (senult);
+
+
+     
+
+\node [input,right of=planta, node distance=4cm] (out) {};
+    \draw [->] (planta) -- (out)node[right] {\begin{tabular}{l}
+         salida
+    \end{tabular}};
+
+
+  
+  %  \draw [->] (sum) -- (controller);
+  %  \draw [->] (controller) -- (actuator);
+  %  \draw [->] (actuator) -- (plant);
+   % \draw [->] (plant.south) -- (sensor.north);
+   % \draw [->] (sensor.west) -| (sum.south)node[above] {-};
+    
+    % Perturbación
+    \node [input, above of=planta, node distance=2cm] (dist) {};
+    % Perturbación entrando
+    \draw [->] (dist) node[above] {
+    \begin{tabular}{c}
+    Perturbaciones
+    \end{tabular}
+    } -- (planta);
+
+\end{tikzpicture}}
+\caption{Diagrama de control de nivel del tanque mediante un controlador PID, utilizando sensores de nivel (ultrasónico o presión) y actuadores como variador de frecuencia, bomba y válvulas para regular el flujo de entrada.}
+\label{fig:control_nivel}
+\end{figure}
+
+
+
+
+
+
+\begin{figure}[H]
+\resizebox{23cm}{!}{
+\centering
+\begin{tikzpicture}[auto, node distance=2cm,>=latex']
+
+    \tikzstyle{block} = [rectangle, draw, fill=green!20, 
+        text centered, minimum height=1cm, minimum width=2.5cm]
+    \tikzstyle{sum} = [mixer, draw, fill=red!20]
+    \tikzstyle{plc} = [rectangle, draw, fill=black!10, font=\large,
+        align=center  ,text=red,text height=1.5ex,
+        text depth=30ex]
+    \tikzstyle{input} = [coordinate]
+%%%% nodos
+
+
+    \node [plc, xshift = 2.2cm,   minimum height=2.5cm, minimum width=4cm] (plc1) {
+    \begin{tabular}{c}
+         \\
+         \\
+         PLC
+    \end{tabular}
+    };
+
+    \node [input] (input) {};
+    \node [block, right of=input] (sum) { \begin{tabular}{c}
+        Comparador \\
+        discreto
+    \end{tabular}};
+    
+
+    
+
+   
+     \node [block, right of=sum, node distance=4cm] (vfd) {
+     \begin{tabular}{l}
+          Variador de\\
+          frecuencia
+     \end{tabular}
+     };
+     \node [block, right of=vfd, node distance=3cm] (bomba) {
+     \begin{tabular}{l}
+          Bomba de \\
+          agua
+     \end{tabular}
+     };
+     \node [block, right of=bomba, node distance=3.5cm] (valvu) {
+     \begin{tabular}{l}
+          Electro válvula\\
+          y\\
+          Válvula manual
+     \end{tabular}
+     };
+     \node [block, right of=valvu, node distance=3.5cm] (planta) {
+     \begin{tabular}{l}
+          Planta\\
+          Tanque de\\
+          agua
+     \end{tabular}
+     };
+     
+
+     \node [block, below of=vfd, node distance=0.8cm,yshift=-2cm] (senult) {
+     \begin{tabular}{c}
+     Sensores\\
+     vibratorios\\
+     on-off
+     \end{tabular}
+     };
+
+     % flechas
+    \draw [->] (input) node[left] { 
+    \begin{tabular}{l}
+         Nivel \\deseado
+    \end{tabular}} -- (sum)node[left] {};
+    
+  
+    \draw [->] (sum) -- ++(1,0) |- (plc1);
+
+    \draw [->] (senult.west) -| (sum.south)node[above] {};
+    
+    
+
+
+    \draw [->] (plc1) -- (vfd);
+    \draw [->] (vfd) -- (bomba);
+    \draw [->] (bomba) -- (valvu);
+    \draw [->] (valvu.e) -- (planta);
+
+
+    \draw [->] (planta.east) -- ++(1,0) |- (senult);
+
+
+     
+
+\node [input,right of=planta, node distance=4cm] (out) {};
+    \draw [->] (planta) -- (out)node[right] {\begin{tabular}{l}
+         salida
+    \end{tabular}};
+
+
+  
+  %  \draw [->] (sum) -- (controller);
+  %  \draw [->] (controller) -- (actuator);
+  %  \draw [->] (actuator) -- (plant);
+   % \draw [->] (plant.south) -- (sensor.north);
+   % \draw [->] (sensor.west) -| (sum.south)node[above] {-};
+    
+    % Perturbación
+    \node [input, above of=planta, node distance=2cm] (dist) {};
+    % Perturbación entrando
+    \draw [->] (dist) node[above] {
+    \begin{tabular}{c}
+    Perturbaciones
+    \end{tabular}
+    } -- (planta);
+
+\end{tikzpicture}}
+
+\caption{Sistema de control de nivel basado en lógica discreta ON-OFF implementado en PLC, empleando sensores vibratorios y un comparador discreto para la activación del sistema de bombeo.}
+\label{fig:control_onoff}
+\end{figure}
+
+\end{landscape}
+
+%==================== DIAGRAMA 1 ====================
+\subsection{Primer lazo identificado}
+
+Este lazo corresponde al sistema de medición y control de nivel mediante un sensor ultrasónico, identificando las variables principales del proceso.
+
+\begin{itemize}
+    \item \textbf{Variable manipulada}:  
+    Corresponde al caudal de entrada al tanque.
+
+    \item \textbf{Variable controlada}:  
+    Corresponde al nivel del líquido en el tanque, medido por el sensor ultrasónico.
+
+    \item \textbf{Variable de perturbación}:  
+    Corresponde al caudal de salida, el cual afecta el nivel del tanque sin ser directamente controlado.
+\end{itemize}
+\begin{comment}
+    
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[auto, node distance=2cm,>=latex']
+
+    \tikzstyle{block} = [rectangle, draw, fill=green!20, 
+        text centered, minimum height=1cm, minimum width=2.5cm]
+    \tikzstyle{sum} = [mixer, draw, fill=red!20]
+    \tikzstyle{input} = [coordinate]
+
+    \node [input] (input) {};
+    \node [sum, right of=input] (sum) {};
+
+    \node [block, right of=sum, node distance=3cm] (controller) {PLC};
+    \node [block, right of=controller, node distance=3cm] (actuator) {VFC + Bomba};
+    \node [block, right of=actuator, node distance=3cm] (plant) {Tanque};
+
+    \node [block, below of=plant, node distance=2cm] (sensor) {Sensor ultrasónico};
+
+\node [input,right of=plant, node distance=3cm] (out) {};
+    \draw [->] (plant) -- (out)node[right] {\begin{tabular}{l}
+         Nivel \\salida
+    \end{tabular}};
+
+
+    \draw [->] (input) node[left] { 
+    \begin{tabular}{l}
+         Nivel \\deseado
+    \end{tabular}} -- (sum)node[left] {+};
+    \draw [->] (sum) -- (controller);
+    \draw [->] (controller) -- (actuator);
+    \draw [->] (actuator) -- (plant);
+    \draw [->] (plant.south) -- (sensor.north);
+    \draw [->] (sensor.west) -| (sum.south)node[above] {-};
+    
+    % Perturbación
+    \node [input, above of=plant, node distance=2cm] (dist) {};
+    % Perturbación entrando
+    \draw [->] (dist) node[above] {DV} -- (plant);
+
+\end{tikzpicture}
+\end{figure}
+
+
+\end{comment}
+
+\caption{Lazo de control de nivel de líquido en un tanque utilizando sensor ultrasónico.}
+
+\begin{itemize}
+    \item El setpoint define el nivel de agua deseado en el tanque.
+    \item El sensor ultrasónico mide la distancia entre el sensor y la superficie del agua.
+    \item A partir de esta distancia, el sistema calcula el nivel de agua en el tanque.
+    \item El controlador compara el valor deseado con el nivel medido mediante la relación $error = setpoint - nivel$.
+    \item En función de este error, se controla al actuador (Bomba).
+    \item La bomba modifica el nivel del agua en el tanque.
+    \item Al cambiar el nivel, cambia la distancia medida por el sensor ultrasónico.
+    \item Esta nueva medición es enviada nuevamente al controlador, estableciendo un sistema de control en lazo cerrado con realimentación.
+\end{itemize}
+
+
+
+
+%================================================
+
+%==================== DIAGRAMA 2 ====================
+
+\subsection{Segundo lazo identificado}
+
+Este lazo corresponde al sistema de medición y control de presión mediante un sensor de presión, identificando las variables principales del proceso.
+
+\begin{itemize}
+    \item \textbf{Variable manipulada}:  
+    Corresponde al caudal de entrada al tanque.
+
+    \item \textbf{Variable controlada}:  
+    Corresponde a la presión en un punto específico del tanque, medida por el sensor.
+
+    \item \textbf{Variable de perturbación}:  
+    Corresponde al caudal de salida, el cual afecta la presión del sistema sin ser directamente controlado.
+\end{itemize}
+\begin{comment}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[auto, node distance=2cm,>=latex']
+
+    \tikzstyle{block} = [rectangle, draw, fill=green!20, 
+        text centered, minimum height=1cm, minimum width=2.5cm]
+    \tikzstyle{sum} = [mixer, draw, fill=red!20]
+    \tikzstyle{input} = [coordinate]
+
+    \node [input] (input) {};
+    \node [sum, right of=input] (sum) {};
+    \noce 
+
+    \node [block, right of=sum, node distance=3cm] (controller) {PLC};
+    \node [block, right of=controller, node distance=3cm] (actuator) {VFC + Bomba};
+    \node [block, right of=actuator, node distance=3cm] (plant) {Tanque};
+
+    \node [block, below of=plant, node distance=2cm] (sensor) {Sensor presión};
+
+\node [input,right of=plant, node distance=3cm] (out) {};
+    \draw [->] (plant) -- (out)node[right] {\begin{tabular}{l}
+         Nivel \\salida
+    \end{tabular}};
+
+
+    \draw [->] (input) node[left] { 
+    \begin{tabular}{l}
+         Nivel \\deseado
+    \end{tabular}} -- (sum)node[left] {+};
+    \draw [->] (sum) -- (controller);
+    \draw [->] (controller) -- (actuator);
+    \draw [->] (actuator) -- (plant);
+    \draw [->] (plant.south) -- (sensor.north);
+    \draw [->] (sensor.west) -| (sum.south) node[above] {-};
+    % Perturbación
+    \node [input, above of=plant, node distance=2cm] (dist) {};
+    % Perturbación entrando
+    \draw [->] (dist) node[above] {DV} -- (plant);
+
+
+\end{tikzpicture}
+
+\caption{Lazo de control de nivel de líquido en un tanque utilizando sensor de presión.}
+
+
+\end{figure}
+
+
+    
+\end{comment}
+
+\begin{itemize}
+    \item El setpoint define el nivel de agua deseado en el tanque.
+    \item El sensor de presión mide la presión hidrostática, la cual es proporcional al nivel del agua.
+    \item El controlador compara el valor deseado con el nivel medido mediante la relación $error = setpoint - nivel$.
+    \item En función de este error, el controlador activa o desactiva la bomba.
+    \item La bomba modifica el nivel del agua en el tanque.
+    \item Al cambiar el nivel, cambia la presión medida por el sensor.
+    \item Esta nueva medición es enviada nuevamente al controlador, estableciendo un sistema de control en lazo cerrado con realimentación.
+\end{itemize}
+
+\textbf{Nota:} Se consideran los actuadores y sensores tipo ON/OFF como elementos habilitadores y delimitadores del sistema. Las válvulas deben permanecer activas siempre que la bomba esté en funcionamiento, garantizando así el flujo adecuado del sistema. Por otro lado, los sensores de nivel del tanque (superior e inferior) actúan como delimitadores de operación, definiendo los límites de trabajo del sistema.
+
+
+
+%==================== DIAGRAMA 3 ====================
+\subsection{Tercer lazo identificado}
+
+Este lazo corresponde al sistema de medición de temperatura mediante una termocupla y un actuador hipotético, representado por el calentador, ya que el sistema real no dispone de un actuador físico implementado.
+
+\begin{itemize}
+    \item \textbf{Variable manipulada}:  
+    Corresponde al flujo de calor suministrado al tanque.
+
+    \item \textbf{Variable controlada}:  
+    Corresponde a la temperatura del sistema, medida mediante la termocupla.
+
+    \item \textbf{Variable de perturbación}:  
+    Está asociada a las pérdidas o ganancias de calor hacia el entorno, principalmente por conducción, convección y radiación.
+\end{itemize}
+
+\begin{comment}
+    
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[auto, node distance=1cm,>=latex']
+
+    \tikzstyle{block} = [rectangle, draw, fill=green!20, 
+        text centered, minimum height=1cm, minimum width=2.5cm]
+    \tikzstyle{sum} = [mixer, draw, fill=red!20]
+    \tikzstyle{input} = [coordinate]
+
+    \node [input] (input) {};
+    \node [sum, right of=input] (sum) {};
+
+    \node [block, right of=sum, node distance=3cm] (controller) {
+    \begin{tabular}{c}
+         Controlador\\
+         de temperatura
+    \end{tabular}
+    };
+    \node [block, right of=controller, node distance=3cm] (actuator) {Calentador};
+    \node [block, right of=actuator, node distance=3cm] (plant) {Tanque};
+
+    \node [block, below of=plant, node distance=2cm] (sensor) {Termocupla};
+    
+    \node [input,right of=plant, node distance=3cm] (out) {};
+    \draw [->] (plant) -- (out)node[right] {\begin{tabular}{l}
+         Temperatura \\salida
+    \end{tabular}};
+
+    \draw [->] (input) node[left] {
+    \begin{tabular}{c}
+         Temperatura\\ deseada 
+    \end{tabular}
+    } -- (sum)node[left] {+};
+    \draw [->] (sum) -- (controller);
+    \draw [->] (controller) -- (actuator);
+    \draw [->] (actuator) -- (plant);
+    \draw [->] (plant.south) -- (sensor.north);
+    \draw [->] (sensor.west) -| (sum.south)node[above] {-};
+
+    % Perturbación
+    \node [input, above of=plant, node distance=2cm] (dist) {};
+    % Perturbación entrando
+    \draw [->] (dist) node[above] {DV} -- (plant);
+
+
+\end{tikzpicture}
+
+\caption{Lazo de control de temperatura de un sistema térmico mediante termocupla y calentador.}
+\end{figure}
+
+\end{comment}
+
+
+\begin{itemize}
+    \item El setpoint define la temperatura deseada del sistema.
+    \item La termocupla mide la temperatura del medio y genera una señal proporcional a la misma.
+    \item El controlador recibe esta señal y la interpreta como la temperatura actual.
+    \item El controlador compara el valor deseado con la temperatura medida mediante la relación $error = setpoint - temperatura$.
+    \item En función de este error, el controlador activa o desactiva el sistema de calentamiento (resistencia, calefactor, etc.).
+    \item El actuador térmico modifica la temperatura del sistema.
+    \item Al cambiar la temperatura, la termocupla detecta la nueva condición.
+    \item Esta nueva medición es enviada nuevamente al controlador, estableciendo un sistema de control en lazo cerrado con realimentación.
+\end{itemize}
+
+
+
+\subsection{Subsistemas de la Planta}
+
+\subsubsection{Bloque del Actuador}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{Bloque_del_actuador.png}
+    \caption{Diagrama funcional del actuador: variador de frecuencia y bomba}
+    \label{fig:bloque_actuador}
+\end{figure}
+El bloque del actuador representa el conjunto formado por el variador de frecuencia y la bomba. El VDF recibe la señal de control $u(t)$, expresada típicamente como un porcentaje entre 0 y 100\%, y la convierte en una frecuencia variable que regula la velocidad del motor eléctrico. Este motor acciona una bomba centrífuga que, mediante un impulsor, acelera el fluido. La carcasa de la bomba contiene el fluido y el difusor transforma la energía cinética en presión, entregando finalmente un caudal $Q(t)$ hacia el tanque. De esta forma, se establece una relación directa entre la señal de entrada $u(t)$ y el caudal de salida.
+
+\subsubsection{Bloque del Sensor}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{Sensor_inteligente_con_autocorrecion.png}
+    \caption{Diagrama funcional del sensor ultrasónico con autocorrección}
+    \label{fig:bloque_sensor}
+\end{figure}
+
+El bloque del sensor representa un sensor inteligente con capacidad de autocorrección frente a perturbaciones ambientales, tales como variaciones de humedad o temperatura. La magnitud física medida ingresa al elemento sensor primario, cuya señal puede verse afectada por perturbaciones externas. Posteriormente, la señal pasa por una etapa de acondicionamiento y por un convertidor analógico--digital (ADC), obteniéndose una representación digital de la medición. Un controlador interno de autocorrección supervisa las condiciones ambientales y, utilizando información almacenada en una memoria de calibración junto con modelos de compensación, ajusta dinámicamente la señal. Como resultado, se obtiene una señal de salida $y(t)$ compensada, precisa y estable.
+
+\subsubsection{Bloque de la Planta}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{bloque_de_planta.png}
+    \caption{Modelo físico del tanque como planta del sistema de control}
+    \label{fig:bloque_planta}
+\end{figure}
+
+
+La planta está constituida por un tanque graduado que representa el proceso físico a controlar. La variable de interés es el nivel del líquido, cuya dinámica depende del equilibrio entre el caudal de entrada proporcionado por la bomba (variable manipulada) y el caudal de salida determinado por las válvulas de descarga (principal perturbación). El tanque cuenta con una escala graduada para la lectura visual del nivel, así como con puntos de medición para sensores ultrasónicos en la parte superior y sensores de presión en la base. Cualquier variación en el caudal de salida modifica directamente el nivel del líquido, lo que obliga al controlador a ajustar el caudal de entrada para mantener el valor deseado, definiendo así la dinámica característica del sistema.
+
+
+%----------------------------------------
+\section{Análisis del Tipo de Sistema}
+
+\subsection{Tipo de Lazo de Control}
+
+El sistema analizado corresponde a un \textbf{lazo cerrado con realimentación negativa}, ya que utiliza información de la salida para corregir su comportamiento en los lazos de nivel, presión y temperatura.
+
+\subsection{Justificación Técnica}
+
+El sistema opera en lazo cerrado debido a que cumple con los elementos fundamentales de un sistema de control automático en cada uno de sus lazos:
+
+\begin{itemize}
+    \item \textbf{Medición continua:}  
+    El sensor ultrasónico mide el nivel del tanque, el sensor de presión mide la presión interna, y la termocupla mide la temperatura del sistema en tiempo real.
+
+    \item \textbf{Comparación permanente:}  
+    El PLC compara continuamente cada variable medida (nivel, presión y temperatura) con sus respectivos valores de referencia establecidos.
+
+    \item \textbf{Acción correctiva automática:}  
+    El controlador actúa sobre las variables manipuladas:
+    \begin{itemize}
+        \item Ajuste del caudal de entrada mediante la bomba (nivel y presión).
+        \item Regulación del aporte de calor mediante un calentador (hipotético).
+    \end{itemize}
+
+    \item \textbf{Compensación de perturbaciones:}  
+    El sistema responde ante perturbaciones externas, tales como:
+    \begin{itemize}
+        \item Variaciones en el caudal de salida (nivel y presión).
+        \item Pérdidas o ganancias de calor por conducción, convección y radiación (temperatura).
+    \end{itemize}
+\end{itemize}
+
+La presencia de estos elementos en los tres lazos confirma que el sistema ajusta su comportamiento en función de la salida, característica fundamental de un sistema de lazo cerrado.
+
+\begin{comment}
+    \subsection{Flujo de Retroalimentación}
+
+El funcionamiento del sistema de control puede describirse mediante la siguiente secuencia general:
+
+\begin{enumerate}
+    \item Los sensores (ultrasónico, presión y temperatura) miden las variables del sistema: $y(t)$.
+    \item Las señales son enviadas al PLC y comparadas con las referencias $r(t)$ correspondientes.
+    \item Se calcula el error:
+    \begin{equation}
+        e(t) = r(t) - y(t)
+    \end{equation}
+    \item El controlador genera la señal de control $u(t)$ en función del error.
+    \item Los actuadores ejecutan la acción de control:
+    \begin{itemize}
+        \item Bomba: regula el caudal de entrada.
+        \item Calentador: regula la temperatura del sistema.
+    \end{itemize}
+    \item Las variables del sistema cambian (nivel, presión y temperatura).
+    \item Los sensores actualizan las mediciones y el ciclo se repite continuamente.
+\end{enumerate}
+
+La existencia de esta retroalimentación desde la salida hacia la entrada, junto con la corrección automática del error, define formalmente al sistema como un sistema de control en lazo cerrado.
+\end{comment}
+
+
+\section{Análisis Técnico}
+
+\subsection{Naturaleza de las Señales}
+
+\subsubsection{Señales Analógicas}
+
+Las señales analógicas corresponden a variables continuas del proceso físico:
+
+\begin{itemize}
+    \item \textbf{Sensor ultrasónico:} Señal de corriente de 4--20 mA proporcional al nivel del líquido.
+    \item \textbf{Sensor de presión CERABAR T--PMC131:} Señal 4--20 mA proporcional a la presión hidrostática.
+    \item \textbf{Sensor RTD (Pt100):} Señal resistiva convertida por el controlador de temperatura.
+    \item \textbf{Termocupla (TC):} Señal en el orden de los milivoltios.
+    \item \textbf{Entrada analógica al variador:} Señal 4--20 mA utilizada para el control de velocidad del motor.
+\end{itemize}
+
+\subsubsection{Señales Discretas}
+
+Las señales discretas corresponden a señales de tipo ON/OFF:
+
+\begin{itemize}
+    \item Sensores vibratorios de nivel alto y bajo.
+    \item Señales RUN / STOP del variador de frecuencia.
+    \item Salidas a relé del PLC para el accionamiento de electroválvulas.
+    \item Señales de alarma visual (baliza).
+\end{itemize}
+
+Estas señales operan típicamente a niveles de 24 VDC para entradas y 230 VAC para actuadores.
+
+\subsection{Fuentes de Perturbación}
+
+Durante el funcionamiento del sistema se identifican diversas perturbaciones que afectan la variable controlada (nivel del líquido):
+
+\begin{itemize}
+    \item Variaciones del caudal debido a cambios en la frecuencia del motor.
+    \item Fluctuaciones en la presión atmosférica, que afectan la medición del sensor de presión.
+    \item Turbulencias dentro del tanque que alteran la lectura del sensor ultrasónico.
+    \item Formación de burbujas o espuma en la superficie del líquido.
+    \item Desalineación o inclinación de la superficie del líquido.
+    \item Variaciones en la tensión de alimentación eléctrica.
+    \item Suciedad o desgaste en electroválvulas.
+    \item Error de punto cero en sensores, especialmente observado en el sensor de presión.
+\end{itemize}
+
+\subsection{Limitaciones Observadas}
+
+Durante la caracterización del sistema se identificaron las siguientes limitaciones:
+
+\begin{itemize}
+    \item El sensor de presión no se encuentra ubicado en el punto más bajo del tanque, generando un error sistemático.
+    \item La zona ciega del sensor ultrasónico reduce el rango útil de medición del nivel.
+    \item Presencia de desgaste y acumulación de suciedad en las electroválvulas.
+    \item El controlador de temperatura se utiliza únicamente como indicador y no como lazo de control.
+    \item El dosificador no está integrado al PLC para control automático.
+    \item No existe un sistema de control automático de temperatura.
+    \item El sistema está limitado por la corriente máxima del variador de frecuencia, aproximadamente 5 A.
+\end{itemize}
+
+
+
+\section{Conclusiones}
+
+La identificación del sistema de control de nivel de agua permitió reconocer de manera clara la estructura física y funcional del proceso. Se identificaron como elementos principales la planta (tanque), el motor de la bomba, el variador de frecuencia, la fuente de alimentación DC, el PLC Allen--Bradley y la interfaz hombre--máquina (HMI), los cuales conforman el núcleo del sistema de control. Asimismo, se reconocieron elementos de control adicionales, como válvulas de tipo ON--OFF, que permiten un manejo discreto del flujo de agua, complementando el control continuo del sistema.
+
+En relación con las variables del proceso, se identificó al nivel de agua como la variable controlada principal, la cual puede ser medida de forma continua mediante el sensor ultrasónico o de manera discreta a través de sensores ON--OFF. La presión del fluido fue reconocida como una variable medida que aporta información indirecta sobre el nivel y el estado del sistema. La temperatura se identificó únicamente como una variable de medida sin realimentación, debido a que el sistema no dispone de actuadores que permitan su regulación. La variable manipulada corresponde al caudal, así como al estado de apertura o cierre de las válvulas ON--OFF. Las principales perturbaciones del sistema están asociadas a variaciones en el caudal de salida del tanque.
+
+El desarrollo del diagrama de bloques permitió representar de forma ordenada y comprensible la estructura del sistema de control, evidenciando la relación de causalidad entre la referencia ingresada desde el HMI, el controlador implementado en el PLC Allen--Bradley, el variador de frecuencia, los actuadores, la planta y los sensores. Esta representación facilitó la comprensión del funcionamiento del sistema, la diferenciación entre control continuo y control discreto, y el análisis del comportamiento del proceso frente a perturbaciones externas, confirmando que el sistema opera en lazo cerrado con realimentación negativa.
+
+%\section{Recomendaciones}
+
+%Como trabajo posterior al laboratorio, se recomienda implementar el control automático del nivel de agua utilizando el sensor ultrasónico como señal de realimentación principal, permitiendo evaluar el desempeño de un controlador PID en condiciones reales de operación. Asimismo, resulta conveniente analizar el uso combinado de sensores ON--OFF y del variador de frecuencia, con el fin de comparar un esquema de control discreto tipo histeresis frente a uno de control continuo.
+
+%Adicionalmente, se recomienda emplear los sensores de presión y temperatura únicamente para fines de medición sin retroalimentación. Como mejora futura del sistema, se sugiere la implementación de un sistema SCADA integrado con el HMI y el PLC Allen--Bradley, que permita la supervisión, visualización y registro histórico de variables como el nivel de agua, la presión y la temperatura. Esto facilitaría el monitoreo en tiempo real del proceso, el análisis del comportamiento del sistema y la detección temprana de fallas durante la operación.
+%------------------------------------------
+
+\begin{comment}
+    \section{Tabla Resumen de Identificación y Clasificación de Elementos}
+
+
+\renewcommand{\arraystretch}{1.35} % más espacio vertical
+\setlength{\tabcolsep}{8pt}        % más espacio horizontal
+
+\begin{table}[H]
+\centering
+\caption{Resumen de los elementos del sistema de control de nivel}
+\label{tab:resumen_elementos}
+\begin{tabular}{p{3.2cm} p{3cm} p{3.4cm} p{3.6cm} p{2cm}}
+\toprule
+\textbf{Elemento} &
+\textbf{Tipo} &
+\textbf{Variable asociada} &
+\textbf{Tipo de señal} &
+\textbf{Lazo} \\
+\midrule
+
+HMI &
+Referencia &
+$r(t)$ (nivel deseado) &
+Digital &
+Cerrado \\
+
+PLC Allen--Bradley &
+Controlador &
+$e(t)$, $u(t)$ &
+Digital / Analógica &
+Cerrado \\
+
+Sensor ultrasónico &
+Sensor &
+$y(t)$ (nivel) &
+Analógica (4--20 mA) &
+Cerrado \\
+
+Sensores ON--OFF de nivel &
+Sensor &
+Nivel alto / bajo &
+Digital (24 VDC) &
+Cerrado \\
+
+Variador de frecuencia &
+Actuador &
+$u(t)$ (velocidad del motor) &
+Analógica (4--20 mA) / Digital &
+Cerrado \\
+
+Motor y bomba &
+Actuador &
+Caudal $Q(t)$ &
+Eléctrica / Mecánica &
+Cerrado \\
+
+Tanque &
+Planta &
+Nivel de líquido &
+Física &
+Cerrado \\
+
+Electroválvulas &
+Actuador &
+Caudal de salida &
+Digital (ON--OFF) &
+Cerrado \\
+
+Sensor de presión &
+Sensor &
+Presión $p(t)$ &
+Analógica (4--20 mA) &
+Abierto \\
+
+Sensor de temperatura (RTD / TC) &
+Sensor &
+Temperatura $T(t)$ &
+Analógica &
+Abierto \\
+
+Fuente DC &
+Alimentación &
+-- &
+Eléctrica DC &
+-- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+
+
+
+
+
+
+
+
+\begin{table}[H]
+\centering
+\caption{Resumen de elementos del sistema de control de nivel}
+\label{tab:resumen_elementos}
+\begin{tabular}{|p{3.2cm}|p{3cm}|p{3.2cm}|p{3.2cm}|p{2cm}|}
+\hline
+\textbf{Elemento} & \textbf{Tipo} & \textbf{Variable asociada} & \textbf{Tipo de señal} & \textbf{Lazo} \\ \hline
+
+HMI & Referencia & $r(t)$ (nivel deseado) & Digital & Cerrado \\ \hline
+
+PLC Allen--Bradley & Controlador & $e(t)$, $u(t)$ & Digital / Analógica & Cerrado \\ \hline
+
+Sensor ultrasónico & Sensor & $y(t)$ (nivel) & Analógica (4--20 mA) & Cerrado \\ \hline
+
+Sensores ON--OFF de nivel & Sensor & Nivel alto / bajo & Digital (24 VDC) & Cerrado \\ \hline
+
+Variador de frecuencia & Actuador & $u(t)$ (velocidad del motor) & Analógica (4--20 mA) / Digital & Cerrado \\ \hline
+
+Motor + bomba & Actuador & Caudal $Q(t)$ & Eléctrica / Mecánica & Cerrado \\ \hline
+
+Tanque & Planta & Nivel de líquido & Física & Cerrado \\ \hline
+
+Electroválvulas & Actuador & Caudal de salida & Digital (ON--OFF) & Cerrado \\ \hline
+
+Sensor de presión & Sensor & Presión $p(t)$ & Analógica (4--20 mA) & Abierto \\ \hline
+
+Sensor de temperatura (RTD / TC) & Sensor & Temperatura $T(t)$ & Analógica & Abierto \\ \hline
+
+Fuente DC & Alimentación & -- & Eléctrica DC & -- \\ \hline
+
+\end{tabular}
+\end{table}
+\end{comment}
+
+
+\end{document}
