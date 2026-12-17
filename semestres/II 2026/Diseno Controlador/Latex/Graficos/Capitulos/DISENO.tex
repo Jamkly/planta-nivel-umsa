@@ -47,3 +47,37 @@ Se selecciona el modelo nominal de 26 Hz por corresponder al punto de operación
 El FIT se obtuvo sobre los datos de identificación. La ganancia corresponde al escalón desde cero; su validez para pequeñas variaciones alrededor de 26 Hz deberá comprobarse antes de validar el controlador.
 
 \textit{Fuente: Laboratorios 4 y 5, ETN-902; script MATLAB \texttt{gemelo\_lab5\_902.m}.}
+
+\section{Análisis de la planta en lazo abierto}
+\subsection{Variables de control}
+La frecuencia del variador modifica la velocidad de la bomba y el caudal de entrada, permitiendo regular el nivel del depósito.
+\begin{table}[H]\centering
+\begin{tabular}{@{}lll@{}}\toprule
+Variable & Símbolo & Magnitud\\\midrule
+Manipulada (MV) & $u(t)$ & Frecuencia (Hz)\\
+Controlada (PV) & $y(t)$ & Nivel (cm)\\
+Referencia (SP) & $r(t)$ & Nivel deseado (cm)\\
+Perturbación (DV) & $d(t)$ & Variación del caudal de salida\\\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Respuesta temporal}
+Para el modelo nominal, la respuesta al escalón unitario es
+\begin{equation}
+h(t)=0.743(1-e^{-t/340.1}).
+\end{equation}
+\begin{table}[H]\centering
+\begin{tabular}{@{}ll@{}}\toprule
+Característica & Valor\\\midrule
+Polo & $-0.0029403\ \mathrm{s}^{-1}$\\
+Constante de tiempo & $340.1\ \mathrm{s}$\\
+Tiempo de subida (10--90\%) & $747.3\ \mathrm{s}$\\
+Tiempo de establecimiento (2\%) & $1330.5\ \mathrm{s}$\\
+Sobreimpulso & $0\%$\\\bottomrule
+\end{tabular}
+\end{table}
+La planta nominal es estable, pero tarda aproximadamente 22 minutos en establecerse. El escalón unitario caracteriza el modelo matemático; no implica operación física de la bomba a 1 Hz.
+
+\section{Especificaciones preliminares del controlador}
+Se propone reducir el tiempo de establecimiento a 450 s, sin sobreimpulso ni error estacionario ante referencias constantes alcanzables. Esta meta está pendiente de aprobación y validación.
+Los límites de seguridad registrados son 40 Hz, 33 cm y 4 A; el rango de identificación es 24--28 Hz. Los límites efectivos de actuación se determinarán antes de implementar el controlador.
+Se propone un PI discreto por asignación de polos, con periodo de muestreo inicial $T_s=40$ s, sujeto a verificación.
