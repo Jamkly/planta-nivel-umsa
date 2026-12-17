@@ -35,7 +35,12 @@ El volumen almacenado es $V=Ah$, si el área transversal $A$ del tanque es const
 \end{equation}
 \textbf{Interpretación:} el nivel sube si entra más agua de la que sale; se estabiliza cuando ambos caudales se igualan. Con salida abierta, una aproximación hidráulica es $q_{\mathrm{out}}=c\sqrt{h}$ (ley de Torricelli). La raíz cuadrada vuelve no lineal a la planta.
 
-Cerca de un equilibrio $(\bar u,\bar h)$ escribimos $u=\bar u+\delta u$ y $h=\bar h+\delta h$. Si linealizamos el caudal de entrada y la descarga en ese punto, las constantes de equilibrio se cancelan y queda
+Cerca de un equilibrio $(\bar u,\bar h)$ escribimos $u=\bar u+\delta u$ y $h=\bar h+\delta h$. Aquí $\delta u=u-\bar u$ y $\delta h=h-\bar h$ son cambios respecto al equilibrio, no valores absolutos. Para linealizar utilizamos una \textbf{serie de Taylor de primer orden}: conservamos el término constante y el término lineal, y despreciamos los términos cuadráticos y superiores, suponiendo cambios pequeños.
+\begin{align*}
+q_{\mathrm{in}}(\bar u+\delta u)&\approx q_{\mathrm{in}}(\bar u)+k_u\delta u,\\
+q_{\mathrm{out}}(\bar h+\delta h)&\approx q_{\mathrm{out}}(\bar h)+k_h\delta h.
+\end{align*}
+Las derivadas $k_u$ y $k_h$ son las pendientes locales de cada caudal. Por ejemplo, para $q_{\mathrm{out}}=c\sqrt h$, la pendiente es $k_h=c/(2\sqrt{\bar h})$. Sustituimos ambas aproximaciones en el balance \eqref{eq:balance}. Como en equilibrio entra exactamente lo que sale, los términos constantes se cancelan. Además, $\bar h$ es constante, por lo que $\dot h=\delta\dot h$. Así obtenemos
 \begin{equation}
 A\frac{d\,\delta h}{dt}+k_h\delta h=k_u\delta u,
 \qquad
@@ -102,7 +107,12 @@ En un escalón, la ganancia experimental es
 Esta igualdad viene de hacer $t\to\infty$ en \eqref{eq:escalon}. No es una fórmula que se haya escogido arbitrariamente.
 
 \subsection{De Smith y Sundaresan a mínimos cuadrados}
-Los métodos gráficos leen el instante $t_p$ en que se alcanza una fracción $p$ del incremento:
+Los métodos gráficos buscan dos instantes de la curva para calcular las dos incógnitas dinámicas $\tau$ y $t_d$. Para ello definimos $p$ como la \textbf{fracción del cambio total de nivel alcanzada}, no como un polo:
+\[
+p=\frac{\hat h(t_p)-h_0}{h_\infty-h_0}
+=\frac{\hat h(t_p)-h_0}{K\Delta u}.
+\]
+Por ejemplo, si el nivel sube de 2 a 12 cm, el 28.3\,\% del incremento corresponde a $2+0.283(12-2)=4.83$ cm. El tiempo en que la curva cruza esa altura es $t_{28.3}$. Sustituimos la respuesta exponencial \eqref{eq:escalon} en la definición de $p$: se cancelan $K\Delta u$ y queda la expresión siguiente. Para despejar el tiempo, pasamos la exponencial al otro lado y aplicamos logaritmo natural:
 \[
 p=1-e^{-(t_p-t_d)/\tau}
 \quad\Longrightarrow\quad
@@ -120,21 +130,49 @@ t_d\approx1.3t_{35.3}-0.29t_{85.3}.
 \]
 \textbf{Limitación:} cada método utiliza solo dos puntos para estimar los parámetros dinámicos; el ruido o una curva que no sea un primer orden perfecto afectan sus estimaciones.
 
-Por eso el Laboratorio~5 utiliza todas las muestras. Para cada prueba se calcula \eqref{eq:escalon} y se minimiza
+\subsection{Mínimos cuadrados: cómo MATLAB encuentra el mejor modelo}
+En lugar de leer únicamente dos cruces, el Laboratorio~5 compara la curva calculada con todas las muestras medidas. Para cada conjunto candidato $(K,\tau,t_d)$, se predice el nivel $\hat h(t_i)$ en el mismo instante $t_i$ de la medición $h_i$. La diferencia es el residuo. Si sumáramos residuos directamente, los positivos y negativos podrían cancelarse; al elevarlos al cuadrado, todos contribuyen y los errores grandes pesan más.
 \begin{equation}
-\boxed{J(K,\tau,t_d)=\sum_{i=1}^{N}\bigl(h_i-\hat h(t_i)\bigr)^2.}
+\boxed{J(K,\tau,t_d)=\sum_{i=1}^{N}(h_i-\hat h(t_i))^2.}
 \label{eq:costo}
 \end{equation}
-La función \texttt{fminsearch} busca los parámetros que hacen menor esta suma. En el ajuste se parametrizaron $K=e^{p_1}$, $\tau=e^{p_2}$ y $t_d=|p_3|$ para mantener valores físicos no negativos, y también se evaluó el caso $t_d=0$.
+Por ejemplo, tres residuos de $0.2,-0.1,0.3$ cm producen $J=0.04+0.01+0.09=0.14$ cm$^2$. Un conjunto de parámetros que produzca un $J$ menor representa mejor esos datos según este criterio.
 
-\subsection{Por qué miramos RMSE y FIT}
-El residuo en cada muestra es $e_i=h_i-\hat h_i$. El RMSE mide su tamaño cuadrático \emph{en centímetros}; el FIT normaliza el error frente a la variación de las mediciones:
-\begin{align}
-\mathrm{RMSE}&=\sqrt{\frac1N\sum_{i=1}^{N}(h_i-\hat h_i)^2},
-\\
-\mathrm{FIT}&=100\left(1-\frac{\|h-\hat h\|_2}{\|h-\bar h\|_2}\right)\,[\%].
-\end{align}
-Un FIT de 96.24\,\% \textbf{no} significa que cada lectura tenga un error del 3.76\,\%; significa que la norma residual es el 3.76\,\% de la norma de las variaciones respecto a la media.
+\textbf{¿Cómo se ejecutó?} En \texttt{gemelo\_lab5\_902.m}, $y$ contiene las alturas medidas, $t$ sus tiempos, $h0$ el promedio previo al escalón y $f(i)$ la frecuencia del ensayo (el escalón parte de cero). Los parámetros internos de búsqueda son $p(1),p(2),p(3)$, distintos de la fracción $p$ de Smith. Se usan exponenciales para garantizar $K,\tau>0$ y valor absoluto para $t_d\geq0$.
+
+\begin{lstlisting}[language=Matlab,basicstyle=\ttfamily\footnotesize,frame=single,caption={Fragmento real del Laboratorio 5: predicción y minimización.}]
+response=@(p,t) h0+f(i)*exp(p(1))*(1-exp(-max(t-abs(p(3)),0)/exp(p(2))));
+cost=@(p) sum((response(p,t)-y).^2);
+opts=optimset('MaxIter',5000,'MaxFunEvals',10000,'TolX',1e-10,'TolFun',1e-10);
+p=fminsearch(cost,[log(.7),log(330),10],opts);
+p0=fminsearch(@(q) cost([q(:).' 0]),p(1:2),opts); p0=[p0(:).' 0];
+if cost(p0)<cost(p), p=p0; end
+K=exp(p(1)); tau=exp(p(2)); td=abs(p(3));
+\end{lstlisting}
+\texttt{response} implementa la ecuación exponencial; \texttt{max} impide que la respuesta comience antes del retardo. \texttt{cost} calcula $J$; \texttt{fminsearch} (Nelder--Mead) prueba y modifica los parámetros desde una estimación inicial de $0.7$ cm/Hz, 330 s y 10 s. No necesita derivadas. Se repite el ajuste imponiendo retardo cero y se conserva el de menor costo. No garantiza un mínimo global.
+
+\subsection{RMSE: cuánto se equivoca el modelo en centímetros}
+El RMSE (raíz del error cuadrático medio) divide $J$ entre el número de muestras y aplica la raíz para recuperar las unidades originales:
+\begin{equation}
+\boxed{\mathrm{RMSE}=\sqrt{\frac1N\sum_{i=1}^{N}(h_i-\hat h_i)^2}.}
+\end{equation}
+Con los tres residuos anteriores, $\sqrt{0.14/3}=0.216$ cm. Cero significa coincidencia perfecta; cuanto menor, mejor. No es el error máximo ni el promedio de los valores absolutos.
+\begin{lstlisting}[language=Matlab,basicstyle=\ttfamily\footnotesize,frame=single,caption={RMSE: instrucciones originales separadas para su lectura.}]
+yh=response(p,t);
+rmse=sqrt(mean((y-yh).^2));
+\end{lstlisting}
+\texttt{.^2} eleva cada residuo al cuadrado, \texttt{mean} calcula su promedio y \texttt{sqrt} devuelve centímetros. En el ensayo de 26 Hz el RMSE reportado es 0.182 cm.
+
+\subsection{FIT: qué tan bien se reproduce la variación de la curva}
+El FIT compara el error del modelo con el error de una referencia muy simple: predecir siempre el promedio $\bar h$ de los datos medidos.
+\begin{equation}
+\boxed{\mathrm{FIT}=100\left(1-\frac{\|h-\hat h\|_2}{\|h-\bar h\|_2}\right)\,[\%].}
+\end{equation}
+La norma $\|v\|_2=\sqrt{\sum_i v_i^2}$ mide el tamaño de un vector. El numerador mide los residuos del modelo; el denominador mide cuánto varían los datos respecto a su media. Si la curva coincide perfectamente, FIT es 100\,\%; si el error iguala al de predecir la media, FIT es 0\,\%; si es peor, resulta negativo. Si los datos son constantes, el denominador es cero y este indicador no está definido.
+\begin{lstlisting}[language=Matlab,basicstyle=\ttfamily\footnotesize,frame=single,caption={FIT: instrucción original del Laboratorio 5.}]
+fit=100*(1-norm(y-yh)/norm(y-mean(y)));
+\end{lstlisting}
+Un FIT de 96.24\,\% indica que la norma del residuo equivale al 3.76\,\% de la variación medida respecto a la media; no significa que cada muestra tenga un error del 3.76\,\%. El RMSE informa el tamaño del error en cm y el FIT su tamaño relativo. Ambos se calcularon sobre los mismos datos usados para ajustar el modelo, no sobre un ensayo independiente.
 
 \begin{table}[H]\centering
 \caption{Resultados refinados del Laboratorio~5; FIT calculado sobre cada ensayo de identificación.}\label{tab:modelos}
@@ -235,26 +273,77 @@ Sobreimpulso, respuesta monótona & 0\,\%\\\bottomrule
 \textbf{Lectura:} el tanque tarda unos 22.2 minutos en alcanzar la banda del 2\,\%. Es una motivación para estudiar un controlador, \emph{no} evidencia de que un PI ya haya mejorado ese tiempo.
 
 \section{Modelo discreto: de $G(s)$ a un cálculo por muestras}
-\subsection{¿Por qué el controlador necesita $G(z)$?}
-La planta evoluciona continuamente, pero el controlador digital actualiza su salida cada $T_s$ segundos. Un retenedor de orden cero (ZOH) mantiene esa orden entre actualizaciones. Para el primer orden sin retardo, ZOH conserva exactamente los valores de la respuesta en los instantes $kT_s$ bajo entradas mantenidas constantes.
+\subsection{Qué significa pasar de tiempo continuo a discreto}
+$G(s)$ describe cómo cambia el nivel en cualquier instante $t$; el PLC, en cambio, ejecuta el algoritmo de control en instantes separados por un periodo $T_s$. Definimos $k$ como el número de muestra: $t=kT_s$, $h[k]=h(kT_s)$ y $u[k]=u(kT_s)$. Con $T_s=40$ s, $k=0,1,2,3$ corresponde a 0, 40, 80 y 120 s. La planta física sigue siendo continua: solo discretizamos su representación para diseñar el controlador.
 
-Partimos de $\tau\dot h+h=Ku$ (en desviaciones). Si $u[k]$ es constante durante $[kT_s,(k+1)T_s)$, la solución de la ecuación diferencial en ese intervalo es
+\subsection{Qué hace el retenedor de orden cero (ZOH)}
+En cada instante de control se calcula una nueva orden de frecuencia. El ZOH (\emph{Zero-Order Hold}) supone que esa orden permanece constante hasta la siguiente actualización. Por ejemplo, si el controlador pide 26 Hz en $t=0$ y 27 Hz en $t=40$ s, el modelo mantiene 26 Hz durante el primer intervalo y 27 Hz durante el segundo. El nivel, en cambio, cambia suavemente entre muestras.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=.9\linewidth,height=4.8cm,xlabel={Tiempo (s)},ylabel={Orden (Hz)},xmin=0,xmax=120,ymin=24,ymax=29,xtick={0,40,80,120},grid=major]
+\addplot[blue,thick,const plot] coordinates {(0,26)(40,27)(80,25)(120,25)};
+\addplot[blue,only marks,mark=*] coordinates {(0,26)(40,27)(80,25)};
+\end{axis}
+\end{tikzpicture}
+\caption{Ejemplo ilustrativo del ZOH: una orden constante por intervalo de muestreo. No son datos experimentales.}
+\end{figure}
+
+\subsection{De la respuesta exponencial a la ecuación en diferencias}
+Usamos el modelo sin retardo de 26 Hz. Durante un intervalo, la entrada $\delta u[k]$ es constante y el nivel inicial es $\delta h[k]$. Recordemos que un primer orden con entrada constante se acerca exponencialmente a su equilibrio $K\delta u[k]$. Si llamamos $\theta$ al tiempo transcurrido desde el inicio de ese intervalo, su solución es
+\[
+\delta h(kT_s+\theta)=K\delta u[k]
++(\delta h[k]-K\delta u[k])e^{-\theta/\tau}.
+\]
+Esta expresión cumple dos condiciones: en $\theta=0$ devuelve el nivel inicial $\delta h[k]$; cuando $\theta$ crece mucho, tiende al equilibrio $K\delta u[k]$. Evaluamos en $\theta=T_s$ para obtener el nivel de la siguiente muestra:
 \begin{equation}
 \delta h[k+1]=e^{-T_s/\tau}\delta h[k]
 +K(1-e^{-T_s/\tau})\delta u[k].
 \label{eq:paso}
 \end{equation}
-Definiendo $a=e^{-T_s/\tau}$ y $b=K(1-a)$:
+Definimos dos constantes para simplificar la escritura:
+\[
+a=e^{-T_s/\tau},\qquad b=K(1-a).
+\]
 \begin{equation}
-\boxed{\delta h[k+1]=a\,\delta h[k]+b\,\delta u[k].}
+\boxed{\delta h[k+1]=a\delta h[k]+b\delta u[k].}
 \label{eq:recursiva_planta}
 \end{equation}
-La transformada Z de esta recurrencia (con condiciones iniciales nulas) entrega
+$a$ representa la parte del nivel anterior que permanece después de un periodo; $b$ representa la contribución de la entrada mantenida durante ese periodo. Esta recurrencia es exacta en los instantes de muestreo para el modelo continuo sin retardo bajo ZOH; no es una aproximación de Euler.
+
+\subsection{De la ecuación en diferencias a la transformada Z}
+Así como Laplace transforma ecuaciones diferenciales en expresiones algebraicas, la transformada Z hace lo mismo con secuencias de muestras. Su definición es $X(z)=\sum_{k=0}^{\infty}x[k]z^{-k}$. El operador $z^{-1}$ representa un retraso de una muestra (con condiciones iniciales nulas). Reescribimos la recurrencia usando la muestra actual y la anterior:
+\[
+\delta h[k]=a\delta h[k-1]+b\delta u[k-1].
+\]
+Aplicando Z a ambos lados:
+\[
+H(z)=az^{-1}H(z)+bz^{-1}U(z).
+\]
+Agrupamos los términos de salida y dividimos entre la entrada:
+\begin{align*}
+H(z)(1-az^{-1})&=bz^{-1}U(z),\\
+G(z)=\frac{H(z)}{U(z)}&=\frac{bz^{-1}}{1-az^{-1}}.
+\end{align*}
+Multiplicando numerador y denominador por $z$:
 \begin{equation}
 \boxed{G(z)=\frac{b}{z-a}
 =\frac{K(1-e^{-T_s/\tau})}{z-e^{-T_s/\tau}}.}
 \end{equation}
-\textbf{Por qué es útil:} \eqref{eq:recursiva_planta} se puede simular con una multiplicación de la muestra previa y una entrada actual; no requiere resolver una ecuación diferencial en el PLC.
+El retraso de una muestra significa que la orden aplicada en $k$ afecta al nivel medido en $k+1$; no es un tiempo muerto físico adicional de 40 s.
+
+\subsection{Cómo se hizo en MATLAB}
+El script original calcula también retardos fraccionarios para los ensayos de 24 y 28 Hz. Para el nominal, $t_d=0$, por lo que $m=0$, $r=0$, $b_0=b$ y $b_1=0$.
+\begin{lstlisting}[language=Matlab,basicstyle=\ttfamily\footnotesize,frame=single,caption={Coeficientes ZOH del script original.}]
+a=exp(-Ts/tau); m=floor(td/Ts); r=td-m*Ts;
+b0=K*(1-exp(-(Ts-r)/tau)); b1=K*(exp(-(Ts-r)/tau)-a);
+\end{lstlisting}
+$m$ cuenta los periodos completos de retardo y $r$ es el resto en segundos. El mismo script usa Control System Toolbox, cuando está disponible, para obtener directamente la función de transferencia discreta:
+\begin{lstlisting}[language=Matlab,basicstyle=\ttfamily\footnotesize,frame=single,caption={Conversión original mediante c2d.}]
+G=tf(K,[tau 1],'InputDelay',td); Gz=c2d(G,Ts,'zoh');
+disp(G); disp(Gz);
+\end{lstlisting}
+\texttt{tf} construye $G(s)$ a partir de los coeficientes del numerador y denominador; \texttt{c2d} convierte el modelo continuo a discreto con el periodo indicado y el método ZOH. La deducción anterior explica lo que hace esa instrucción para el caso nominal sin retardo.
 
 \subsection{¿Por qué se adoptaron 40 segundos?}
 Como regla práctica inicial, se buscan entre 4 y 10 muestras por constante de tiempo:
@@ -280,6 +369,8 @@ Una versión implementable de \eqref{eq:recursiva_planta} es
 \boxed{\delta h[k]=0.88904\,\delta h[k-1]+0.08244\,\delta u[k-1].}
 \label{eq:diferencias_planta}
 \end{equation}
+Por ejemplo, con nivel inicial de desviación cero y un escalón unitario mantenido, la primera muestra es $\delta h[1]=b\approx0.08244$ cm; la segunda es $\delta h[2]=ab+b\approx0.15574$ cm. A los 40 y 80 s, respectivamente, coinciden con la respuesta continua $0.743(1-e^{-t/340.1})$. Así se puede construir toda la curva discreta sin resolver nuevamente la ecuación diferencial.
+ 
 El polo continuo $p=-1/\tau$ se transforma en $z=e^{pT_s}=0.88904$. Su módulo es menor que uno, por lo que \emph{el modelo discreto en lazo abierto} es estable. Esto no prueba todavía la estabilidad del lazo con controlador.
 
 \section{Preparación del controlador PI: desarrollo para repasar}
