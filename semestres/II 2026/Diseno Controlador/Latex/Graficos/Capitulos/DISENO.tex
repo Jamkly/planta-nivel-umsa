@@ -23,12 +23,23 @@ Se empleó un modelo de primer orden con retardo:
 \begin{equation}
 G(s)=\frac{Ke^{-t_ds}}{\tau s+1}.
 \end{equation}
-La ganancia $K$, la constante de tiempo $\tau$ y el retardo $t_d$ se determinaron ajustando la respuesta al escalón de amplitud $\Delta f$:
+Para un escalón de frecuencia de amplitud $\Delta f$, se tiene $U(s)=\Delta f/s$. La respuesta del modelo con condiciones iniciales nulas es
 \begin{equation}
-\hat h(t)=h_0+K\Delta f\left(1-e^{-\max(t-t_d,0)/\tau}\right).
+H(s)=G(s)U(s)=\frac{K\Delta f\,e^{-t_ds}}{s(\tau s+1)}.
 \end{equation}
-El nivel inicial $h_0$ se calculó como el promedio previo al escalón. MATLAB, mediante \texttt{fminsearch}, minimizó la suma de errores cuadrados $\sum_i(h_i-\hat h_i)^2$.
-
+Mediante fracciones parciales, $\frac{1}{s(\tau s+1)}=\frac{1}{s}-\frac{1}{s+1/\tau}$. Aplicando la transformada inversa de Laplace, el desplazamiento temporal $t_d$ y sumando el nivel inicial $h_0$, resulta
+\begin{equation}
+\hat h(t)=
+\begin{cases}
+h_0, & 0\leq t<t_d,\\
+h_0+K\Delta f\left(1-e^{-\frac{t-t_d}{\tau}}\right), & t\geq t_d.
+\end{cases}
+\end{equation}
+El nivel inicial $h_0$ se calculó como el promedio previo al escalón. Los parámetros $K$, $\tau$ y $t_d$ se ajustaron en MATLAB mediante \texttt{fminsearch}, minimizando el error cuadrático entre las $N$ muestras experimentales $h_i$ y las predicciones:
+\begin{equation}
+J(K,\tau,t_d)=\sum_{i=1}^{N}\left[h_i-\hat h(t_i)\right]^2,
+\qquad \min_{K,\tau,t_d}J.
+\end{equation}
 \begin{table}[H]\centering
 \caption{Parámetros refinados en el Laboratorio 5.}
 \begin{tabular}{@{}ccccc@{}}\toprule
@@ -59,6 +70,27 @@ Aplicando la transformada inversa de Laplace se obtiene
 \begin{equation}
 h(t)=0.743(1-e^{-t/340.1}).
 \end{equation}
+El polo se obtiene igualando a cero el denominador: $\tau s+1=0$, por lo que $p=-1/\tau$. La respuesta normalizada del modelo es
+\begin{equation}
+\frac{h(t)}{h(\infty)}=1-e^{-t/\tau}.
+\end{equation}
+Al despejar el tiempo para alcanzar una fracción $\alpha$ del valor final se obtiene $t_\alpha=-\tau\ln(1-\alpha)$.
+
+\textbf{Tiempo de subida (10--90\%).} Se calcula como la diferencia entre los tiempos correspondientes al 90\% y al 10\%:
+\begin{align}
+t_{10}&=-\tau\ln(0.9),\qquad t_{90}=-\tau\ln(0.1),\\
+t_r&=t_{90}-t_{10}=\tau\ln\left(\frac{0.9}{0.1}\right)
+=\tau\ln(9).
+\end{align}
+
+\textbf{Tiempo de establecimiento (2\%).} Como la respuesta es monótona, entra definitivamente en la banda del 2\% cuando alcanza el 98\% del valor final:
+\begin{equation}
+0.98=1-e^{-t_s/\tau}
+\quad\Longrightarrow\quad
+t_s=-\tau\ln(0.02).
+\end{equation}
+La respuesta es creciente y no supera su valor final, por lo que el sobreimpulso es nulo.
+
 \begin{table}[H]\centering
 \caption{Características temporales calculadas del modelo nominal.}
 \begin{tabular}{@{}p{.40\linewidth}ll@{}}\toprule
