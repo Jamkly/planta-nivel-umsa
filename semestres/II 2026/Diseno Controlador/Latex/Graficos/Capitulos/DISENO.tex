@@ -4,17 +4,17 @@ Se utilizaron los ensayos del 12 de noviembre de 2026, con descarga abierta y es
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=.88\linewidth]{../../Laboratorio 5/Entregables/ETN-902/comparacion_24Hz.png}
+\includegraphics[width=.88\linewidth,height=.30\textheight,keepaspectratio]{../../Laboratorio 5/Entregables/ETN-902/comparacion_24Hz.png}
 \caption{Respuesta experimental y modelos continuo y discreto a 24 Hz (MATLAB).}
 \end{figure}
 \begin{figure}[H]
 \centering
-\includegraphics[width=.88\linewidth]{../../Laboratorio 5/Entregables/ETN-902/comparacion_26Hz.png}
+\includegraphics[width=.88\linewidth,height=.30\textheight,keepaspectratio]{../../Laboratorio 5/Entregables/ETN-902/comparacion_26Hz.png}
 \caption{Respuesta experimental y modelos continuo y discreto a 26 Hz (MATLAB).}
 \end{figure}
 \begin{figure}[H]
 \centering
-\includegraphics[width=.88\linewidth]{../../Laboratorio 5/Entregables/ETN-902/comparacion_28Hz.png}
+\includegraphics[width=.88\linewidth,height=.30\textheight,keepaspectratio]{../../Laboratorio 5/Entregables/ETN-902/comparacion_28Hz.png}
 \caption{Respuesta experimental y modelos continuo y discreto a 28 Hz (MATLAB).}
 \end{figure}
 
@@ -75,6 +75,24 @@ Tiempo de establecimiento (2\%) & $1330.5\ \mathrm{s}$\\
 Sobreimpulso & $0\%$\\\bottomrule
 \end{tabular}
 \end{table}
+
+\begin{figure}[H]
+\centering
+\IfFileExists{Graficos/lazo_abierto.png}{%
+\includegraphics[width=.88\linewidth,height=.32\textheight,keepaspectratio]{Graficos/lazo_abierto.png}%
+}{%
+\begin{tikzpicture}
+\begin{axis}[width=.88\linewidth,height=6cm,xlabel={Tiempo (s)},ylabel={Nivel (cm)},xmin=0,xmax=2000,ymin=0,ymax=.8,grid=major,legend pos=south east]
+\addplot[blue,thick,domain=0:2000,samples=150]{0.743*(1-exp(-x/340.1))};
+\addlegendentry{Modelo nominal}
+\addplot[gray,dashed,domain=0:2000]{0.743};
+\addlegendentry{Valor final}
+\end{axis}
+\end{tikzpicture}%
+}
+\caption{Respuesta teórica al escalón unitario en lazo abierto.}
+\end{figure}
+
 La planta nominal es estable, pero tarda aproximadamente 22 minutos en establecerse. El escalón unitario caracteriza el modelo matemático; no implica operación física de la bomba a 1 Hz.
 
 \section{Especificaciones preliminares del controlador}
