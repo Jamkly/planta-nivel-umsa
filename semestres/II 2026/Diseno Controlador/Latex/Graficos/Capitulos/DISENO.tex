@@ -8,7 +8,7 @@
 \section{Propósito y alcance}
 Este documento reúne lo necesario para \textbf{entender y repasar el diseño del control de nivel}: de dónde sale el modelo, cómo se identificaron sus números, qué informa su respuesta en lazo abierto y cómo se prepara un controlador digital. El objetivo no es repetir toda la teoría de los laboratorios anteriores, sino \textbf{explicar cada operación y la decisión que permite tomar}.
 
-La entrada es la frecuencia solicitada al variador, $u=f_{\mathrm{ref}}$ [Hz]; la salida es el nivel del tanque superior, $h$ [cm]. En los ensayos de noviembre, la válvula de descarga permaneció abierta. El modelo de este informe es \textbf{nominal y experimental}; no equivale todavía a la dinámica incremental certificada alrededor de 26~Hz.
+La entrada es la frecuencia solicitada al variador, $u=f_{\mathrm{ref}}$ [Hz]; la salida es el nivel del tanque superior, $h$ [cm]. En los ensayos de noviembre, la válvula de descarga permaneció abierta. 
 
 \begin{table}[H]\centering
 \caption{Guía rápida: de los datos al controlador.}\label{tab:ruta}
