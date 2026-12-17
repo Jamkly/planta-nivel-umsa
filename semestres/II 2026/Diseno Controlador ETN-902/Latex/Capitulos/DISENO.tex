@@ -1,0 +1,89 @@
+\section{Objetivo y alcance}
+Documentar de forma trazable la selección del modelo, su caracterización en lazo abierto, las especificaciones de desempeño, el diseño de un compensador discreto, su validación sobre el gemelo digital y la preparación de su implementación en el PLC MicroLogix 1100. No se atribuyen resultados de simulación o ensayos que aún no se han realizado.
+
+\section{Correspondencia con la Fase 3 de ETN-902}
+La guía del Laboratorio 6, reproducida en el informe del repositorio, solicita resumir el diseño de $D(z)$ sobre el modelo del Laboratorio 5: sobreimpulso, tiempo de establecimiento, error permanente, polos elegidos, compensador y simulación en lazo cerrado antes de usar hardware.
+\begin{table}[H]\centering\small
+\caption{Vinculación de este diseño con los entregables y tareas de ETN-902.}
+\begin{tabularx}{\linewidth}{@{}p{2cm}Xl@{}}\toprule
+Laboratorio & Exigencia relacionada & Estado\\\midrule
+6: diseño & Especificaciones, polos, $D(z)$ y gemelo realimentado & Pendiente\\
+6: tarea 31 & Ecuación recursiva, coeficientes y contraste con \texttt{filter} & Pendiente\\
+6: tarea 32 & Interrupción STI, muestreo y verificación temporal & Pendiente\\
+6: tarea 33 & Registros de memoria e inicialización sin saltos & Pendiente\\
+7: tarea 45 & Discretización del modelo de dos estados & Complementario\\
+7: tarea 46 & Diseño LQR y estudio de $Q$, $R$ & Complementario\\
+8: tarea 58 & Registros Modbus PV, MV, DV, SP y ganancias & Integración posterior\\
+8: tarea 59 & Errores de comunicación y su efecto sobre el lazo & Integración posterior\\
+\bottomrule\end{tabularx}\end{table}
+El diseño PI discreto de ETN-902 no debe confundirse con el LQR matricial trabajado en la etapa siguiente con el modelo de estados.
+
+\section{Variables del proceso}
+\begin{itemize}
+\item Variable controlada (PV): nivel de líquido $h$, en cm.
+\item Variable manipulada (MV): consigna de frecuencia $f$ del variador, en Hz.
+\item Referencia (SP): nivel deseado $h_{\mathrm{ref}}$, en cm.
+\item Error: $e=h_{\mathrm{ref}}-h$.
+\item Perturbaciones: cambios de descarga, condiciones hidráulicas, desviaciones de sensores o actuador.
+\end{itemize}
+
+\section{Selección y caracterización del modelo}
+\subsection{Evidencia heredada de los Laboratorios 4 y 5}
+Se realizaron escalones desde 0 Hz hasta 24, 26 y 28 Hz, con descarga abierta. El informe de Fase 2 presenta los modelos FOPDT refinados:
+\begin{center}\begin{tabular}{@{}ccccc@{}}\toprule
+Ensayo & $K$ (cm/Hz) & $\tau$ (s) & $t_d$ (s) & FIT (\%)\\\midrule
+24 Hz & 0.520 & 373.4 & 61.0 & 95.66\\
+26 Hz & 0.743 & 340.1 & 0 & 96.24\\
+28 Hz & 0.907 & 345.8 & 3.3 & 96.11\\\bottomrule
+\end{tabular}\end{center}
+Para análisis preliminar se considera el modelo del ensayo de 26 Hz:
+\begin{equation}
+G_{26}(s)=\frac{0.743}{340.1s+1}.
+\label{eq:modelo}
+\end{equation}
+\textbf{Advertencia metodológica:} estos parámetros se ajustaron a escalones de 0 a 26 Hz. La ganancia $0.743$ cm/Hz es una ganancia de esa respuesta desde cero; no debe asumirse automáticamente como la ganancia incremental $\Delta h/\Delta f$ alrededor del equilibrio de 26 Hz. El informe Fase 2 cita una ganancia incremental cercana a 3.3--3.5 cm/Hz. Antes de elegir las ganancias definitivas del controlador se contrastarán ambas alternativas con el modelo de pequeña señal y los datos de equilibrio.
+
+\subsection{Lazo abierto}
+Para el modelo (\ref{eq:modelo}), con escalón unitario en frecuencia y condiciones incrementales iniciales nulas:
+\begin{equation}
+\Delta h(t)=0.743\left(1-e^{-t/340.1}\right).
+\end{equation}
+Constante de tiempo $\tau=340.1$ s, polo $p=-1/340.1\approx-0.0029403$ s$^{-1}$, tiempo de subida teórico 10--90\% $\approx2.197\tau=747.2$ s, y tiempo de establecimiento teórico al 2\% $\approx3.912\tau=1330.6$ s. Estas magnitudes corresponden \emph{solo al modelo preliminar de primer orden} y no a un ensayo de control físico.
+
+\section{Especificaciones del controlador}
+Antes de sintonizar $K_p$ y $K_i$ se documentará:
+\begin{itemize}
+\item Tiempo de establecimiento deseado, comparado con el lazo abierto.
+\item Sobreimpulso admisible y error estacionario.
+\item Cambio máximo permitido de frecuencia y margen operativo alrededor del punto de equilibrio.
+\item Límites de nivel, sensor, corriente, potencia, rampa y saturación del variador.
+\item Periodo de ejecución discreta $T_s$ y latencias de adquisición y comunicación.
+\end{itemize}
+No se fija aún un objetivo de rapidez sin simular la acción de control y verificar las restricciones hidráulicas.
+
+\section{Diseño discreto y simulación: trabajo pendiente}
+Una estructura candidata es el PI discreto por aproximación hacia atrás:
+\begin{equation}
+D(z)=\frac{q_0+q_1z^{-1}}{1-z^{-1}},\qquad
+q_0=K_p+K_iT_s,\quad q_1=-K_p,
+\end{equation}
+cuya recurrencia, en ausencia de saturación, es
+\begin{equation}
+\Delta u[k]=\Delta u[k-1]+q_0 e[k]+q_1 e[k-1].
+\end{equation}
+En la implementación absoluta, la frecuencia debe incluir la consigna de equilibrio y aplicar saturación y anti-windup adecuados. Las ganancias, los polos y la forma definitiva de discretización \textbf{no están aprobados ni calculados en este documento inicial}.
+
+\subsection{Plan de verificación}
+Se producirán gráficos de nivel contra tiempo en lazo abierto, nivel contra referencia en lazo cerrado, error, frecuencia aplicada y saturaciones. Se verificará la recurrencia frente a \texttt{filter} en MATLAB, y después el funcionamiento del controlador en Simulink sobre el gemelo digital y el programa Ladder.
+
+\section{Seguridad y transferencia al PLC}
+El Laboratorio 6 exige comprobar inicialmente el lazo con el actuador de potencia desenergizado, midiendo pasivamente la salida, y contar con aprobación antes de energizar. El PLC debe ejecutar la ley de control mediante STI o secuencia temporizada equivalente, mantener los valores anteriores en memoria e impedir acumulación integral ante saturaciones. Los límites instrumentales y de la planta se verificarán antes de cerrar el lazo real.
+
+\section{Fuentes internas y trazabilidad}
+\begin{itemize}
+\item \texttt{semestres/II 2026/Informe Fase 2/Latex/Capitulos/FASE2.tex}: identificación, modelos, rango de validez y resultados.
+\item \texttt{semestres/II 2026/Laboratorio 5/Entregables/ETN-902/}: scripts, telemetría y gemelo.
+\item \texttt{semestres/II 2026/Laboratorio 6/Latex/Capitulos/LABORATORIO6.tex}: diseño discreto, tareas 31--33 y seguridad.
+\item \texttt{semestres/II 2026/Laboratorio 7/Latex/Capitulos/LABORATORIO7.tex}: discretización de estados y LQR.
+\item \texttt{semestres/II 2026/Laboratorio 8/Latex/Capitulos/LABORATORIO8.tex}: integración de registros y comunicación.
+\end{itemize}
