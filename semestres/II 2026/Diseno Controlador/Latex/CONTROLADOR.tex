@@ -1,47 +1,51 @@
-\documentclass[11pt,letterpaper]{article}
-\usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
-\usepackage[spanish,es-nodecimaldot]{babel}
-\usepackage{lmodern,microtype}
-\usepackage[margin=2.4cm,headheight=15pt]{geometry}
-\usepackage{amsmath,amssymb,booktabs,tabularx,array}
-\usepackage{xcolor,graphicx,float,fancyhdr,enumitem,titlesec}
-\usepackage[hidelinks]{hyperref}
-\definecolor{navy}{HTML}{18354A}
-\definecolor{teal}{HTML}{176D70}
-\definecolor{graytext}{HTML}{546674}
-\titleformat{\section}{\large\bfseries\color{navy}}{\thesection.}{.6em}{}
-\titleformat{\subsection}{\normalsize\bfseries\color{teal}}{\thesubsection}{.6em}{}
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{6pt}
-\setlist[itemize]{leftmargin=*}
-\pagestyle{fancy}\fancyhf{}
-\fancyhead[L]{\small\color{graytext}UMSA | Sistemas de Control II}
-\fancyhead[R]{\small\color{graytext}ETN-902 | Fase 3}
-\fancyfoot[L]{\footnotesize Diseño de controlador de nivel}
-\fancyfoot[R]{\footnotesize\thepage}
-\begin{document}
+\documentclass[letterpaper,12pt]{article}
+\newif\ifguias \guiasfalse  % \guiasfalse oculta los cuadros de instrucciones
+\newcommand{\numlab}{--}
+\newcommand{\fase}{--}
+\newcommand{\planta}{Planta de nivel}
+\newcommand{\titulolab}{Diseño, simulación e implementación del controlador de nivel}
+\newcommand{\fechapresentacion}{17 -- 12 -- 26}
+\input{../../Comunicacion Serial PLC-Variador/Latex/Preambulo/PREAMBULO}
+
+% Carátula de informe técnico (mismo diseño que los informes de laboratorio)
+\renewcommand{\portada}{%
 \begin{titlepage}
-\thispagestyle{empty}
-{\color{navy}\bfseries UNIVERSIDAD MAYOR DE SAN ANDRÉS\par}
-Facultad de Ingeniería --- Ingeniería Electrónica
-\vspace{2.1cm}
-\begin{center}
-{\color{navy}\Huge\bfseries Diseño y documentación del controlador de nivel\par}
-\vspace{.4cm}
-{\Large ETN-902 --- Sistemas de Control II\par}
-\vspace{.5cm}
-{\large Fase 3: diseño, simulación, discretización e implementación\par}
-\end{center}
-\vfill
-\textbf{Sistema:} Planta de nivel del laboratorio de control\\
-\textbf{Materia:} ETN-902\\
-\textbf{Estado:} Documento de trabajo; parámetros de control pendientes de selección y validación\\
-\textbf{Fecha:} 17 de diciembre de 2026
-\vfill
-\begin{center}La Paz --- Bolivia\end{center}
+	\thispagestyle{empty}
+	\noindent{\large\bfseries Universidad Mayor de San Andrés\\ Facultad de Ingeniería\\ Ingeniería Electrónica}
+
+	\vspace{0.25cm}
+	\begin{center}
+		\includegraphics[height=7.0cm]{../../Comunicacion Serial PLC-Variador/Latex/Graficos/screenshot041.png}
+
+		\vspace{0.3cm}
+		{\LARGE\bfseries Informe técnico\\[0.2cm]}
+		{\LARGE Diseño del controlador de nivel}\\[0.3cm]
+		{\large\itshape \titulolab}
+	\end{center}
+
+	\vspace{0.45cm}
+	\noindent
+	\begin{tabular}{@{}p{4.2cm}p{\dimexpr\textwidth-4.2cm-2\tabcolsep\relax}@{}}
+		\textbf{Planta:} & Planta de nivel -- Laboratorio de Control\\[0.3cm]
+		\textbf{Asignaturas:} & ETN 902\\[0.3cm]
+		\textbf{Docente:} & Ing. Jorge Antonio Nava Amador\\[0.3cm]
+		\textbf{Integrantes:} & Univ. Ramiro NINA YUJRA\\
+		& Univ. Ady Willams QUISPE CONDORI\\
+		& Univ. Huascar Gabriel ANAVI LOAYZA\\
+		& Univ. Benjamin Gabriel MAMANI VILLCA\\
+		& Univ. Alejandro CHINO QUISPE\\
+		& Univ. Felix Israel MAMANI PARI\\[0.3cm]
+		\textbf{Fecha:} & \fechapresentacion
+	\end{tabular}
+
+	\vfill
+	\begin{center}\large La Paz -- Bolivia\end{center}
 \end{titlepage}
 \tableofcontents
 \newpage
+}
+
+\begin{document}
+\portada
 \input{Graficos/Capitulos/DISENO}
 \end{document}
