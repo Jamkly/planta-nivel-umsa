@@ -1,0 +1,47 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage{lmodern,microtype}
+\usepackage[margin=2.4cm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tabularx,array}
+\usepackage{xcolor,graphicx,float,fancyhdr,enumitem,titlesec}
+\usepackage[hidelinks]{hyperref}
+\definecolor{navy}{HTML}{18354A}
+\definecolor{teal}{HTML}{176D70}
+\definecolor{graytext}{HTML}{546674}
+\titleformat{\section}{\large\bfseries\color{navy}}{\thesection.}{.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{teal}}{\thesubsection}{.6em}{}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlist[itemize]{leftmargin=*}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{graytext}UMSA | Sistemas de Control II}
+\fancyhead[R]{\small\color{graytext}ETN-902 | Fase 3}
+\fancyfoot[L]{\footnotesize Diseño de controlador de nivel}
+\fancyfoot[R]{\footnotesize\thepage}
+\begin{document}
+\begin{titlepage}
+\thispagestyle{empty}
+{\color{navy}\bfseries UNIVERSIDAD MAYOR DE SAN ANDRÉS\par}
+Facultad de Ingeniería --- Ingeniería Electrónica
+\vspace{2.1cm}
+\begin{center}
+{\color{navy}\Huge\bfseries Diseño y documentación del controlador de nivel\par}
+\vspace{.4cm}
+{\Large ETN-902 --- Sistemas de Control II\par}
+\vspace{.5cm}
+{\large Fase 3: diseño, simulación, discretización e implementación\par}
+\end{center}
+\vfill
+\textbf{Sistema:} Planta de nivel del laboratorio de control\\
+\textbf{Materia:} ETN-902\\
+\textbf{Estado:} Documento de trabajo; parámetros de control pendientes de selección y validación\\
+\textbf{Fecha:} 17 de diciembre de 2026
+\vfill
+\begin{center}La Paz --- Bolivia\end{center}
+\end{titlepage}
+\tableofcontents
+\newpage
+\input{Capitulos/DISENO}
+\end{document}
