@@ -49,30 +49,25 @@ El FIT se obtuvo sobre los datos de identificación. La ganancia corresponde al 
 \textit{Fuente: Laboratorios 4 y 5, ETN-902; script MATLAB \texttt{gemelo\_lab5\_902.m}.}
 
 \section{Análisis de la planta en lazo abierto}
-\subsection{Variables de control}
-La frecuencia del variador modifica la velocidad de la bomba y el caudal de entrada, permitiendo regular el nivel del depósito.
-\begin{table}[H]\centering
-\begin{tabular}{@{}lll@{}}\toprule
-Variable & Símbolo & Magnitud\\\midrule
-Manipulada (MV) & $u(t)$ & Frecuencia (Hz)\\
-Controlada (PV) & $y(t)$ & Nivel (cm)\\
-Referencia (SP) & $r(t)$ & Nivel deseado (cm)\\
-Perturbación (DV) & $d(t)$ & Variación del caudal de salida\\\bottomrule
-\end{tabular}
-\end{table}
 \subsection{Respuesta temporal}
-Para el modelo nominal, la respuesta al escalón unitario es
+La frecuencia del variador (Hz) es la variable manipulada y el nivel del depósito (cm) es la variable controlada.
+Para el modelo nominal, se aplica un escalón unitario $U(s)=1/s$ con condiciones iniciales nulas:
+\begin{equation}
+H(s)=G(s)U(s)=\frac{0.743}{s(340.1s+1)}.
+\end{equation}
+Aplicando la transformada inversa de Laplace se obtiene
 \begin{equation}
 h(t)=0.743(1-e^{-t/340.1}).
 \end{equation}
 \begin{table}[H]\centering
-\begin{tabular}{@{}ll@{}}\toprule
-Característica & Valor\\\midrule
-Polo & $-0.0029403\ \mathrm{s}^{-1}$\\
-Constante de tiempo & $340.1\ \mathrm{s}$\\
-Tiempo de subida (10--90\%) & $747.3\ \mathrm{s}$\\
-Tiempo de establecimiento (2\%) & $1330.5\ \mathrm{s}$\\
-Sobreimpulso & $0\%$\\\bottomrule
+\caption{Características temporales calculadas del modelo nominal.}
+\begin{tabular}{@{}p{.40\linewidth}ll@{}}\toprule
+Característica & Cálculo & Valor\\\midrule
+Polo & $-1/\tau$ & $-0.0029403\ \mathrm{s}^{-1}$\\
+Constante de tiempo & $\tau$ & $340.1\ \mathrm{s}$\\
+Tiempo de subida (10--90\%) & $\tau\ln(9)$ & $747.3\ \mathrm{s}$\\
+Tiempo de establecimiento (2\%) & $-\tau\ln(0.02)$ & $1330.5\ \mathrm{s}$\\
+Sobreimpulso & Respuesta monótona & $0\%$\\\bottomrule
 \end{tabular}
 \end{table}
 
