@@ -22,6 +22,8 @@ $u(k)=-Kx(k)+K_r r(k)$ para la \planta{} y sintonizarla en caliente de forma seg
   \item Adquirir o estimar el vector de estados $x(k)$ en unidades físicas.
   \item Programar la ley de control matricial en la rutina de interrupción, con saturación.
   \item Ajustar $K$ desde la HMI para compensar perturbaciones sin perder la estabilidad.
+  \item Diseñar $K$ con criterios (regla de Bryson y estudio de sensibilidad) y validarlo en
+        simulación no lineal y en Simulink antes de cargarlo en el PLC.
 \end{enumerate}
 
 \subsection{Bases de Datos (ETN-1000)}
@@ -42,7 +44,11 @@ Se pasa del PID clásico a la realimentación de estados. Se trabaja sobre la pl
 arquitectura de red integrada. El auxiliar vigila que las corrientes de las etapas de potencia no
 superen los valores nominales cuando cambian las ganancias (tarea~51).
 \end{guia}
-\completar
+\textbf{ETN-1034.} Se reemplaza el PI del Laboratorio~6 por un regulador LQR con acción integral
+sobre los dos estados medidos de la planta de nivel (nivel y frecuencia del motor), ejecutado en la
+misma interrupción STI de 1~s y con las mismas protecciones. La corriente del motor no se mide en el
+PLC; se vigila en el teclado del PowerFlex~4M (parámetro d003) durante los cambios de ganancia.
+\completar[Valores observados]
 
 %=====================================================================
 \section{Marco teórico}
@@ -61,7 +67,7 @@ Explique: la realimentación de estados; la precompensación $K_r$; el uso de va
 desviación cuando el modelo está linealizado ($u=\bar u-K(x-\bar x)+K_r(r-\bar r)$); los
 observadores de estado (si algún estado no se mide); y la saturación con su efecto sobre la estabilidad.
 \end{guia}
-\completar
+\input{Capitulos/marco1034}
 
 \subsection{Bases de Datos (ETN-1000)}
 \begin{guia}
@@ -122,53 +128,7 @@ $Q$ y $R$ a las especificaciones de su grupo.
 %=====================================================================
 \parteasignatura{ETN-1034}{Aplicación de Técnicas de Control}
 \section{Desarrollo}
-\tarea{47}{Programación de la ley de control matricial}
-\begin{guia}
-\begin{enumerate}[itemsep=1pt]
-  \item \textbf{Vector de estados $x(k)$:} indique de dónde sale cada componente. Puede medirse
-        directamente (sensor escalado, Laboratorio~6), derivarse (velocidad a partir de un encoder)
-        o estimarse con un observador. Se puede usar un observador porque el sistema es
-        observable (Laboratorio~5).
-  \item \textbf{Ley de control:} escriba el producto $Kx(k)$ desarrollado término a término, tal
-        como se programa: $u = -(k_1x_1+k_2x_2) + K_r r$.
-  \item \textbf{Variables de desviación:} reste el punto de operación antes de multiplicar y súmelo
-        después.
-  \item \textbf{Saturación:} limite $u$ al rango físico del actuador y explique qué hace el
-        programa cuando $u$ satura.
-  \item Ejecute la ley dentro de la interrupción con el $T_s$ del Laboratorio~6.
-\end{enumerate}
-\end{guia}
-\begin{ejemplo}
-Planta de nivel: $x_1=h$ viene del sensor ultrasónico escalado y $x_2=f_m$ de la frecuencia de
-salida que informa el variador. Con $K=[\,8.912\;\;0.427\,]$, $K_r=9.316$ (ejemplo del diseño de
-ETN-902) y el punto de operación $\bar h=18.2$~cm, $\bar u=25$~Hz:
-\[
-u(k)=25-8.912\,(h(k)-18.2)-0.427\,(f_m(k)-25)+9.316\,(r(k)-18.2),
-\]
-saturada a $[\,0,\;f_{max}\,]$~Hz.
-\end{ejemplo}
-\completar
-
-\tarea{48}{Sintonización de la robustez en vivo}
-\begin{guia}
-Publique $k_1$, $k_2$ y $K_r$ como variables de entrada compartidas en la HMI, con
-\textbf{límites mínimo y máximo} (para que nadie cargue ganancias que vuelvan inestable el lazo)
-y con cambio sin salto (\emph{bumpless}). Aplique perturbaciones (en la planta de nivel: cambiar
-la apertura de la válvula de descarga o el \emph{setpoint}) y registre cómo mejora la
-respuesta al ajustar las ganancias. Documente en una tabla cada juego de ganancias con su
-desempeño (IAE, sobreimpulso, tiempo de establecimiento).
-\end{guia}
-\begin{table}[H]
-\centering
-\caption{Sintonización en caliente.}
-\begin{tabular}{@{}cccccc@{}}
-\toprule
-$k_1$ & $k_2$ & $K_r$ & Perturbación & IAE & Sobreimpulso \\
-\midrule
-\completar & & & & & \\
-\bottomrule
-\end{tabular}
-\end{table}
+\input{Capitulos/desarrollo1034}
 
 %=====================================================================
 \parteasignatura{ETN-1000}{Bases de Datos}
@@ -239,7 +199,7 @@ ya que $A$ cambia con el punto de operación.
 \completar
 
 \subsection{Resultados --- ETN-1034}
-\completar
+\input{Capitulos/resultados1034}
 
 \subsection{Resultados --- ETN-1000}
 \completar
@@ -261,6 +221,8 @@ La siguiente lista es la \emph{Definition of Done}: todo debe estar marcado ante
 \end{itemize}
 \textbf{Evidencia adicional --- ETN-1034}
 \begin{itemize}[itemsep=1pt]
+  \item[$\square$] \texttt{disenio\_lqr\_lab7.m}, \texttt{construir\_lazo\_lqr.m}, \texttt{lazo\_lqr.slx} y sus figuras.
+  \item[$\square$] CSV del ensayo en lazo cerrado y su comparación con la simulación y con el PI.
   \item[$\square$] Capturas de la HMI con los parámetros de sintonización y sus límites.
   \item[$\square$] Gráficas de la respuesta ante perturbaciones con distintos juegos de ganancias.
 \end{itemize}

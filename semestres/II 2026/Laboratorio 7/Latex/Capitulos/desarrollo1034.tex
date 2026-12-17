@@ -1,0 +1,241 @@
+% Desarrollo ETN-1034 - Laboratorio 7
+\textbf{Organización de los archivos.} Los programas están en
+\texttt{Laboratorio 7/\allowbreak Entregables/\allowbreak ETN-1034} (MATLAB R2016a con Control
+System Toolbox y Simulink). \texttt{parametros\_planta.m}, \texttt{sim\_lazo\_nivel.m},
+\texttt{metricas\_tramo.m}, \texttt{registro\_lazo.py}, \texttt{comparar\_ensayo.m} y
+\texttt{ladder\_control\_sti.txt} son los mismos del Laboratorio~6. Los nuevos son:
+\begin{itemize}[itemsep=1pt]
+  \item \texttt{disenio\_lqr\_lab7.m}: discretización, controlabilidad, pesos de Bryson, $K$,
+        estudio de sensibilidad, forma sin integrador, simulaciones y márgenes. Genera las figuras
+        \texttt{lqr\_*.png} y \texttt{diseno\_lqr.mat}.
+  \item \texttt{construir\_lazo\_lqr.m}: construye y simula \texttt{lazo\_lqr.slx}.
+\end{itemize}
+El diseño del vector $K$ (tareas 45 y 46 de la guía) se incluye aquí porque en esta fase la ley de
+control la desarrolla ETN-1034 de principio a fin. El controlador comparte la interrupción STI de
+1~s del Laboratorio~6: el bit \texttt{B3:0/9} elige entre el PI y el LQR.
+
+\subsection*{Discretización de las matrices de estado}
+Con las matrices del Laboratorio~4 en $\bar u=26$~Hz, $\bar h=20.455$~cm,
+\[
+A=\begin{bmatrix}-0.002581&0.008445\\0&-0.5650\end{bmatrix},\qquad
+B=\begin{bmatrix}0\\0.5650\end{bmatrix},\qquad C=\begin{bmatrix}1&0\end{bmatrix},
+\]
+y $T_s=1$~s (elegido en el Laboratorio~6 con los criterios de Åström--Wittenmark y
+Franklin--Powell--Workman \cite{astrom_cc,franklin_digital}), la Ec.~\eqref{eq:GH} da
+\begin{equation}
+  G=\begin{bmatrix}0.997422&0.006443\\0&0.568376\end{bmatrix},\qquad
+  H=\begin{bmatrix}0.001991\\0.431624\end{bmatrix}.
+\end{equation}
+\texttt{c2d} y el cálculo directo con \texttt{expm} coinciden ($\|G-G_{expm}\|=2\times10^{-16}$), y
+los autovalores de $G$ son $e^{\lambda_iT_s}$: $0.997422=e^{-0.002581}$ (tanque) y
+$0.568376=e^{-1/1.77}$ (variador). Los rangos de controlabilidad son 2 de 2 para $(G,H)$ y 3 de 3
+para el sistema aumentado $(G_a,H_a)$ de la Ec.~\eqref{eq:aumentado}; el par $(G,C)$ es observable
+con solo el nivel (rango 2), lo que deja abierta la opción de un observador.
+
+\subsection*{Pesos por la regla de Bryson}
+\begin{table}[H]
+\centering
+\caption{Desviaciones máximas aceptables y pesos de Bryson (\texttt{disenio\_lqr\_lab7.m}, sección 3).}
+\label{tab:bryson}
+\begin{tabularx}{\linewidth}{@{}lcXc@{}}
+\toprule
+Variable & Máximo & Justificación & Peso \\
+\midrule
+$x_1=h-\bar h$ & 2~cm & 10~\% del nivel de operación; mayor que la resolución de 0.33~cm & $Q_{11}=0.25$ \\
+$x_2=f-\bar u$ & 14~Hz & Rango disponible sobre el punto de operación ($40-26$~Hz) & $Q_{22}=0.0051$ \\
+$v$ & 60~cm$\cdot$s & Error de 2~cm sostenido durante 30~s, el orden de la respuesta buscada & $Q_{33}=2.78\times10^{-4}$ \\
+$u-\bar u$ & 14~Hz & Frecuencia máxima del variador (P105 = 40~Hz) menos $\bar u$ & $R=0.0051$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\texttt{dlqr} sobre $(G_a,H_a)$ da
+\begin{equation}
+  K=\begin{bmatrix}K_1&K_2&K_3\end{bmatrix}=\begin{bmatrix}9.810&0.3661&-0.20207\end{bmatrix},
+\end{equation}
+con polos de lazo cerrado en $|z|=0.4548$ (modo del variador, 1.3~s) y un par
+$|z|=0.9668\,\angle{\pm0.016}$~rad (29.7~s), dentro del círculo unitario
+(Figura~\ref{fig:lqr_polos}). Con el lazo abierto en la entrada de la planta, el margen de fase es
+87.7° a 0.083~rad/s y el de ganancia 9.8.
+
+\begin{figure}[H]
+\centering
+\figura[width=0.55\textwidth]{lqr_polos.png}
+\caption{Polos del sistema aumentado en lazo abierto ($\times$) y cerrado ($\circ$)
+(\texttt{disenio\_lqr\_lab7.m}, sección 6).}
+\label{fig:lqr_polos}
+\end{figure}
+
+\textbf{Sensibilidad a los pesos.} Los máximos de la Tabla~\ref{tab:bryson} no son únicos; para
+justificar la elección se simuló la secuencia de referencias del Laboratorio~6 con otros valores de
+$x_{1,max}$ y $v_{max}$ (los que cambian la rapidez) y se midió la desviación estándar de la
+consigna con ruido de 0.03~cm en el nivel.
+\begin{table}[H]
+\centering
+\caption{Estudio de sensibilidad (\texttt{disenio\_lqr\_lab7.m}, sección 4). $t_s$ es el promedio de los
+cuatro escalones; $\sigma_u$ depende de la semilla del ruido.}
+\label{tab:sens_lqr}
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+$x_{1,max}$ [cm] & $v_{max}$ [cm$\cdot$s] & $K_1$ & $K_2$ & $K_3$ & $t_s$ [s] & $M_p$ [\%] & $u_{max}$ / $\sigma_u$ [Hz] \\
+\midrule
+1 & 30 & 16.369 & 0.4307 & $-0.3958$ & 126 & 0.0 & 37.6 / 0.51 \\
+1 & 60 & 14.154 & 0.4104 & $-0.1992$ & 246 & 0.0 & 32.1 / 0.44 \\
+2 & 30 & 12.777 & 0.3945 & $-0.4005$ & 76 & 1.3 & 40.0 / 0.39 \\
+\rowcolor{gray!15} 2 & 60 & 9.810 & 0.3661 & $-0.2021$ & 130 & 0.2 & 34.7 / 0.30 \\
+3 & 60 & 8.740 & 0.3550 & $-0.2028$ & 103 & 1.5 & 35.6 / 0.27 \\
+2 & 120 & 7.999 & 0.3483 & $-0.1016$ & 252 & 0.0 & 30.8 / 0.24 \\
+\bottomrule
+\end{tabular}
+\end{table}
+La opción elegida (fila resaltada) es la más rápida que cumple a la vez: sin saturar el variador
+en el escalón de 6~cm ($u_{max}<40$~Hz), con sobrepaso menor que 1~\% y con una variación de la
+consigna por ruido de unos 3 pasos de 0.1~Hz. Con $v_{max}=30$ el lazo es más rápido pero llega a
+40~Hz; con $x_{1,max}=1$~cm el ruido mueve más la consigna.
+
+\subsection*{Forma de la guía sin integrador}
+Con los mismos $Q_{11}$, $Q_{22}$ y $R$ sobre $(G,H)$ se obtiene $K_0=[\,5.746\;\;0.3258\,]$ y
+$K_r=6.151$. En la simulación con la planta nominal el error final es menor que 0.04~cm, pero si la
+descarga real es 5~\% mayor que la del modelo ($c\times1.05$), el error queda entre $-0.13$ y
+$-0.20$~cm en los cuatro escalones; con el integrador es cero (Figura~\ref{fig:lqr_sinint}). El
+mapa de equilibrios del Laboratorio~4 mostró diferencias de hasta 1.4~cm entre el modelo y la
+planta, de modo que la acción integral es necesaria.
+\begin{figure}[H]
+\centering
+\figura[width=0.85\textwidth]{lqr_sin_integrador.png}
+\caption{Planta con 5~\% más de descarga: $u=-Kx+K_rr$ frente al LQR con integrador
+(\texttt{disenio\_lqr\_lab7.m}, sección 5).}
+\label{fig:lqr_sinint}
+\end{figure}
+
+\subsection*{Simulación no lineal y comparación con el PI}
+\begin{table}[H]
+\centering
+\caption{LQR con integrador frente al PI del Laboratorio~6, planta no lineal, saturación 0--40~Hz,
+resolución 0.1~Hz y retardo Modbus de 0.5~s (\texttt{disenio\_lqr\_lab7.m}, sección 6).}
+\label{tab:sim_lqr}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{LQR con integrador} & \multicolumn{3}{c}{PI ($K_c=2.29$, $T_i=388$~s)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Escalón & $t_s$ [s] & $M_p$ [\%] & $u$ [Hz] & $t_s$ [s] & $M_p$ [\%] & $u$ [Hz] \\
+\midrule
+15$\rightarrow$17~cm & 130 & 0.0 & 24.2--28.0 & 214 & 0.0 & 24.9--28.8 \\
+17$\rightarrow$13~cm & 130 & 0.1 & 17.5--24.9 & 240 & 0.0 & 15.8--23.6 \\
+13$\rightarrow$19~cm & 130 & 0.1 & 23.5--34.7 & 217 & 0.0 & 25.5--37.3 \\
+19$\rightarrow$22~cm & 129 & 0.2 & 25.6--31.1 & 199 & 0.1 & 26.4--32.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+El LQR establece el nivel en 130~s, 40~\% antes que el PI, con picos de consigna menores, porque
+realimenta también la frecuencia del motor y no solo el nivel. Arrancando con el tanque vacío llega
+al 90~\% en 89~s y sube hasta 15.33~cm (PI: 110~s y 15.47~cm).
+\begin{figure}[H]
+\centering
+\figura[width=0.9\textwidth]{lqr_respuesta_escalones.png}
+\caption{Secuencia de escalones: LQR con integrador y PI (\texttt{disenio\_lqr\_lab7.m}, sección 6).}
+\label{fig:lqr_esc}
+\end{figure}
+\begin{figure}[H]
+\centering
+\figura[width=0.8\textwidth]{lqr_arranque_vacio.png}
+\caption{Arranque con el tanque vacío (\texttt{disenio\_lqr\_lab7.m}, sección 6).}
+\label{fig:lqr_arr}
+\end{figure}
+
+\subsection*{Modelo en Simulink}
+\texttt{construir\_lazo\_lqr.m} arma \texttt{lazo\_lqr.slx}: la misma planta no lineal, la lectura
+de la frecuencia cuantizada a 0.1~Hz (Modbus), el integrador $v$ con integración condicionada y la
+ley de la Ec.~\eqref{eq:leylqr}. La diferencia máxima con \texttt{sim\_lazo\_nivel.m} es de
+\completar~cm.
+\begin{figure}[H]
+\centering
+\figura[width=\textwidth]{diagrama_lazo_lqr.png}
+\caption{Lazo con el LQR en Simulink (\texttt{lazo\_lqr.slx}).}
+\label{fig:lqr_slx}
+\end{figure}
+\begin{figure}[H]
+\centering
+\figura[width=\textwidth]{diagrama_lqr_integrador.png}
+\caption{Subsistema del LQR con integrador: el mismo cálculo que la STI.}
+\label{fig:lqr_slx_ctrl}
+\end{figure}
+\begin{figure}[H]
+\centering
+\figura[width=0.9\textwidth]{lazo_lqr_escalones.png}
+\caption{Simulación de \texttt{lazo\_lqr.slx} (\texttt{construir\_lazo\_lqr.m}).}
+\label{fig:lqr_slx_sim}
+\end{figure}
+
+%---------------------------------------------------------------------
+\tarea{47}{Programación de la ley de control matricial}
+\textbf{Vector de estados.} $x_1=h$ se mide con el sensor ultrasónico escalado en la STI
+(\texttt{F13:0}, Laboratorio~6, tarea~34). $x_2=f$ es la frecuencia de salida que informa el
+variador por Modbus (\texttt{N10:3}, Hz$\times10$), convertida a Hz en \texttt{F13:1}; se lee cada
+ciclo de mensajes ($\approx0.5$~s), antes de cada ejecución de la STI. $v$ es la integral del error
+y vive en \texttt{F13:6}.
+
+\textbf{Ley de control.} Desarrollada término a término, tal como se programa:
+\begin{equation}
+\begin{gathered}
+  u(k)=26-9.810\,\bigl(h(k)-20.455\bigr)-0.3661\,\bigl(f(k)-26\bigr)+0.20207\,v(k),\\
+  v(k+1)=v(k)+1\cdot\bigl(r(k)-h(k)\bigr),
+\end{gathered}
+  \label{eq:leylqr}
+\end{equation}
+con $u$ limitada a 0--40~Hz. El punto de operación se resta antes de multiplicar por las ganancias
+y $\bar u$ se suma al final (variables de desviación). Si $u$ satura y el error empuja hacia el
+mismo lado, $v$ no se actualiza (\texttt{B3:0/13}). Al entrar en marcha, $v$ se inicializa para que
+$u$ empiece en la frecuencia de equilibrio de la referencia:
+$v_0=\bigl[\bar u-u_{eq}(r)-K_1(r-\bar h)-K_2(u_{eq}(r)-\bar u)\bigr]/K_3$.
+
+\textbf{Implementación.} Está en la misma STI del Laboratorio~6 (\texttt{ladder\_control\_sti.txt}).
+Con \texttt{B3:0/9}$\,=1$ se ejecutan los renglones del LQR:
+\begin{lstlisting}
+% R13: inicializacion de v (primera STI en marcha)
+XIC B3:0/11 XIC B3:0/9 BST SUB F13:2 F13:21 F13:13 NXB MUL F13:13 F13:28 F13:13 NXB SUB F13:11 F13:20 F13:14 NXB MUL F13:14 F13:29 F13:15 NXB SUB F13:20 F13:11 F13:16 NXB SUB F13:16 F13:13 F13:16 NXB SUB F13:16 F13:15 F13:16 NXB DIV F13:16 F13:30 F13:6 BND
+% R15: vt = v + Ts*e ; u = ub - K1(h-hb) - K2(f-ub) - K3*v
+XIC B3:0/2 XIC B3:0/9 BST MUL F13:22 F13:3 F13:12 NXB ADD F13:6 F13:12 F13:10 NXB SUB F13:0 F13:21 F13:12 NXB MUL F13:12 F13:28 F13:12 NXB SUB F13:20 F13:12 F13:7 NXB SUB F13:1 F13:20 F13:12 NXB MUL F13:12 F13:29 F13:12 NXB SUB F13:7 F13:12 F13:7 NXB MUL F13:6 F13:30 F13:12 NXB SUB F13:7 F13:12 F13:7 BND
+% R19: bloquear la integral si satura y el error empuja hacia la saturacion
+BST GRT F13:7 F13:23 GRT F13:3 0.0 NXB LES F13:7 F13:24 LES F13:3 0.0 BND OTE B3:0/13
+% R21: aceptar la integral tentativa
+XIC B3:0/2 XIC B3:0/9 XIO B3:0/13 MOV F13:10 F13:6
+\end{lstlisting}
+Las ganancias $K_1$, $K_2$ y $K_3$ se cargan en \texttt{F13:28}--\texttt{F13:30} en el primer
+barrido. Para cambiar de PI a LQR: \texttt{I:0/3} en OFF, \texttt{B3:0/9}$\,=1$, \texttt{I:0/3} en
+ON. Los renglones largos conviene copiarlos desde \texttt{ladder\_control\_sti.txt}.
+
+\begin{entregable}
+\begin{itemize}[itemsep=1pt]
+  \item Captura del archivo \texttt{CONTROL\_STI} en línea con \texttt{B3:0/9}$\,=1$: \completar
+  \item Captura de \texttt{F13} durante el ensayo: \completar
+\end{itemize}
+\end{entregable}
+
+%---------------------------------------------------------------------
+\tarea{48}{Sintonización de la robustez en vivo}
+Las ganancias están en la tabla \texttt{F13} y se pueden escribir en línea desde RSLogix (o desde
+la HMI si se publican esas direcciones). Para no desestabilizar el lazo:
+\begin{enumerate}[itemsep=1pt]
+  \item Solo se cargan juegos de la Tabla~\ref{tab:sens_lqr}, que se simularon antes; todos tienen
+        polos dentro del círculo unitario.
+  \item El cambio se hace con el nivel en régimen. Al cambiar $K_1$ o $K_2$ con $h\approx r$, el
+        salto de $u$ es pequeño porque $h-\bar h$ y $f-\bar u$ son las mismas; si se cambia $K_3$, $u$
+        salta en $\Delta K_3\cdot v$.
+  \item Como perturbación de carga se cierra a medio recorrido la válvula manual de descarga
+        durante 5~min, o se cambia la referencia en 2~cm.
+\end{enumerate}
+\begin{table}[H]
+\centering
+\caption{Sintonización en caliente (registrar con \texttt{registro\_lazo.py} y evaluar con
+\texttt{comparar\_ensayo.m}).}
+\label{tab:sint_vivo}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$K_1$ & $K_2$ & $K_3$ & Perturbación & IAE [cm$\cdot$s] & $M_p$ [\%] \\
+\midrule
+9.810 & 0.3661 & $-0.2021$ & \completar & \completar & \completar \\
+16.369 & 0.4307 & $-0.3958$ & \completar & \completar & \completar \\
+7.999 & 0.3483 & $-0.1016$ & \completar & \completar & \completar \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,62 @@
+% Resultados ETN-1034 - Laboratorio 6
+\textbf{1. Lazo flotante (seguridad de la guía).} Con \texttt{B3:0/14}$\,=0$ el PLC calcula el
+control pero \texttt{MODBUS\_VFD} mantiene el comando de paro, de modo que el variador no gira y
+el nivel no cambia. Con un error constante $e$, la forma posicional hace que la consigna
+crezca a razón de $K_cT_s/T_i\cdot e=2.29/388\cdot e$~Hz por segundo; para $e=2$~cm son
+0.0118~Hz/s (0.71~Hz/min). Procedimiento: con el tanque en reposo, escribir en \texttt{N12:5} un
+valor 2~cm mayor que \texttt{F13:0}, subir \texttt{I:0/3} y anotar \texttt{F13:8} cada minuto.
+\begin{table}[H]
+\centering
+\caption{Prueba de lazo flotante del PI ($e\approx2$~cm).}
+\label{tab:flotante}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$t$ [min] & $e$ = \texttt{F13:3} [cm] & \texttt{F13:8} medido [Hz] & Pendiente esperada [Hz/min] \\
+\midrule
+0 & \completar & \completar & --- \\
+1 & \completar & \completar & $0.354\,e$ \\
+2 & \completar & \completar & $0.354\,e$ \\
+3 & \completar & \completar & $0.354\,e$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{2. Periodo de la STI.} \texttt{N13:0} aumenta 1 en cada ejecución. En 10~min medidos
+con cronómetro debe aumentar 600; si se conecta la salida opcional \texttt{O:0/2}, el
+osciloscopio debe mostrar una onda cuadrada de 2~s de periodo. Medido: \completar\
+ejecuciones en 600~s; periodo en el osciloscopio: \completar~s.
+
+\textbf{3. Lazo cerrado con el PI.} El ensayo se registra con
+\begin{lstlisting}
+python registro_lazo.py --nombre pi --secuencia "15@0,17@300,13@1200,19@2100,22@3000" --duracion 3900
+\end{lstlisting}
+y se compara con la simulación con \texttt{comparar\_ensayo.m}, que toma del CSV la secuencia de
+referencias, el nivel inicial y las constantes que tenía el PLC.
+\begin{figure}[H]
+\centering
+\figura[width=0.9\textwidth]{ensayo_pi.png}
+\caption{Lazo cerrado con el PI en la planta frente a la simulación (\texttt{comparar\_ensayo.m}
+con el CSV de \texttt{Laboratorio 6/\allowbreak Entregables/\allowbreak ETN-1034/\allowbreak datos}).}
+\label{fig:ensayo_pi}
+\end{figure}
+\begin{table}[H]
+\centering
+\caption{Desempeño del PI: planta frente a simulación (salida de \texttt{comparar\_ensayo.m}).}
+\label{tab:ensayo_pi}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Planta} & \multicolumn{3}{c}{Simulación} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Escalón & $t_s$ [s] & $M_p$ [\%] & $e_{ss}$ [cm] & $t_s$ [s] & $M_p$ [\%] & $e_{ss}$ [cm] \\
+\midrule
+15$\rightarrow$17~cm & \completar & & & & & \\
+17$\rightarrow$13~cm & \completar & & & & & \\
+13$\rightarrow$19~cm & \completar & & & & & \\
+19$\rightarrow$22~cm & \completar & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+\textbf{Discusión.} \completar[Comparar con la Tabla~\ref{tab:sim_pi}: si la planta es más lenta
+o más rápida en algún tramo, relacionarlo con la ganancia incremental del mapa de equilibrios
+(Lab~4), que es mayor que la del modelo entre 22 y 26~Hz. Comentar el error en régimen frente a la
+resolución de 0.33~cm que impone el paso de 0.1~Hz.]
