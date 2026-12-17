@@ -1,128 +1,353 @@
-\section{Selección del modelo de la planta}
-\subsection{Modelos experimentales}
-Se utilizaron los ensayos del 12 de noviembre de 2026, con descarga abierta y escalones de frecuencia desde 0 hasta 24, 26 y 28 Hz. Los modelos se identificaron mediante Smith y Sundaresan en el Laboratorio 4 y se refinaron por mínimos cuadrados en el Laboratorio 5.
+% =====================================================================
+% CONTROLADOR - ETN 902. Edicion de estudio (Fase 3).
+% Modelo y resultados: Laboratorios 4/5, informe Fase 2, nov. 2026.
+% El diseño PI del apartado final es un EJERCICIO DE CALCULO,
+% NO un controlador certificado ni implementado en PLC.
+% =====================================================================
 
-\begin{figure}[H]
-\centering
-\includegraphics[width=.88\linewidth,height=.30\textheight,keepaspectratio]{../../Laboratorio 5/Entregables/ETN-902/comparacion_24Hz.png}
-\caption{Respuesta experimental y modelos continuo y discreto a 24 Hz (MATLAB).}
-\end{figure}
-\begin{figure}[H]
-\centering
-\includegraphics[width=.88\linewidth,height=.30\textheight,keepaspectratio]{../../Laboratorio 5/Entregables/ETN-902/comparacion_26Hz.png}
-\caption{Respuesta experimental y modelos continuo y discreto a 26 Hz (MATLAB).}
-\end{figure}
-\begin{figure}[H]
-\centering
-\includegraphics[width=.88\linewidth,height=.30\textheight,keepaspectratio]{../../Laboratorio 5/Entregables/ETN-902/comparacion_28Hz.png}
-\caption{Respuesta experimental y modelos continuo y discreto a 28 Hz (MATLAB).}
-\end{figure}
+\section{Propósito y alcance}
+Este documento reúne lo necesario para \textbf{entender y repasar el diseño del control de nivel}: de dónde sale el modelo, cómo se identificaron sus números, qué informa su respuesta en lazo abierto y cómo se prepara un controlador digital. El objetivo no es repetir toda la teoría de los laboratorios anteriores, sino \textbf{explicar cada operación y la decisión que permite tomar}.
 
-\subsection{Determinación de las constantes}
-Se empleó un modelo de primer orden con retardo:
-\begin{equation}
-G(s)=\frac{Ke^{-t_ds}}{\tau s+1}.
-\end{equation}
-Para un escalón de frecuencia de amplitud $\Delta f$, se tiene $U(s)=\Delta f/s$. La respuesta del modelo con condiciones iniciales nulas es
-\begin{equation}
-H(s)=G(s)U(s)=\frac{K\Delta f\,e^{-t_ds}}{s(\tau s+1)}.
-\end{equation}
-Mediante fracciones parciales, $\frac{1}{s(\tau s+1)}=\frac{1}{s}-\frac{1}{s+1/\tau}$. Aplicando la transformada inversa de Laplace, el desplazamiento temporal $t_d$ y sumando el nivel inicial $h_0$, resulta
-\begin{equation}
-\hat h(t)=
-\begin{cases}
-h_0, & 0\leq t<t_d,\\
-h_0+K\Delta f\left(1-e^{-\frac{t-t_d}{\tau}}\right), & t\geq t_d.
-\end{cases}
-\end{equation}
-El nivel inicial $h_0$ se calculó como el promedio previo al escalón. Los parámetros $K$, $\tau$ y $t_d$ se ajustaron en MATLAB mediante \texttt{fminsearch}, minimizando el error cuadrático entre las $N$ muestras experimentales $h_i$ y las predicciones:
-\begin{equation}
-J(K,\tau,t_d)=\sum_{i=1}^{N}\left[h_i-\hat h(t_i)\right]^2,
-\qquad \min_{K,\tau,t_d}J.
-\end{equation}
+La entrada es la frecuencia solicitada al variador, $u=f_{\mathrm{ref}}$ [Hz]; la salida es el nivel del tanque superior, $h$ [cm]. En los ensayos de noviembre, la válvula de descarga permaneció abierta. El modelo de este informe es \textbf{nominal y experimental}; no equivale todavía a la dinámica incremental certificada alrededor de 26~Hz.
+
 \begin{table}[H]\centering
-\caption{Parámetros refinados en el Laboratorio 5.}
-\begin{tabular}{@{}ccccc@{}}\toprule
-Ensayo & $K$ (cm/Hz) & $\tau$ (s) & $t_d$ (s) & FIT (\%)\\\midrule
-24 Hz & 0.520 & 373.4 & 61.0 & 95.66\\
-\textbf{26 Hz} & 0.743 & 340.1 & 0 & \textbf{96.24}\\
-28 Hz & 0.907 & 345.8 & 3.3 & 96.11\\\bottomrule
-\end{tabular}
+\caption{Guía rápida: de los datos al controlador.}\label{tab:ruta}
+\small
+\begin{tabularx}{\linewidth}{@{}p{.20\linewidth}Y@{}}\toprule
+Etapa & Qué se obtiene y para qué sirve\\\midrule
+Balance físico & Explica por qué el tanque puede aproximarse como un primer orden.\\
+Identificación & Estima ganancia $K$, constante de tiempo $\tau$ y retardo $t_d$.\\
+Lazo abierto & Revela la velocidad natural, la estabilidad y la necesidad de control.\\
+Discretización & Convierte $G(s)$ en $G(z)$ para un controlador digital.\\
+Diseño preliminar & Relaciona polos deseados, un PI y una ecuación recursiva.\\
+Validación pendiente & Comprueba el modelo incremental, las saturaciones y la planta real.\\\bottomrule
+\end{tabularx}
 \end{table}
 
-\subsection{Modelo seleccionado}
-Se selecciona el modelo nominal de 26 Hz por corresponder al punto de operación elegido, presentar el mayor FIT de los tres ajustes y no requerir retardo:
+\section{¿De dónde sale el modelo de la planta?}
+\subsection{Balance de agua: la idea física}
+El volumen almacenado es $V=Ah$, si el área transversal $A$ del tanque es constante. El balance de caudales da
 \begin{equation}
-\boxed{G(s)=\frac{0.743}{340.1s+1}}.
-\end{equation}
-El FIT se obtuvo sobre los datos de identificación. La ganancia corresponde al escalón desde cero; su validez para pequeñas variaciones alrededor de 26 Hz deberá comprobarse antes de validar el controlador.
-
-\textit{Fuente: Laboratorios 4 y 5, ETN-902; script MATLAB \texttt{gemelo\_lab5\_902.m}.}
-
-\section{Análisis de la planta en lazo abierto}
-\subsection{Respuesta temporal}
-La frecuencia del variador (Hz) es la variable manipulada y el nivel del depósito (cm) es la variable controlada.
-Para el modelo nominal, se aplica un escalón unitario $U(s)=1/s$ con condiciones iniciales nulas:
-\begin{equation}
-H(s)=G(s)U(s)=\frac{0.743}{s(340.1s+1)}.
-\end{equation}
-Aplicando la transformada inversa de Laplace se obtiene
-\begin{equation}
-h(t)=0.743(1-e^{-t/340.1}).
-\end{equation}
-El polo se obtiene igualando a cero el denominador: $\tau s+1=0$, por lo que $p=-1/\tau$. La respuesta normalizada del modelo es
-\begin{equation}
-\frac{h(t)}{h(\infty)}=1-e^{-t/\tau}.
-\end{equation}
-Al despejar el tiempo para alcanzar una fracción $\alpha$ del valor final se obtiene $t_\alpha=-\tau\ln(1-\alpha)$.
-
-\textbf{Tiempo de subida (10--90\%).} Se calcula como la diferencia entre los tiempos correspondientes al 90\% y al 10\%:
-\begin{align}
-t_{10}&=-\tau\ln(0.9),\qquad t_{90}=-\tau\ln(0.1),\\
-t_r&=t_{90}-t_{10}=\tau\ln\left(\frac{0.9}{0.1}\right)
-=\tau\ln(9).
-\end{align}
-
-\textbf{Tiempo de establecimiento (2\%).} Como la respuesta es monótona, entra definitivamente en la banda del 2\% cuando alcanza el 98\% del valor final:
-\begin{equation}
-0.98=1-e^{-t_s/\tau}
+\frac{dV}{dt}=q_{\mathrm{in}}-q_{\mathrm{out}}
 \quad\Longrightarrow\quad
-t_s=-\tau\ln(0.02).
+\boxed{A\frac{dh}{dt}=q_{\mathrm{in}}-q_{\mathrm{out}}.}
+\label{eq:balance}
 \end{equation}
-La respuesta es creciente y no supera su valor final, por lo que el sobreimpulso es nulo.
+\textbf{Interpretación:} el nivel sube si entra más agua de la que sale; se estabiliza cuando ambos caudales se igualan. Con salida abierta, una aproximación hidráulica es $q_{\mathrm{out}}=c\sqrt{h}$ (ley de Torricelli). La raíz cuadrada vuelve no lineal a la planta.
+
+Cerca de un equilibrio $(\bar u,\bar h)$ escribimos $u=\bar u+\delta u$ y $h=\bar h+\delta h$. Si linealizamos el caudal de entrada y la descarga en ese punto, las constantes de equilibrio se cancelan y queda
+\begin{equation}
+A\frac{d\,\delta h}{dt}+k_h\delta h=k_u\delta u,
+\qquad
+k_h=\left.\frac{dq_{\mathrm{out}}}{dh}\right|_{\bar h}>0,\quad
+k_u=\left.\frac{dq_{\mathrm{in}}}{du}\right|_{\bar u}.
+\end{equation}
+Al dividir entre $k_h$, y definir $\tau=A/k_h$ y $K=k_u/k_h$, obtenemos
+\begin{equation}
+\boxed{\tau\frac{d\,\delta h}{dt}+\delta h=K\delta u.}
+\label{eq:primerorden}
+\end{equation}
+\textbf{Por qué importa:} el almacenamiento explica la constante de tiempo. Sin embargo, esta deducción \emph{local} no prueba que una misma ganancia sirva en toda la gama de frecuencias.
+
+\subsection{De la ecuación diferencial a $G(s)$}
+Aplicamos Laplace a \eqref{eq:primerorden} con \emph{condiciones iniciales de desviación nulas}:
+\[
+\tau sH(s)+H(s)=KU(s)
+\quad\Longrightarrow\quad
+\boxed{G(s)=\frac{H(s)}{U(s)}=\frac{K}{\tau s+1}.}
+\]
+Para representar el inicio retardado de la respuesta se incorpora $e^{-t_ds}$:
+\begin{equation}
+\boxed{G(s)=\frac{Ke^{-t_ds}}{\tau s+1}.}
+\label{eq:fopdt}
+\end{equation}
+Este es el modelo FOPDT (\emph{primer orden más tiempo muerto}).
+\begin{table}[H]\centering
+\caption{Significado práctico de los parámetros.}
+\small
+\begin{tabularx}{\linewidth}{@{}p{.12\linewidth}p{.22\linewidth}Y@{}}\toprule
+Parámetro & Unidad & Qué cambia al modificarlo\\\midrule
+$K$ & cm/Hz & El \textbf{cambio de nivel final} producido por cada Hz de entrada.\\
+$\tau$ & s & La \textbf{rapidez}: después de $\tau$, se alcanzó el 63.2\,\% del cambio (sin contar $t_d$).\\
+$t_d$ & s & El instante en que empieza a responder el modelo ante el escalón.\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Respuesta al escalón: por qué es exponencial}
+Si la frecuencia cambia $\Delta u$, la entrada en Laplace es $U(s)=\Delta u/s$. Sin retardo:
+\[
+H(s)=\frac{K\Delta u}{s(\tau s+1)}
+=K\Delta u\left(\frac1s-\frac1{s+1/\tau}\right).
+\]
+Al aplicar Laplace inversa, añadir el retardo y recuperar el nivel inicial:
+\begin{equation}
+\boxed{\hat h(t)=
+\begin{cases}
+h_0,&0\leq t<t_d,\\
+h_0+K\Delta u\left(1-e^{-(t-t_d)/\tau}\right),&t\geq t_d.
+\end{cases}}
+\label{eq:escalon}
+\end{equation}
+La exponencial tiende a cero; por eso el cambio final es $\Delta h_\infty=K\Delta u$. En $t=t_d+\tau$, el término entre paréntesis vale $1-e^{-1}=0.6321$. A los $3\tau$ después del retardo se alcanza aproximadamente el 95\,\% del cambio final.
+
+\section{¿Cómo obtuvimos los parámetros experimentales?}
+\subsection{Qué ensayo utilizamos y qué no debemos mezclar}
+El Laboratorio~4 identificó modelos por puntos de la curva (Smith y Sundaresan). El Laboratorio~5 refinó los modelos FOPDT de los escalones $0\rightarrow24$, $0\rightarrow26$ y $0\rightarrow28$~Hz del 12/11/2026 por mínimos cuadrados. \textbf{Para este informe se toma la identificación refinada de noviembre}, no se combinan sus coeficientes con los ensayos preliminares de octubre.
+
+En un escalón, la ganancia experimental es
+\begin{equation}
+\boxed{K=\frac{h_\infty-h_0}{u_f-u_0}.}
+\label{eq:ganancia}
+\end{equation}
+Esta igualdad viene de hacer $t\to\infty$ en \eqref{eq:escalon}. No es una fórmula que se haya escogido arbitrariamente.
+
+\subsection{De Smith y Sundaresan a mínimos cuadrados}
+Los métodos gráficos leen el instante $t_p$ en que se alcanza una fracción $p$ del incremento:
+\[
+p=1-e^{-(t_p-t_d)/\tau}
+\quad\Longrightarrow\quad
+\boxed{t_p=t_d-\tau\ln(1-p).}
+\]
+Smith usa los cruces del 28.3 y 63.2\,\%; al restar las dos ecuaciones:
+\[
+\tau\approx1.5(t_{63.2}-t_{28.3}),
+\qquad t_d\approx t_{63.2}-\tau.
+\]
+Sundaresan usa 35.3 y 85.3\,\% y obtiene, con coeficientes redondeados:
+\[
+\tau\approx0.67(t_{85.3}-t_{35.3}),\qquad
+t_d\approx1.3t_{35.3}-0.29t_{85.3}.
+\]
+\textbf{Limitación:} cada método utiliza solo dos puntos para estimar los parámetros dinámicos; el ruido o una curva que no sea un primer orden perfecto afectan sus estimaciones.
+
+Por eso el Laboratorio~5 utiliza todas las muestras. Para cada prueba se calcula \eqref{eq:escalon} y se minimiza
+\begin{equation}
+\boxed{J(K,\tau,t_d)=\sum_{i=1}^{N}\bigl(h_i-\hat h(t_i)\bigr)^2.}
+\label{eq:costo}
+\end{equation}
+La función \texttt{fminsearch} busca los parámetros que hacen menor esta suma. En el ajuste se parametrizaron $K=e^{p_1}$, $\tau=e^{p_2}$ y $t_d=|p_3|$ para mantener valores físicos no negativos, y también se evaluó el caso $t_d=0$.
+
+\subsection{Por qué miramos RMSE y FIT}
+El residuo en cada muestra es $e_i=h_i-\hat h_i$. El RMSE mide su tamaño cuadrático \emph{en centímetros}; el FIT normaliza el error frente a la variación de las mediciones:
+\begin{align}
+\mathrm{RMSE}&=\sqrt{\frac1N\sum_{i=1}^{N}(h_i-\hat h_i)^2},
+\\
+\mathrm{FIT}&=100\left(1-\frac{\|h-\hat h\|_2}{\|h-\bar h\|_2}\right)\,[\%].
+\end{align}
+Un FIT de 96.24\,\% \textbf{no} significa que cada lectura tenga un error del 3.76\,\%; significa que la norma residual es el 3.76\,\% de la norma de las variaciones respecto a la media.
 
 \begin{table}[H]\centering
-\caption{Características temporales calculadas del modelo nominal.}
-\begin{tabular}{@{}p{.40\linewidth}ll@{}}\toprule
-Característica & Cálculo & Valor\\\midrule
-Polo & $-1/\tau$ & $-0.0029403\ \mathrm{s}^{-1}$\\
-Constante de tiempo & $\tau$ & $340.1\ \mathrm{s}$\\
-Tiempo de subida (10--90\%) & $\tau\ln(9)$ & $747.3\ \mathrm{s}$\\
-Tiempo de establecimiento (2\%) & $-\tau\ln(0.02)$ & $1330.5\ \mathrm{s}$\\
-Sobreimpulso & Respuesta monótona & $0\%$\\\bottomrule
+\caption{Resultados refinados del Laboratorio~5; FIT calculado sobre cada ensayo de identificación.}\label{tab:modelos}
+\small
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Escalón & $K$ [cm/Hz] & $\tau$ [s] & $t_d$ [s] & RMSE [cm] & FIT [\%]\\\midrule
+$0\rightarrow24$ Hz & 0.520 & 373.4 & 61.0 & 0.157 & 95.66\\
+\rowcolor{blue!8}$\mathbf{0\rightarrow26}$ Hz & \textbf{0.743} & \textbf{340.1} & \textbf{0} & \textbf{0.182} & \textbf{96.24}\\
+$0\rightarrow28$ Hz & 0.907 & 345.8 & 3.3 & 0.250 & 96.11\\\bottomrule
 \end{tabular}
 \end{table}
 
 \begin{figure}[H]
 \centering
+\includegraphics[width=.94\linewidth,height=.29\textheight,keepaspectratio]{../../Laboratorio 5/Entregables/ETN-902/comparacion_26Hz.png}
+\caption{Ensayo nominal de 26 Hz: datos experimentales y modelos del Laboratorio~5.}
+\label{fig:comparacion}
+\end{figure}
+
+\subsection{¿Por qué elegimos el modelo de 26 Hz?}
+Presentó el mayor FIT continuo de los tres y no necesitó retardo explícito. Por ello se adoptó \emph{como modelo nominal para los cálculos preliminares}:
+\begin{equation}
+\boxed{G_{26}(s)=\frac{0.743}{340.1s+1}\quad[\mathrm{cm/Hz}].}
+\label{eq:nominal}
+\end{equation}
+\textbf{Precaución:} la ganancia $0.743$ se obtuvo para un \emph{arranque de 0 a 26 Hz}. No se debe asumir que representa pequeñas variaciones alrededor de una bomba que ya gira a 26 Hz.
+
+\section{Análisis en lazo abierto: qué aprendemos del modelo}
+\subsection{Respuesta al escalón unitario}
+Para examinar la dinámica matemática aplicamos un escalón \emph{unitario de cambio de frecuencia} ($\Delta u=1$ Hz) al modelo \eqref{eq:nominal}, con condición inicial de desviación nula:
+\[
+H(s)=G_{26}(s)\frac1s
+=\frac{0.743}{s(340.1s+1)}.
+\]
+Usando la misma descomposición de fracciones parciales de la sección anterior:
+\begin{equation}
+\boxed{\delta h(t)=0.743\bigl(1-e^{-t/340.1}\bigr)\quad[\mathrm{cm}].}
+\end{equation}
+Su valor final es 0.743 cm \emph{de cambio de nivel} por cada escalón unitario de frecuencia. No estamos afirmando que se puede bombear de forma efectiva a una frecuencia absoluta de 1 Hz.
+
+\subsection{Polo y estabilidad}
+El polo es la raíz del denominador:
+\[
+340.1s+1=0
+\quad\Longrightarrow\quad
+\boxed{p=-\frac1{340.1}=-0.0029403\ \mathrm{s}^{-1}.}
+\]
+Al ser negativo, la parte libre $Ce^{pt}$ decae: el modelo \emph{en lazo abierto} es estable. Estabilidad no significa rapidez; el tanque puede estabilizarse y aun así hacerlo demasiado lentamente.
+
+\subsection{¿De dónde salen los tiempos de respuesta?}
+La fracción del cambio final alcanzado es
+\[
+\alpha=1-e^{-t/\tau}
+\quad\Longrightarrow\quad
+\boxed{t_\alpha=-\tau\ln(1-\alpha).}
+\]
+\textbf{Subida (10--90\,\%).} El tiempo entre alcanzar 10\,\% y 90\,\% es
+\[
+t_r=t_{90}-t_{10}
+=-\tau\ln(0.1)+\tau\ln(0.9)
+=\boxed{\tau\ln9}.
+\]
+\textbf{Establecimiento (banda del 2\,\%).} La respuesta es monótona; entra en la banda cuando alcanza el 98\,\%:
+\[
+t_{\mathrm{est}}=-\tau\ln(0.02).
+\]
+El sobreimpulso es nulo porque la exponencial se acerca al valor final sin superarlo.
+
+\begin{table}[H]\centering
+\caption{Desempeño natural calculado del modelo nominal.}\label{tab:lazo}
+\small
+\begin{tabularx}{\linewidth}{@{}Yl@{}}\toprule
+Magnitud y justificación & Resultado\\\midrule
+Constante de tiempo, $\tau$ & 340.1 s\\
+Polo, $p=-1/\tau$ & $-0.0029403$ s$^{-1}$\\
+Tiempo hasta 63.2\,\% & 340.1 s\\
+Tiempo de subida 10--90\,\%, $\tau\ln9$ & 747.3 s\\
+Tiempo de establecimiento 2\,\%, $-\tau\ln0.02$ & 1330.5 s\\
+Sobreimpulso, respuesta monótona & 0\,\%\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]\centering
 \IfFileExists{Graficos/lazo_abierto.png}{%
-\includegraphics[width=.88\linewidth,height=.32\textheight,keepaspectratio]{Graficos/lazo_abierto.png}%
+\includegraphics[width=.90\linewidth,height=.29\textheight,keepaspectratio]{Graficos/lazo_abierto.png}%
 }{%
 \begin{tikzpicture}
-\begin{axis}[width=.88\linewidth,height=6cm,xlabel={Tiempo (s)},ylabel={Nivel (cm)},xmin=0,xmax=2000,ymin=0,ymax=.8,grid=major,legend pos=south east]
-\addplot[blue,thick,domain=0:2000,samples=150]{0.743*(1-exp(-x/340.1))};
+\begin{axis}[width=.90\linewidth,height=6cm,xlabel={Tiempo (s)},ylabel={Cambio de nivel (cm)},xmin=0,xmax=2000,ymin=0,ymax=.8,grid=major,legend pos=south east]
+\addplot[blue,thick,domain=0:2000,samples=140]{0.743*(1-exp(-x/340.1))};
 \addlegendentry{Modelo nominal}
 \addplot[gray,dashed,domain=0:2000]{0.743};
 \addlegendentry{Valor final}
 \end{axis}
 \end{tikzpicture}%
 }
-\caption{Respuesta teórica al escalón unitario en lazo abierto.}
+\caption{Escalón unitario de desviación de frecuencia, no operación física a 1 Hz.}
 \end{figure}
+\textbf{Lectura:} el tanque tarda unos 22.2 minutos en alcanzar la banda del 2\,\%. Es una motivación para estudiar un controlador, \emph{no} evidencia de que un PI ya haya mejorado ese tiempo.
 
-La planta nominal es estable, pero tarda aproximadamente 22 minutos en establecerse. El escalón unitario caracteriza el modelo matemático; no implica operación física de la bomba a 1 Hz.
+\section{Modelo discreto: de $G(s)$ a un cálculo por muestras}
+\subsection{¿Por qué el controlador necesita $G(z)$?}
+La planta evoluciona continuamente, pero el controlador digital actualiza su salida cada $T_s$ segundos. Un retenedor de orden cero (ZOH) mantiene esa orden entre actualizaciones. Para el primer orden sin retardo, ZOH conserva exactamente los valores de la respuesta en los instantes $kT_s$ bajo entradas mantenidas constantes.
 
-\section{Especificaciones preliminares del controlador}
-Se propone reducir el tiempo de establecimiento a 450 s, sin sobreimpulso ni error estacionario ante referencias constantes alcanzables. Esta meta está pendiente de aprobación y validación.
-Los límites de seguridad registrados son 40 Hz, 33 cm y 4 A; el rango de identificación es 24--28 Hz. Los límites efectivos de actuación se determinarán antes de implementar el controlador.
-Se propone un PI discreto por asignación de polos, con periodo de muestreo inicial $T_s=40$ s, sujeto a verificación.
+Partimos de $\tau\dot h+h=Ku$ (en desviaciones). Si $u[k]$ es constante durante $[kT_s,(k+1)T_s)$, la solución de la ecuación diferencial en ese intervalo es
+\begin{equation}
+\delta h[k+1]=e^{-T_s/\tau}\delta h[k]
++K(1-e^{-T_s/\tau})\delta u[k].
+\label{eq:paso}
+\end{equation}
+Definiendo $a=e^{-T_s/\tau}$ y $b=K(1-a)$:
+\begin{equation}
+\boxed{\delta h[k+1]=a\,\delta h[k]+b\,\delta u[k].}
+\label{eq:recursiva_planta}
+\end{equation}
+La transformada Z de esta recurrencia (con condiciones iniciales nulas) entrega
+\begin{equation}
+\boxed{G(z)=\frac{b}{z-a}
+=\frac{K(1-e^{-T_s/\tau})}{z-e^{-T_s/\tau}}.}
+\end{equation}
+\textbf{Por qué es útil:} \eqref{eq:recursiva_planta} se puede simular con una multiplicación de la muestra previa y una entrada actual; no requiere resolver una ecuación diferencial en el PLC.
+
+\subsection{¿Por qué se adoptaron 40 segundos?}
+Como regla práctica inicial, se buscan entre 4 y 10 muestras por constante de tiempo:
+\[
+4\leq\frac{\tau}{T_s}\leq10
+\quad\Longleftrightarrow\quad
+\frac{\tau}{10}\leq T_s\leq\frac{\tau}{4}.
+\]
+Con $\tau=340.1$ s, resulta $34.01\leq T_s\leq85.03$ s. Se escogió $T_s=40$ s: $340.1/40=8.50$ muestras por $\tau$. \textbf{No confundir} este periodo del modelo de control con la adquisición de telemetría (aproximadamente 1.04 s en noviembre) ni con el paso máximo de integración de Simulink (0.5 s).
+
+\subsection{Cálculo numérico y estabilidad}
+\begin{align}
+a&=e^{-40/340.1}=0.8890405,\\
+b&=0.743(1-a)=0.0824429.
+\end{align}
+Por tanto:
+\begin{equation}
+\boxed{G_{26}(z)=\frac{0.08244}{z-0.88904},\qquad T_s=40\ \mathrm{s}.}
+\label{eq:gz}
+\end{equation}
+Una versión implementable de \eqref{eq:recursiva_planta} es
+\begin{equation}
+\boxed{\delta h[k]=0.88904\,\delta h[k-1]+0.08244\,\delta u[k-1].}
+\label{eq:diferencias_planta}
+\end{equation}
+El polo continuo $p=-1/\tau$ se transforma en $z=e^{pT_s}=0.88904$. Su módulo es menor que uno, por lo que \emph{el modelo discreto en lazo abierto} es estable. Esto no prueba todavía la estabilidad del lazo con controlador.
+
+\section{Preparación del controlador PI: desarrollo para repasar}
+\subsection{Qué problema buscamos resolver}
+Se planteó como \textbf{meta preliminar} reducir el tiempo de establecimiento a 450 s, sin sobreimpulso y sin error estacionario ante referencias constantes alcanzables. No hay en este informe pruebas que confirmen esa meta. Como la salida en régimen depende de perturbaciones y errores de modelo, se considera un PI, cuya acción integral ayuda a eliminar el error estacionario cuando el lazo es estable y no está saturado.
+
+Un PI continuo se expresa como $D(s)=K_p+K_i/s$. En tiempo discreto, aproximando la integral por suma hacia atrás:
+\[
+I[k]=I[k-1]+K_iT_s\,e[k],
+\qquad u[k]=K_pe[k]+I[k].
+\]
+Restando la ecuación anterior de la actual:
+\begin{equation}
+\boxed{u[k]=u[k-1]+(K_p+K_iT_s)e[k]-K_pe[k-1].}
+\label{eq:pi_diferencias}
+\end{equation}
+Definimos $q_0=K_p+K_iT_s$ y $q_1=-K_p$:
+\begin{equation}
+\boxed{D(z)=\frac{q_0z+q_1}{z-1},\qquad
+u[k]=u[k-1]+q_0e[k]+q_1e[k-1].}
+\label{eq:pi_z}
+\end{equation}
+\textbf{Significado:} el PLC necesita el error actual, el error anterior y la última orden aplicada. Una implementación física añade escalado, estados de inicialización, límites y anti-windup.
+
+\subsection{¿De dónde salen los coeficientes por asignación de polos?}
+Tomamos como \textbf{ejercicio analítico} el modelo nominal de \eqref{eq:gz}, una realimentación unitaria negativa y el controlador \eqref{eq:pi_z}. La ecuación característica del lazo es $1+D(z)G(z)=0$. Multiplicando denominadores:
+\begin{align}
+(z-1)(z-a)+b(q_0z+q_1)&=0,\\
+z^2+(-1-a+bq_0)z+(a+bq_1)&=0.
+\end{align}
+Si deseamos polos $p_1$ y $p_2$, el polinomio objetivo es
+\[
+(z-p_1)(z-p_2)=z^2-(p_1+p_2)z+p_1p_2.
+\]
+Igualar coeficientes da las \textbf{ecuaciones de diseño}:
+\begin{equation}
+\boxed{q_0=\frac{1+a-p_1-p_2}{b},
+\qquad q_1=\frac{p_1p_2-a}{b}.}
+\label{eq:polos}
+\end{equation}
+Después, $K_p=-q_1$ y $K_i=(q_0+q_1)/T_s$.
+
+\textbf{Ejemplo numérico, no sintonía validada.} Con $p_1=0.85$, $p_2=0.90$, $a=0.8890405$ y $b=0.0824429$:
+\[
+q_0=1.68651,\quad q_1=-1.50456,\quad
+K_p=1.50456,\quad K_i=0.004549\ \mathrm{s}^{-1}.
+\]
+Estos números solo comprueban \emph{cómo} se calculan los parámetros. \textbf{No cumplen automáticamente el objetivo de 450 s:} el polo dominante de magnitud 0.90 corresponde a un decaimiento aproximado con constante temporal $-40/\ln(0.90)\approx380$ s, y a una referencia de alrededor de 1485 s para alcanzar el 2\,\% de una componente modal. La respuesta completa, con ceros y condiciones iniciales, debe simularse y verificarse.
+
+\subsection{Por qué estos cálculos aún no se deben copiar directamente al PLC}
+El modelo nominal usa $K=0.743$ cm/Hz, obtenido en un arranque desde 0 Hz. Los mismos datos de noviembre muestran que la ganancia cambia: 0.520, 0.743 y 0.907 cm/Hz al variar el escalón. Al comparar los cambios de equilibrio modelados a 24 y 28 Hz se obtiene una \emph{pendiente incremental estimada}:
+\[
+K_{\mathrm{inc}}\approx
+\frac{0.907(28)-0.520(24)}{28-24}
+=\frac{25.396-12.480}{4}
+\approx3.23\ \mathrm{cm/Hz}.
+\]
+No es la misma ganancia. Este cálculo proviene de dos arranques grandes desde cero; debe confirmarse mediante escalones pequeños \emph{sin apagar la bomba} alrededor de 26 Hz. Por eso \eqref{eq:polos} representa un \textbf{ejercicio reproducible} sobre el modelo de identificación, no una garantía de parámetros adecuados para la planta real.
+
+La salida calculada en el controlador se debe contrastar con los límites efectivos del variador, el máximo de frecuencia considerado en los ensayos (40 Hz), el nivel de seguridad registrado (33 cm) y la protección por sobrecorriente (4 A). La rutina debe limitar la orden y prevenir acumulación del integrador (\emph{anti-windup}). También deben probarse los cambios de modo manual/automático y el periodo real de ejecución.
+
+\section{Conclusiones y próximos pasos}
+\begin{enumerate}[leftmargin=*,itemsep=3pt]
+\item \textbf{Modelo:} la conservación de masa justifica un primer orden local; la identificación experimental de noviembre dio el nominal $0.743/(340.1s+1)$ con FIT de 96.24\,\% sobre su propio ensayo.
+\item \textbf{Dinámica:} el polo $-0.0029403$ s$^{-1}$ es estable, pero el tiempo natural de establecimiento es 1330.5 s; de ahí nace la necesidad de evaluar un controlador.
+\item \textbf{Control digital:} con $T_s=40$ s el ZOH conduce a $G(z)=0.08244/(z-0.88904)$ y a una ecuación en diferencias que se puede calcular muestra por muestra.
+\item \textbf{PI:} mostramos de dónde salen su recurrencia y las ecuaciones de asignación de polos, pero \emph{no se reporta una implementación ni una certificación del desempeño del controlador}.
+\item \textbf{Antes de cerrar el diseño:} validar el modelo incremental cerca de 26 Hz, simular referencias y perturbaciones, analizar saturación/anti-windup, comprobar el periodo efectivo del PLC y realizar pruebas seguras en planta.
+\end{enumerate}
+
+\noindent\textbf{Trazabilidad.} Resultados de los Laboratorios 4 y 5 (ETN-902), informe de Fase 2, telemetrías del 12/11/2026 y script \texttt{gemelo\_lab5\_902.m}. La parte sobre PI es una \emph{deducción didáctica posterior} realizada a partir del modelo nominal: se ha distinguido expresamente de los resultados experimentales y de una implementación física validada.
