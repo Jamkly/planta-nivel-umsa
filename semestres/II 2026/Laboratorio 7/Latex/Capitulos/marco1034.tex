@@ -1,0 +1,47 @@
+% Marco teorico ETN-1034 - Laboratorio 7
+\subsubsection*{Modelo discreto en variables de estado}
+Para una planta $\dot x=Ax+Bu$ cuya entrada se mantiene constante entre muestras (retenedor de
+orden cero), el modelo exacto en los instantes $kT_s$ es
+\begin{equation}
+  x(k+1)=G\,x(k)+H\,u(k),\qquad G=e^{AT_s},\qquad H=\int_0^{T_s}e^{A\lambda}\,d\lambda\;B,
+  \label{eq:GH}
+\end{equation}
+y los polos se transforman según $z=e^{sT_s}$ \cite{ogata_discreto,franklin_digital}. Cuando el
+modelo es una linealización, $x$ y $u$ son desviaciones respecto del punto de operación:
+$x=[\,h-\bar h,\;f-\bar u\,]^T$ y $u=f_{ref}-\bar u$ \cite{ogata_moderna}.
+
+\subsubsection*{Regulador cuadrático óptimo (LQR) discreto}
+La ley $u(k)=-Kx(k)$ que minimiza
+\begin{equation}
+  J=\sum_{k=0}^{\infty}\left[x(k)^TQ\,x(k)+u(k)^TR\,u(k)\right],\qquad Q\succeq0,\;R\succ0,
+\end{equation}
+tiene $K=(R+H^TPH)^{-1}H^TPG$, donde $P$ es la solución de la ecuación algebraica de Riccati
+discreta $P=G^TPG-G^TPH(R+H^TPH)^{-1}H^TPG+Q$ \cite{ogata_discreto,franklin_digital}. $Q$ penaliza
+las desviaciones de los estados y $R$ el esfuerzo del actuador. Una elección inicial con
+significado físico es la \textbf{regla de Bryson}: $Q_{ii}=1/x_{i,max}^2$ y $R=1/u_{max}^2$, donde
+$x_{i,max}$ y $u_{max}$ son las desviaciones máximas aceptables \cite{bryson,franklin_feedback}.
+Para que exista $K$ estabilizante el par $(G,H)$ debe ser controlable (criterio de Kalman).
+
+\subsubsection*{Seguimiento de referencia y acción integral}
+La guía propone $u(k)=-Kx(k)+K_r\,r(k)$, donde $K_r$ se calcula para que la ganancia estática de
+$r$ a $y$ sea uno: $K_r=\bigl[C(I-G+HK)^{-1}H\bigr]^{-1}$ \cite{franklin_digital}. Esta
+precompensación depende de que el modelo sea exacto: cualquier diferencia de ganancia o de punto
+de operación deja un error en régimen. Para eliminarlo se agrega un integrador del error
+\cite{ogata_moderna,franklin_digital}:
+\begin{equation}
+  v(k+1)=v(k)+T_s\bigl[r(k)-y(k)\bigr],\qquad
+  x_a=\begin{bmatrix}x\\ v\end{bmatrix},\quad
+  G_a=\begin{bmatrix}G&0\\-T_sC&1\end{bmatrix},\quad
+  H_a=\begin{bmatrix}H\\0\end{bmatrix},
+  \label{eq:aumentado}
+\end{equation}
+y se diseña el LQR sobre $(G_a,H_a)$, con $u=-[K_1\;K_2\;K_3]\,x_a$. En régimen $v$ deja de
+cambiar, lo que solo ocurre con $y=r$; la referencia entra por el integrador y cumple el papel de
+$K_r$. Es el servosistema de tipo~1 con realimentación de estados \cite{ogata_moderna}.
+
+\subsubsection*{Saturación y observadores}
+Si $u$ satura, el lazo queda abierto mientras dure la saturación y el integrador debe detenerse
+(integración condicionada) para no acumular error \cite{astrom_pid}. Si algún estado no se midiera,
+se estimaría con un observador, que existe si el par $(G,C)$ es observable \cite{ogata_discreto}.
+En esta planta los dos estados se miden: el nivel con el sensor ultrasónico y la frecuencia del
+motor con la lectura Modbus del variador, de modo que en este laboratorio no hace falta observador.

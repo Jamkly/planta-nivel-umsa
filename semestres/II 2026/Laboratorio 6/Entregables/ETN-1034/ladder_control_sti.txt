@@ -1,0 +1,130 @@
+LADDER DEL CONTROL DISCRETO (ETN-1034, Laboratorios 6 y 7)
+MicroLogix 1100 - RSLogix 500. Cada linea de codigo es UN renglon: clic en el
+numero del renglon (o Ctrl+R para uno nuevo), doble clic en el numero, pegar, Enter.
+La STI ejecuta el PI (B3:0/9 = 0, Lab 6) o el LQR con integrador (B3:0/9 = 1, Lab 7).
+
+====================================================================
+PASO 1. ARCHIVOS DE DATOS (Data Files > clic derecho > New)
+====================================================================
+  F13  Float    40 elementos   nombre CONTROL
+  N13  Integer   5 elementos   nombre DIAG
+  Bits nuevos en B3:0:
+    B3:0/9   controlador: 0 = PI (Lab 6), 1 = LQR (Lab 7). Cambiar solo con I:0/3 en OFF.
+    B3:0/10  control inicializado (lo maneja la STI)
+    B3:0/11  primera STI en marcha (lo maneja la STI)
+    B3:0/12  bit que conmuta en cada STI (medicion de Ts)
+    B3:0/13  bloquear integracion (anti-windup)
+    B3:0/14  actuador habilitado: 0 = lazo flotante (variador en paro), 1 = normal
+
+  Tabla F13 (las constantes las carga el renglon de primer scan del paso 2):
+    F13:0  h   nivel [cm]                 F13:20 ub   26.0 Hz (punto de operacion)
+    F13:1  f   frecuencia motor [Hz]      F13:21 hb   20.455 cm
+    F13:2  r   referencia [cm]            F13:22 Ts   1.0 s
+    F13:3  e   error r - h [cm]           F13:23 umax 40.0 Hz
+    F13:4  e(k-1)                         F13:24 umin 0.0 Hz
+    F13:5  I   integral del PI [Hz]       F13:25 Kc   2.29 Hz/cm
+    F13:6  v   integral del LQR [cm*s]    F13:26 Ti   388.0 s
+    F13:7  u calculada [Hz]               F13:27 q = Kc*Ts/(2*Ti)
+    F13:8  u saturada [Hz]                F13:28 K1   9.810 Hz/cm
+    F13:9  I tentativa                    F13:29 K2   0.3661 Hz/Hz
+    F13:10 v tentativa                    F13:30 K3  -0.20207 Hz/(cm*s)
+    F13:11 u_eq(r) [Hz]                   F13:31 c    0.027960
+    F13:12..16 auxiliares                 F13:32 H    8.8789
+                                          F13:33 k0  -0.068142
+                                          F13:34 kf   0.0084452
+                                          F13:35 escala 0.0032227 cm/cuenta
+                                          F13:36 N0   2798.0 cuentas (0 cm)
+                                          F13:37 rmin 3.0 cm    F13:38 rmax 22.0 cm
+
+====================================================================
+PASO 2. LAD 2 (PRINCIPAL)
+====================================================================
+2a) BORRAR el renglon "JSR U:3". El archivo 3 (PID_NIVEL, bloque PID) se conserva
+    pero ya no se ejecuta: ahora la consigna N10:12 la escribe la STI.
+
+2b) INSERTAR antes de los JSR: carga de constantes en el primer scan
+XIC S:1/15 BST MOV 26.0 F13:20 NXB MOV 20.455 F13:21 NXB MOV 1.0 F13:22 NXB MOV 40.0 F13:23 NXB MOV 0.0 F13:24 NXB MOV 2.29 F13:25 NXB MOV 388.0 F13:26 NXB MOV 9.810 F13:28 NXB MOV 0.3661 F13:29 NXB MOV -0.20207 F13:30 NXB MOV 0.027960 F13:31 NXB MOV 8.8789 F13:32 NXB MOV -0.068142 F13:33 NXB MOV 0.0084452 F13:34 NXB MOV 0.0032227 F13:35 NXB MOV 2798.0 F13:36 NXB MOV 3.0 F13:37 NXB MOV 22.0 F13:38 BND
+
+====================================================================
+PASO 3. LAD 4 (MODBUS_VFD): habilitacion del actuador (lazo flotante)
+====================================================================
+Reemplazar el renglon 0 (marcha) por:
+XIC B3:0/2 XIC B3:0/14 MOV 18 N10:10
+Reemplazar el renglon 1 (paro) por:
+BST XIO B3:0/2 NXB XIO B3:0/14 BND MOV 1 N10:10
+
+====================================================================
+PASO 4. LAD 6 CONTROL_STI (Program Files > clic derecho > New, numero 6)
+====================================================================
+R0  Contador de ejecuciones (se reinicia antes de desbordar)
+GEQ N13:0 30000 MOV 0 N13:0
+R1
+ADD N13:0 1 N13:0
+R2  Bit que conmuta cada Ts (osciloscopio / medicion de Ts)
+XIO B3:0/12 OTE B3:0/12
+R3  Nivel en cm: h = (I:1.0 - N0)*escala
+BST SUB I:1.0 F13:36 F13:12 NXB MUL F13:12 F13:35 F13:0 BND
+R4  Frecuencia del motor leida por Modbus [Hz]
+DIV N10:3 10.0 F13:1
+R5  Referencia desde N12:5 [cm]
+MOV N12:5 F13:2
+R6  Limite inferior de la referencia
+LES F13:2 F13:37 MOV F13:37 F13:2
+R7  Limite superior de la referencia
+GRT F13:2 F13:38 MOV F13:38 F13:2
+R8  Error e(k) = r - h
+SUB F13:2 F13:0 F13:3
+R9  Sin marcha: salida en cero y control sin inicializar
+XIO B3:0/2 BST MOV 0.0 F13:8 NXB OTU B3:0/10 BND
+R10 Primera STI con marcha
+XIC B3:0/2 XIO B3:0/10 OTE B3:0/11
+R11 u_eq(r) = (c*sqrt(r+H) - k0)/kf  (solo al iniciar)
+XIC B3:0/11 BST ADD F13:2 F13:32 F13:12 NXB SQR F13:12 F13:12 NXB MUL F13:12 F13:31 F13:12 NXB SUB F13:12 F13:33 F13:12 NXB DIV F13:12 F13:34 F13:11 BND
+R12 Inicio del PI: I = u_eq - ub, e(k-1) = e(k)
+XIC B3:0/11 XIO B3:0/9 BST SUB F13:11 F13:20 F13:5 NXB MOV F13:3 F13:4 BND
+R13 Inicio del LQR: v = (ub - u_eq - K1(r-hb) - K2(u_eq-ub))/K3
+XIC B3:0/11 XIC B3:0/9 BST SUB F13:2 F13:21 F13:13 NXB MUL F13:13 F13:28 F13:13 NXB SUB F13:11 F13:20 F13:14 NXB MUL F13:14 F13:29 F13:15 NXB SUB F13:20 F13:11 F13:16 NXB SUB F13:16 F13:13 F13:16 NXB SUB F13:16 F13:15 F13:16 NXB DIV F13:16 F13:30 F13:6 BND
+R14 Ley PI: q = Kc*Ts/(2Ti); It = I + q(e + e1); u = ub + Kc*e + It
+XIC B3:0/2 XIO B3:0/9 BST MUL F13:25 F13:22 F13:12 NXB DIV F13:12 F13:26 F13:12 NXB DIV F13:12 2.0 F13:27 NXB ADD F13:3 F13:4 F13:12 NXB MUL F13:12 F13:27 F13:12 NXB ADD F13:5 F13:12 F13:9 NXB MUL F13:25 F13:3 F13:12 NXB ADD F13:20 F13:12 F13:7 NXB ADD F13:7 F13:9 F13:7 BND
+R15 Ley LQR: vt = v + Ts*e; u = ub - K1(h-hb) - K2(f-ub) - K3*v
+XIC B3:0/2 XIC B3:0/9 BST MUL F13:22 F13:3 F13:12 NXB ADD F13:6 F13:12 F13:10 NXB SUB F13:0 F13:21 F13:12 NXB MUL F13:12 F13:28 F13:12 NXB SUB F13:20 F13:12 F13:7 NXB SUB F13:1 F13:20 F13:12 NXB MUL F13:12 F13:29 F13:12 NXB SUB F13:7 F13:12 F13:7 NXB MUL F13:6 F13:30 F13:12 NXB SUB F13:7 F13:12 F13:7 BND
+R16 Saturacion (1/3)
+XIC B3:0/2 MOV F13:7 F13:8
+R17 Saturacion (2/3)
+XIC B3:0/2 GRT F13:7 F13:23 MOV F13:23 F13:8
+R18 Saturacion (3/3)
+XIC B3:0/2 LES F13:7 F13:24 MOV F13:24 F13:8
+R19 Anti-windup: bloquear si satura arriba con e>0 o abajo con e<0
+BST GRT F13:7 F13:23 GRT F13:3 0.0 NXB LES F13:7 F13:24 LES F13:3 0.0 BND OTE B3:0/13
+R20 PI: aceptar la integral tentativa
+XIC B3:0/2 XIO B3:0/9 XIO B3:0/13 MOV F13:9 F13:5
+R21 LQR: aceptar la integral tentativa
+XIC B3:0/2 XIC B3:0/9 XIO B3:0/13 MOV F13:10 F13:6
+R22 Guardar e(k-1)
+MOV F13:3 F13:4
+R23 Consigna al variador en Hz x 10 (la envia MODBUS_VFD)
+XIC B3:0/2 MUL F13:8 10.0 N10:12
+R24 Control inicializado
+XIC B3:0/2 OTL B3:0/10
+
+(Opcional, solo si O:0/2 esta libre y se quiere medir Ts con osciloscopio)
+XIC B3:0/12 OTE O:0/2
+
+====================================================================
+PASO 5. INTERRUPCION STI (Function Files > STI)
+====================================================================
+  PFN = 6        (archivo de programa de la interrupcion)
+  SPM = 1000     (periodo en ms -> Ts = 1 s)
+  AS  = 1        (arranca sola al pasar a RUN)
+  UIE = 1        (si aparece, habilitar la interrupcion)
+Verificar en linea: TIE = 1 y N13:0 aumenta 60 cada minuto.
+
+====================================================================
+PASO 6. PRUEBAS
+====================================================================
+ 1) Lazo flotante (guia Lab 6): B3:0/14 = 0, B3:0/9 = 0, I:0/3 en ON. El variador
+    queda en paro (N10:10 = 1) y el nivel no cambia; el PI calcula. Con e constante,
+    F13:8 debe crecer Kc*Ts/Ti*e por segundo (2.29/388*e Hz/s), igual que en la simulacion.
+ 2) Lazo cerrado PI: I:0/3 en OFF, B3:0/14 = 1, B3:0/9 = 0, I:0/3 en ON.
+ 3) Lazo cerrado LQR: I:0/3 en OFF, B3:0/9 = 1, I:0/3 en ON.
+ Registrar con:  python registro_lazo.py --secuencia "15@0,17@300,13@1200,19@2100,22@3000" --duracion 3900

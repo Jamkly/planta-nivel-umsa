@@ -1,0 +1,73 @@
+% Marco teorico ETN-1034 - Laboratorio 6 (se incluye desde LABORATORIO6.tex)
+\subsubsection*{Conversión A/D y escalado lineal}
+El módulo 1762-IF2OF2 convierte la corriente de 0--20~mA del transmisor de nivel en una palabra
+entera de 0 a 16\,383 cuentas, con un convertidor de 12~bits \cite{if2of2,ml1100um}. Para una
+señal lineal entre dos puntos conocidos $(N_1,y_1)$ y $(N_2,y_2)$, la variable física es
+\begin{equation}
+  y = y_1 + \frac{y_2-y_1}{N_2-N_1}\,(N-N_1),
+  \label{eq:escalado}
+\end{equation}
+que en el MicroLogix~1100 se programa con la instrucción \texttt{SCP} o con operaciones en coma
+flotante (\texttt{SUB}, \texttt{MUL}) \cite{ml1100rm}. Los dos puntos deben salir de una
+calibración contra un patrón (regla graduada), no solo de la hoja de datos del sensor.
+
+\subsubsection*{Redes de Petri y lógica de escalera}
+Una red de Petri describe un sistema de eventos discretos con \emph{lugares} (estados o
+condiciones), \emph{transiciones} (eventos) y un \emph{marcado} (los lugares activos)
+\cite{murata}. Cada lugar se traduce a un bit del PLC y cada transición a un renglón que activa
+el lugar de destino y desactiva el de origen (\emph{set}/\emph{reset}). Para la seguridad interesa
+que, desde cualquier marcado, el evento de falla lleve a un lugar en el que la acción sobre el
+actuador sea nula.
+
+\subsubsection*{Control discreto y periodo de muestreo}
+El PLC mide la salida cada $T_s$ segundos, calcula la acción de control y la mantiene constante
+hasta la siguiente muestra (retenedor de orden cero). Para controladores que aproximan a uno
+continuo, Åström y Wittenmark recomiendan $\omega_c T_s\approx0.15$ a $0.5$, donde $\omega_c$ es la
+frecuencia de cruce del lazo \cite{astrom_cc}; Franklin, Powell y Workman recomiendan además
+muestrear al menos 20 veces más rápido que el ancho de banda de lazo cerrado,
+$\omega_s=2\pi/T_s\geq20\,\omega_b$ \cite{franklin_digital}. El retenedor agrega un
+retardo medio de $T_s/2$ que debe sumarse a los retardos de la planta al sintonizar. Para que el
+periodo sea determinista, el algoritmo se ejecuta en una \textbf{interrupción por tiempo}: en el
+MicroLogix~1100 es la STI (\emph{Selectable Timed Interrupt}), que suspende el barrido principal
+cada SPM milisegundos y ejecuta un archivo de programa \cite{ml1100rm}.
+
+\subsubsection*{Controlador PI y su ecuación de diferencias}
+El PI en forma ideal es $C(s)=K_c\left(1+\frac{1}{T_i s}\right)$. Con la aproximación de Tustin
+$s\approx\frac{2}{T_s}\frac{1-z^{-1}}{1+z^{-1}}$ \cite{ogata_discreto,astrom_cc} queda
+\begin{equation}
+  D(z)=\frac{U(z)}{E(z)}=\frac{b_0+b_1z^{-1}}{1-z^{-1}},\qquad
+  b_0=K_c\left(1+\frac{T_s}{2T_i}\right),\quad b_1=-K_c\left(1-\frac{T_s}{2T_i}\right),
+  \label{eq:Dz}
+\end{equation}
+cuya transformada inversa es la ecuación de diferencias
+$u(k)=u(k-1)+b_0\,e(k)+b_1\,e(k-1)$, de la forma que pide la guía con $a_1=-1$ y $a_2=0$.
+La misma ley se puede escribir en \emph{forma posicional},
+\begin{equation}
+  I(k)=I(k-1)+\frac{K_cT_s}{2T_i}\bigl[e(k)+e(k-1)\bigr],\qquad u(k)=\bar u+K_c\,e(k)+I(k),
+  \label{eq:PIpos}
+\end{equation}
+que es idéntica mientras no hay saturación y permite tratar por separado el término integral.
+$\bar u$ es el \emph{bias} del controlador: la acción en el punto de operación \cite{seborg}.
+
+\subsubsection*{Sintonía SIMC}
+Skogestad propone reducir el modelo a un primer orden con retardo usando la \emph{regla de la
+mitad}: la mitad de la constante de tiempo más pequeña se suma al retardo y la otra mitad a la
+constante dominante \cite{skogestad}. Para $G(s)=K e^{-\theta s}/(\tau_1 s+1)$, las reglas SIMC son
+\begin{equation}
+  K_c=\frac{1}{K}\,\frac{\tau_1}{\tau_c+\theta},\qquad T_i=\min\{\tau_1,\;4(\tau_c+\theta)\},
+  \label{eq:simc}
+\end{equation}
+donde $\tau_c$ es la constante de tiempo deseada en lazo cerrado y es el único parámetro de
+ajuste. Con $T_i=\tau_1$ el cero del PI cancela el polo del proceso y la respuesta a la referencia
+es de primer orden con constante $\tau_c$ (síntesis directa o IMC \cite{rivera,seborg}); la opción
+$T_i=4(\tau_c+\theta)$ mejora el rechazo de perturbaciones en procesos lentos a cambio de
+sobrepaso ante la referencia \cite{skogestad}. Con $\tau_c=\theta$ (sintonía ajustada) se obtienen
+márgenes de ganancia de $\approx3$ y de fase de $\approx47^\circ$; un $\tau_c$ mayor da un lazo más
+lento y más robusto \cite{skogestad}.
+
+\subsubsection*{Saturación y \emph{anti-windup}}
+Si el actuador satura y el integrador sigue acumulando error, la acción integral crece sin efecto
+y luego produce un sobrepaso grande (\emph{windup}). La integración condicionada detiene el
+integrador cuando la salida está saturada y el error empuja hacia el mismo lado de la saturación
+\cite{astrom_pid}. Al pasar a automático, el integrador se inicializa para que la salida empiece en
+un valor razonable (transferencia sin salto).
