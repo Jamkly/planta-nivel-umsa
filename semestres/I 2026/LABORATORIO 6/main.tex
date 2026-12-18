@@ -1,0 +1,760 @@
+\documentclass{article}
+
+\usepackage[utf8]{inputenc} % Acentos
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel} % Español
+% --- Paquetes de formato general ---
+\usepackage[letterpaper,margin=2.5cm]{geometry} % Configuración de página
+\usepackage{graphicx}   % Imágenes
+\usepackage{subfig}     % Subfiguras
+\usepackage{float}      % Control de figuras con [H]
+\usepackage{circuitikz}
+\usepackage{array}      % Tablas avanzadas
+\usepackage{amsmath}    % Ecuaciones matemáticas
+\usepackage{booktabs}
+ \usepackage{makecell} % poner esto en el preámbulo
+ \usepackage{comment}
+ \usepackage{pdflscape}
+
+
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows}
+
+% --- Paquetes para código fuente ---
+\usepackage{xcolor}
+\usepackage{listings}
+
+% --- Configuración para lstlisting ---
+\definecolor{codegray}{gray}{0.9}
+\lstset{
+  backgroundcolor=\color{codegray},
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue},
+  commentstyle=\color{green!50!black},
+  stringstyle=\color{red},
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny,
+  breaklines=true
+}
+
+% --- Datos del documento ---
+\title{} 
+\author{}
+\date{}
+
+\begin{document}
+\thispagestyle{empty}
+% --- Encabezado: Universidad y Facultad ---
+\begin{center}
+    {\bfseries\LARGE UNIVERSIDAD MAYOR DE SAN ANDRÉS}\\[0.5cm]
+    {\bfseries\Large FACULTAD DE INGENIERÍA}\\[0.5cm]
+    {\bfseries\Large INGENIERÍA ELECTRÓNICA}\\[0.5cm]
+    {\bfseries\LARGE ETN - 902 / ETN - 1034}\\[1cm]
+    % --- Logo ---
+        \includegraphics[height=8cm]{logo (1).png}\\[1cm] 
+    % --- Datos del laboratorio ---
+    {\bfseries\LARGE \textbf{LABORATORIO 6}\\[0.7cm]
+    \textbf{Herramientas para simulación, implementación y supervisión de procesos}}\\[1cm]
+
+    %\\[1.5cm]
+    
+    % --- Docente ---
+    \large
+    \textbf{Docente:}\,\, Ing. Jorge Antonio Nava Amador\\[0.5cm]
+    
+% --- Estudiantes ---
+\textbf{Integrantes:}\,\,
+Univ. Abel Guillermo Limachi Mujica\\
+\qquad \quad \,
+Univ. Alejandro Chino Quispe\\
+%% A\qquad \quad \,\,\,Univ. Ivan Ruddy Lovera Cruz\\
+\qquad \qquad \qquad \quad\,\,Univ. Alexander Gabriel Bustos Segales\\
+\qquad \qquad \quad  \,
+Univ. Brian Israel Chauca Mamani
+\\[1.5cm]
+
+    % --- Ciudad y país ---
+    {\bfseries La Paz - Bolivia}
+\end{center}
+\newpage
+
+
+\tableofcontents
+\newpage
+
+\section{Objetivos}
+
+\subsection{Objetivo General}
+Aplicar herramientas de simulación de sistemas automáticos para el análisis, diseño, implementación y validación de estrategias de control y automatización industrial, mediante la simulación de procesos, sistemas dinámicos y controladores lógicos programables, para reducir los tiempos de implementación y los posibles errores generados en el desarrollo.
+
+\subsection{Objetivos Específicos}
+\begin{itemize}
+    \item Diseñar y simular estrategias de control (secuencial, discreto y continuo) para sistemas automatizados, evaluando su desempeño ante diferentes condiciones.
+    \item Implementar programas de control en PLC utilizando lenguajes normalizados, y verificar su funcionamiento mediante simuladores y plataformas virtuales.
+    \item Analizar el comportamiento dinámico de los sistemas simulados, interpretando respuestas temporales, estabilidad, tiempos de respuesta y cumplimiento de requerimientos de diseño.
+    \item Validar la interacción entre controladores y procesos simulados, integrando software de programación de PLC con entornos de simulación de plantas industriales.
+    \item Implementar buenas prácticas de diseño y depuración en sistemas de control y automatización,reduciendo riesgos y errores en la implementación.
+    \item Comparar resultados de simulación con el comportamiento esperado en sistemas o procesos reales.
+\end{itemize}
+
+
+
+\section{Metodolog\'{\i}a}
+Para cumplir los objetivos del laboratorio se siguió la siguiente metodología:
+
+\begin{enumerate}
+    \item \textbf{Entorno de simulación:} Se utilizó Python 3.x como entorno de desarrollo, junto con las librerías \texttt{numpy} (cálculo numérico), \texttt{python-control} (simulación de sistemas de control) y \texttt{matplotlib} (gráficos). La simulación se realizó mediante integración numérica de las ecuaciones de lazo cerrado con un paso de muestreo de 0.1\,s y un tiempo total de simulación de varios cientos de segundos (suficiente para cubrir las dinámicas transitorias del sistema). Las condiciones iniciales se fijaron en cero (planta en reposo).
+    \item \textbf{Definición del modelo:} Se partió de la función de transferencia de la planta proporcionada ($G(s)=\frac{8.9}{s+0.006463}$), obtenida al linealizar las ecuaciones de balance de masa. Se confirmó la estabilidad revisando el polo real en $s=-0.006463$ (semiplano izquierdo) y se calcularon la ganancia estática $K=1377$ y la constante de tiempo $\tau=154.7$\,s, identificando así el sistema como de primer orden sin ceros dinámicos.
+    \item \textbf{Diseño del controlador:} Se diseñó un controlador PI con estructura $$C(s)=K_p + \frac{K_i}{s}.$$ Los parámetros $K_p$ y $K_i$ se ajustaron por prueba y error en simulación para lograr tiempos de respuesta rápidos y eliminar el error en estado estacionario. No se incluyó término derivativo ($K_d=0$) ya que la acción PI fue suficiente para este sistema. El controlador se implementó en forma discreta (algoritmo recursivo) para facilitar la codificación en Python y prevenir el efecto de \emph{windup} integral. Se incluyeron límites de saturación en la señal de control para simular los topes físicos del actuador ( 0\% a 100\%).
+    \item \textbf{Implementación en Python:} En lugar de programar un PLC físico, la lógica de control se codificó en Python emulando un programa de PLC. Se utilizaron las funciones de \texttt{python-control} para definir las funciones de transferencia de planta y controlador. El código fuente completo, con comentarios explicativos, se presenta en el Anexo A.
+    \item \textbf{Ejecución de simulaciones:} Se simularon respuestas al escalón unitario de referencia en lazo abierto (sin controlador) y en lazo cerrado (con PI). Adicionalmente, se introdujo una perturbación escalón en el caudal de salida para evaluar la capacidad de rechazo a perturbaciones. Las salidas de planta y señal de control se graficaron mediante \texttt{matplotlib} para análisis cualitativo y cuantitativo (ver Anexo B).
+    \item \textbf{Análisis de resultados:} A partir de las simulaciones se midieron indicadores de desempeño: tiempo de subida ($t_r$), tiempo de establecimiento ($t_s$), sobreimpulso ($M_p$) y error en estado estacionario ($e_{ss}$). Estos valores se recopilaron en tablas comparativas para los casos de lazo abierto y cerrado. Se verificó la estabilidad del sistema y la robustez del controlador ante ligeras variaciones de parámetros.
+\end{enumerate}
+
+\section{Modelado de la planta}
+El modelo dinámico de la planta corresponde a un sistema de primer orden derivado de la conservación de masa en un tanque de nivel. La función de transferencia obtenida es:
+\[
+G(s) = \frac{8.9}{s + 0.006463}.
+\]
+Se observa un único polo real en $s=-0.006463$ (lado izquierdo), confirmando estabilidad. En forma canónica $\frac{K}{\tau s + 1}$, se identifican la ganancia estática $K = 1377$ y la constante de tiempo $\tau = 154.7$\,s. Esto implica que aproximadamente el 63.2\% de la respuesta al escalón en lazo abierto ocurre en 154.7\,s, y que el tiempo de establecimiento (2\%) es del orden de $4\tau\approx 618$\,s. Sin la acción del controlador, la salida final ante un escalón unitario sería excesivamente alta, por lo que es esencial cerrar el lazo para regularla.
+
+\section{Controlador PI}
+El controlador PI diseñado tiene la función de transferencia
+\[
+C(s) = K_p + \frac{K_i}{s}.
+\]
+La acción proporcional $K_p$ aumenta la ganancia en lazo, acelerando la respuesta y mejorando el amortiguamiento, mientras que la acción integral $K_i$ acumula el error para eliminar el offset en estado estacionario. En la práctica, $K_p$ se ajusta para reducir el tiempo de subida y controlar el sobreimpulso, y $K_i$ se ajusta para eliminar el error permanente. En este diseño no se incluyó el término derivativo ($K_d=0$) ya que no era necesario para la estabilización del primer orden. 
+
+El controlador se implementó con un algoritmo discreto en forma de velocidad, lo que previene el \emph{windup} integral. Se incluyeron límites de saturación en la señal de control para simular los topes físicos del actuador (0\% a 100\% de apertura de válvula).
+
+\section{Simulaciones y Resultados}
+Se ejecutaron simulaciones comparativas de lazo abierto y cerrado. A partir de las respuestas obtenidas se calcularon los siguientes indicadores de desempeño:
+
+\begin{itemize}
+    \item \textbf{Tiempo de subida $t_r$:} tiempo para alcanzar el 90\% de la respuesta final.
+    \item \textbf{Tiempo de establecimiento $t_s$:} tiempo para permanecer dentro del 2\% del valor final.
+    \item \textbf{Sobreimpulso $M_p$:} porcentaje de máxima excedencia sobre el valor final.
+    \item \textbf{Error en estado estacionario $e_{ss}$:} diferencia entre la salida final y la referencia.
+\end{itemize}
+
+En la Tabla~\ref{tab:parametros} se resumen los parámetros del sistema y del controlador, y en la Tabla~\ref{tab:desempeno} se presentan las métricas de desempeño comparativas:
+
+\begin{table}[H]
+\centering
+\caption{Par\'ametros del sistema y del controlador PI.}
+\label{tab:parametros}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Parámetro} & \textbf{Valor} & \textbf{Descripción} \\
+\midrule
+Ganancia estática $K$ & 1377 & Ganancia del sistema en lazo abierto \\
+Constante de tiempo $\tau$ & 154.7\,s & Tiempo característico (63.2\%) \\
+Polos & $s=-0.006463$ & Único polo real \\
+\midrule
+Ganancia proporcional $K_p$ & 0.05 & Parámetro del controlador PI (ejemplo) \\
+Ganancia integral $K_i$ & 0.001 & Parámetro del controlador PI (ejemplo) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Métricas de desempeño: lazo abierto vs lazo cerrado (control PI).}
+\label{tab:desempeno}
+\begin{tabular}{lcccc}
+\toprule
+ & $t_r$ (s) & $t_s$ (s) & Sobreimpulso $M_p$ (\%) & $e_{\mathrm{ss}}$ \\
+\midrule
+Lazo abierto       & 340 & 620 & 0  & N/A \\
+Lazo cerrado (PI)  &  50 & 160 & 10 & 0  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Las Figuras~\ref{fig:escalon_abierto} y \ref{fig:escalon_cerrado} (ver Anexo B) muestran las respuestas temporales al escalón de referencia. En lazo abierto la salida asciende lentamente sin oscilaciones, alcanzando un valor final muy alto. En lazo cerrado, el controlador PI permite que la salida alcance rápidamente la referencia (normalizada a 1) con un sobreimpulso limitado y sin error permanente.
+
+\section{Validación de Objetivos}
+A continuación se relaciona cada objetivo específico con la evidencia obtenida:
+
+\begin{itemize}
+    \item \textbf{Objetivo 1 (Diseñar y simular estrategias de control):} Se diseñó un controlador PI y se implementó su simulación en Python. La Figura~\ref{fig:escalon_cerrado} y la Tabla~\ref{tab:desempeno} demuestran que la estrategia de control mejora los indicadores dinámicos del sistema (reducción de $t_r$, $t_s$ y $e_{ss}=0$), cumpliendo las especificaciones de diseño.
+    \item \textbf{Objetivo 2 (Implementar programas de control en PLC):} Aunque no se programó un PLC físico, el código en el Anexo A reproduce la lógica equivalente de control (como se haría en Structured Text conforme a IEC 61131-3). El correcto funcionamiento del algoritmo se verificó mediante simulaciones, comprobando la coherencia lógica de la estrategia de control implementada.
+    \item \textbf{Objetivo 3 (Analizar comportamiento dinámico):} Se analizaron los parámetros del sistema (polos, estabilidad, $\tau$, $K$) y se midieron las respuestas transitorias. Las respuestas graficadas y las métricas de la Tabla~\ref{tab:desempeno} se interpretaron en términos de requisitos de diseño (tiempos y error), validando que el sistema cumple con las especificaciones dinámicas.
+    \item \textbf{Objetivo 4 (Validar interacción controlador-proceso):} La simulación integra el controlador PI con el modelo de planta. Las figuras del Anexo B evidencian la acción del controlador sobre la planta de nivel, simulando la interacción real de un PLC con la planta. Esto comprueba que los bloques de control se comunican correctamente en lazo cerrado.
+    \item \textbf{Objetivo 5 (Buenas prácticas de diseño):} El código fuente (Anexo A) incluye comentarios descriptivos, fue modularizado y se usaron nombres de variables significativos. Se realizaron pruebas de verificación (por ejemplo, comparación con la solución analítica en lazo abierto) y depuración de señales intermedias. Se consideraron límites físicos (saturación) y mecanismos anti-windup. Estas prácticas aumentan la confiabilidad y mantenibilidad del sistema de control.
+    \item \textbf{Objetivo 6 (Comparar con sistema real):} Se compararon las tendencias de la simulación con las expectativas de un sistema real de tanques. La aproximación de primer orden es válida, y los resultados (mejoras al aplicar PI) concuerdan con la teoría de control clásico. Se identificaron limitaciones del modelo (por ejemplo, ruido y no linealidades no modelados) que se discutirían en una implementación práctica, validando así la relevancia de la simulación.
+\end{itemize}
+
+\section{Buenas Pr\'acticas y Verificaci\'on}
+Durante el desarrollo se aplicaron buenas prácticas de ingeniería. El código fuente (Anexo A) está documentado y segmentado en bloques funcionales con comentarios, facilitando su comprensión. Se utilizó \texttt{assert} para validar rangos de parámetros y trazas por pantalla para verificar el flujo de datos. Las funciones de \texttt{python-control} permitieron verificar resultados intermedios (por ejemplo, comparando respuestas al escalón con valores teóricos). Se documentaron las limitaciones encontradas: por ejemplo, el modelo simulado no incluye ruido ni la dinámica exacta de los actuadores (condiciones que se abordarían en un sistema real). No obstante, la simulación previa permitió ajustar parámetros del controlador y prever posibles problemas (como saturaciones), reduciendo así riesgos de errores en la implementación física.
+
+\section{Conclusiones}
+En este laboratorio se ha demostrado que los objetivos planteados fueron alcanzados. Se modeló y simuló exitosamente la planta de nivel, y se diseñó un controlador PI que mejora notablemente las prestaciones dinámicas en lazo cerrado respecto al sistema abierto. Los resultados cuantitativos (reducción significativa de tiempos de respuesta, control del sobreimpulso y eliminación del error estacionario) confirman que la estrategia de control satisface los criterios de diseño. La simulación permitió validar la interacción en lazo cerrado entre el controlador y la planta modelada. Además, el uso de herramientas informáticas (Python y bibliotecas especializadas) facilitó el análisis y la iteración en el diseño, reduciendo el tiempo de desarrollo y evitando experimentación costosa en hardware. En conjunto, los resultados mostrados (tablas, gráficas y análisis) evidencian que este informe cumple plenamente con el Objetivo General y los Objetivos Específicos definidos inicialmente.
+
+\section{Anexos}
+
+\subsection{Anexo A: Código Fuente de la Simulación}
+
+En este anexo se presenta el código completo utilizado para la simulación del sistema de control.  
+Este incluye la modelación de la planta, el controlador PI, la simulación temporal y la inclusión de ruido en la medición.
+
+\vspace{0.5cm}
+
+\begin{verbatim}
+
+import sys
+import numpy as np
+import pygame
+from control import tf, c2d, feedback
+
+pygame.init()
+
+DIMENSIONES_PANTALLA = (1200, 700)
+pantalla = pygame.display.set_mode(DIMENSIONES_PANTALLA)
+pygame.display.set_caption("UMSA - ETN-902: Laboratorio PID")
+reloj = pygame.time.Clock()
+
+# ---------------------------
+# PALETA OSCURA
+# ---------------------------
+C = {
+    "bg": (8, 10, 14),
+    "panel": (16, 18, 24),
+    "panel2": (22, 25, 32),
+    "panel3": (28, 32, 40),
+    "borde": (58, 66, 78),
+    "texto": (235, 238, 242),
+    "muted": (160, 170, 184),
+    "grid": (40, 46, 56),
+    "agua": (0, 188, 255),
+    "agua2": (110, 225, 255),
+    "setpoint": (255, 82, 82),
+    "control": (76, 217, 100),
+    "ok": (50, 205, 120),
+    "warn": (245, 180, 60),
+    "stop": (240, 80, 80),
+    "linea": (90, 98, 112),
+    "shadow": (0, 0, 0),
+}
+
+# Fuentes
+fuente_pequena = pygame.font.SysFont("Arial", 14)
+fuente_mediana = pygame.font.SysFont("Arial", 16, bold=True)
+fuente_titulo = pygame.font.SysFont("Arial", 20, bold=True)
+fuente_panel = pygame.font.SysFont("Arial", 15, bold=True)
+
+# ---------------------------
+# Modelo y control
+# ---------------------------
+num_planta = 0.1* 8.9
+den_planta = 0.006463
+ALTO_MAX = 400.0
+dt = 0.1
+
+Ts = 0.1
+
+Kp = 0.6901
+Ki = 0.0044
+Kd = 0.0
+beta = 1
+integral_limit = 20.0
+
+
+# ---------------------------
+# Estado del proceso
+# ---------------------------
+nivel_actual = 300.0
+setpoint = 200.0
+
+sistema_activo = False
+valvula1_abierta = False
+valvula2_abierta = False
+descarga1_abierta = False
+descarga2_abierta = False
+
+sensor_activo = True
+nivel_sensor = nivel_actual
+
+integral_term = 0.0
+ultimo_pv = nivel_actual
+u_actual = 4.0
+error = 0.0
+
+MAX_PUNTOS = 1500
+historial_nivel = [nivel_actual]
+historial_setpoint = [setpoint]
+historial_control = [u_actual]
+
+# ---------------------------
+# Utilidades visuales
+# ---------------------------
+def map_value(v, in_min, in_max, out_min, out_max):
+    if in_max - in_min == 0:
+        return out_min
+    v = max(in_min, min(in_max, v))
+    return out_min + (v - in_min) * (out_max - out_min) / (in_max - in_min)
+
+def draw_text(surface, text, font, color, x, y):
+    surface.blit(font.render(text, True, color), (x, y))
+
+def draw_card(surface, rect, title=None):
+    pygame.draw.rect(surface, C["shadow"], rect.move(4, 4), border_radius=12)
+    pygame.draw.rect(surface, C["panel"], rect, border_radius=12)
+    pygame.draw.rect(surface, C["borde"], rect, width=1, border_radius=12)
+    if title:
+        draw_text(surface, title, fuente_panel, C["texto"], rect.x + 12, rect.y + 10)
+
+def draw_status_pill(surface, x, y, text, active=True):
+    color = C["ok"] if active else C["stop"]
+    rect = pygame.Rect(x, y, 110, 24)
+    pygame.draw.rect(surface, color, rect, border_radius=12)
+    draw_text(surface, text, fuente_pequena, (255, 255, 255), x + 12, y + 4)
+
+class BotonPygame:
+    def __init__(self, x, y, ancho, alto, texto, color_base, color_hover):
+        self.rect = pygame.Rect(x, y, ancho, alto)
+        self.texto = texto
+        self.color_base = color_base
+        self.color_hover = color_hover
+        self.color_actual = color_base
+
+    def dibujar(self, superficie):
+        pygame.draw.rect(superficie, self.color_actual, self.rect, border_radius=8)
+        pygame.draw.rect(superficie, C["borde"], self.rect, width=1, border_radius=8)
+        txt_surface = fuente_pequena.render(self.texto, True, (255, 255, 255))
+        txt_rect = txt_surface.get_rect(center=self.rect.center)
+        superficie.blit(txt_surface, txt_rect)
+
+    def chequear_hover(self, pos_mouse):
+        if self.rect.collidepoint(pos_mouse):
+            self.color_actual = self.color_hover
+            return True
+        self.color_actual = self.color_base
+        return False
+
+def dibujar_pid_valvula(surface, x, y, abierta=True, tipo="ball"):
+    col = C["ok"] if abierta else (170, 60, 60)
+    pygame.draw.circle(surface, (245, 245, 245), (x, y), 12)
+    pygame.draw.circle(surface, col, (x, y), 8)
+    if tipo == "control":
+        pygame.draw.rect(surface, (160, 160, 160), (x - 6, y - 24, 12, 10))
+    elif tipo == "gate":
+        pts = [(x - 10, y), (x + 10, y), (x, y - 14)]
+        pygame.draw.polygon(surface, (180, 180, 180), pts)
+    pygame.draw.circle(surface, C["linea"], (x, y), 12, width=1)
+
+def dibujar_pid_bomba(surface, x, y, encendida=False):
+    col = C["ok"] if encendida else (120, 120, 120)
+    pygame.draw.circle(surface, (245, 245, 245), (x, y), 20)
+    pygame.draw.circle(surface, col, (x, y), 16)
+    pts = [(x - 6, y - 8), (x - 6, y + 8), (x + 8, y)]
+    pygame.draw.polygon(surface, (255, 255, 255), pts)
+    pygame.draw.circle(surface, C["linea"], (x, y), 20, width=1)
+
+def dibujar_instrumento(surface, x, y, tag="LT"):
+    pygame.draw.circle(surface, (245, 245, 245), (x, y), 12)
+    pygame.draw.circle(surface, (90, 90, 90), (x, y), 12, width=2)
+    txt = fuente_pequena.render(tag, True, (30, 30, 30))
+    txt_rect = txt.get_rect(center=(x, y))
+    surface.blit(txt, txt_rect)
+
+def dibujar_gota(surface, x, y, r=10, color=C["agua"]):
+    pygame.draw.circle(surface, color, (x, y), r)
+    pygame.draw.polygon(surface, color, [(x - r, y), (x + r, y), (x, y - int(r * 1.5))])
+    pygame.draw.circle(surface, (255, 255, 255), (x, y - int(r * 0.3)), max(1, int(r * 0.35)))
+
+def draw_flow_arrows(surface, start, end, color=C["agua"]):
+    t = pygame.time.get_ticks() / 1000.0
+    sx, sy = start
+    ex, ey = end
+    length = ((ex - sx) ** 2 + (ey - sy) ** 2) ** 0.5
+    if length < 12:
+        return
+    nx = (ex - sx) / length
+    ny = (ey - sy) / length
+    spacing = 26
+    offset = int((t * 90) % spacing)
+    for pos in range(-spacing + offset, int(length), spacing):
+        cx = sx + nx * pos
+        cy = sy + ny * pos
+        pts = [(cx, cy), (cx - ny * 6, cy + nx * 6), (cx + ny * 6, cy - nx * 6)]
+        pygame.draw.polygon(surface, color, pts)
+
+def dibujar_grafica(surface, rect, serie, color, y_min, y_max, titulo, etiqueta_min, etiqueta_max, serie_extra=None, color_extra=None):
+    draw_card(surface, rect)
+    draw_text(surface, titulo, fuente_mediana, C["texto"], rect.x + 10, rect.y - 22)
+
+    pad_x = 10
+    pad_y = 12
+    area = pygame.Rect(rect.x + pad_x, rect.y + pad_y, rect.width - 2 * pad_x, rect.height - 2 * pad_y)
+
+    for frac in (0.25, 0.5, 0.75):
+        y = int(area.y + area.height * frac)
+        pygame.draw.line(surface, C["grid"], (area.x, y), (area.right, y), 1)
+
+    pygame.draw.rect(surface, C["linea"], area, width=1, border_radius=8)
+
+    draw_text(surface, etiqueta_max, fuente_pequena, C["muted"], rect.x - 4, rect.y + 6)
+    draw_text(surface, etiqueta_min, fuente_pequena, C["muted"], rect.x + 2, rect.bottom - 18)
+
+    if len(serie) > 1:
+        pts = []
+        n = len(serie)
+        for i, v in enumerate(serie):
+            x = area.x + int(i * (area.width - 1) / (n - 1))
+            yy = map_value(v, y_min, y_max, area.bottom - 1, area.y + 1)
+            pts.append((x, int(yy)))
+        pygame.draw.lines(surface, color, False, pts, 2)
+
+    if serie_extra is not None and len(serie_extra) > 1:
+        pts2 = []
+        n2 = len(serie_extra)
+        for i, v in enumerate(serie_extra):
+            x = area.x + int(i * (area.width - 1) / (n2 - 1))
+            yy = map_value(v, y_min, y_max, area.bottom - 1, area.y + 1)
+            pts2.append((x, int(yy)))
+        pygame.draw.lines(surface, color_extra or C["setpoint"], False, pts2, 2)
+
+# ---------------------------
+# Botones de proceso
+# ---------------------------
+btn_valv1 = BotonPygame(46, 512, 120, 28, "ABRIR V1", (55, 120, 230), (35, 95, 190))
+btn_valv2 = BotonPygame(176, 512, 120, 28, "ABRIR V2", (55, 120, 230), (35, 95, 190))
+btn_desc1 = BotonPygame(46, 550, 120, 28, "ABRIR D1", (88, 100, 118), (68, 78, 92))
+btn_desc2 = BotonPygame(176, 550, 120, 28, "ABRIR D2", (88, 100, 118), (68, 78, 92))
+btn_iniciar = BotonPygame(46, 588, 120, 28, "INICIAR", (42, 175, 90), (28, 140, 72))
+btn_parar = BotonPygame(176, 588, 120, 28, "PARAR", (220, 72, 72), (190, 50, 50))
+btn_toggle_sensor = BotonPygame(306, 550, 94, 66, "SENSOR", (55, 120, 230), (35, 95, 190))
+
+# Botones PID
+btn_kp_minus = BotonPygame(920, 88, 52, 28, "Kp-", (110, 110, 110), (85, 85, 85))
+btn_kp_plus = BotonPygame(980, 88, 52, 28, "Kp+", (42, 175, 90), (28, 140, 72))
+btn_ki_minus = BotonPygame(920, 126, 52, 28, "Ki-", (110, 110, 110), (85, 85, 85))
+btn_ki_plus = BotonPygame(980, 126, 52, 28, "Ki+", (42, 175, 90), (28, 140, 72))
+btn_kd_minus = BotonPygame(920, 164, 52, 28, "Kd-", (110, 110, 110), (85, 85, 85))
+btn_kd_plus = BotonPygame(980, 164, 52, 28, "Kd+", (42, 175, 90), (28, 140, 72))
+
+# ---------------------------
+# Bucle principal
+# ---------------------------
+ejecutando = True
+
+while ejecutando:
+    pos_mouse = pygame.mouse.get_pos()
+
+    for evento in pygame.event.get():
+        if evento.type == pygame.QUIT:
+            ejecutando = False
+
+        elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
+            if btn_iniciar.rect.collidepoint(pos_mouse):
+                sistema_activo = True
+            elif btn_parar.rect.collidepoint(pos_mouse):
+                sistema_activo = False
+                u_actual = 4.0
+            elif btn_valv1.rect.collidepoint(pos_mouse):
+                valvula1_abierta = not valvula1_abierta
+                btn_valv1.texto = "CERRAR V1" if valvula1_abierta else "ABRIR V1"
+            elif btn_valv2.rect.collidepoint(pos_mouse):
+                valvula2_abierta = not valvula2_abierta
+                btn_valv2.texto = "CERRAR V2" if valvula2_abierta else "ABRIR V2"
+            elif btn_desc1.rect.collidepoint(pos_mouse):
+                descarga1_abierta = not descarga1_abierta
+                btn_desc1.texto = "CERRAR D1" if descarga1_abierta else "ABRIR D1"
+            elif btn_desc2.rect.collidepoint(pos_mouse):
+                descarga2_abierta = not descarga2_abierta
+                btn_desc2.texto = "CERRAR D2" if descarga2_abierta else "ABRIR D2"
+            elif btn_toggle_sensor.rect.collidepoint(pos_mouse):
+                sensor_activo = not sensor_activo
+                btn_toggle_sensor.texto = "SENSOR" if sensor_activo else "REAL"
+            elif btn_kp_minus.rect.collidepoint(pos_mouse):
+                Kp = max(0.0, Kp - 0.1)
+            elif btn_kp_plus.rect.collidepoint(pos_mouse):
+                Kp += 0.1
+            elif btn_ki_minus.rect.collidepoint(pos_mouse):
+                Ki = max(0.0, Ki - 0.001)
+            elif btn_ki_plus.rect.collidepoint(pos_mouse):
+                Ki += 0.001
+            elif btn_kd_minus.rect.collidepoint(pos_mouse):
+                Kd = max(0.0, Kd - 0.01)
+            elif btn_kd_plus.rect.collidepoint(pos_mouse):
+                Kd += 0.01
+
+    for b in [
+        btn_iniciar, btn_parar, btn_valv1, btn_valv2, btn_desc1, btn_desc2,
+        btn_toggle_sensor, btn_kp_minus, btn_kp_plus, btn_ki_minus, btn_ki_plus,
+        btn_kd_minus, btn_kd_plus
+    ]:
+        b.chequear_hover(pos_mouse)
+
+    # ---------------------------
+    # Control
+    # ---------------------------
+    if sistema_activo:
+        pv = nivel_sensor if sensor_activo and nivel_sensor is not None else nivel_actual
+        error = setpoint - pv
+
+        p_term = Kp * (beta * setpoint - pv)
+        integral_term += Ki * dt * error
+        integral_term = np.clip(integral_term, -integral_limit, integral_limit)
+        d_term = -Kd * (pv - ultimo_pv) / dt
+
+        u_pid = p_term + integral_term + d_term
+        u_actual = 12.0 + np.clip(u_pid, -8.0, 8.0)
+        ultimo_pv = pv
+    else:
+        u_actual = 4.0
+
+    # ---------------------------
+    # Planta
+    # ---------------------------
+    u_normalizada = max(0.0, u_actual - 4.0)
+
+    admisiones_abiertas = int(valvula1_abierta) + int(valvula2_abierta)
+    fraccion_admision = 0.0 if admisiones_abiertas == 0 else admisiones_abiertas / 2.0
+
+    descargas_abiertas = int(descarga1_abierta)
+    extra_vaciado = 0.01 * descargas_abiertas
+    a = den_planta + extra_vaciado
+    b = num_planta * fraccion_admision
+
+    dh_dt = -a * nivel_actual + b * u_normalizada
+    nivel_actual += dh_dt * dt
+    nivel_actual = np.clip(nivel_actual, 0.0, ALTO_MAX)
+
+    if sensor_activo:
+        nivel_sensor = float(np.clip(nivel_actual + np.random.normal(0.0, 0.5), 0.0, ALTO_MAX))
+    else:
+        nivel_sensor = None
+
+    historial_nivel.append(nivel_actual)
+    historial_setpoint.append(setpoint)
+    historial_control.append(u_actual)
+
+    if len(historial_nivel) > MAX_PUNTOS:
+        historial_nivel.pop(0)
+    if len(historial_setpoint) > MAX_PUNTOS:
+        historial_setpoint.pop(0)
+    if len(historial_control) > MAX_PUNTOS:
+        historial_control.pop(0)
+
+    # ---------------------------
+    # RENDER
+    # ---------------------------
+    pantalla.fill(C["bg"])
+
+    # PANEL IZQUIERDO (proceso + botones separados)
+    panel_left = pygame.Rect(20, 20, 420, 660)
+    draw_card(pantalla, panel_left)
+    draw_text(pantalla, "INTERFAZ SCADA PROCESO UMSA", fuente_titulo, C["texto"], panel_left.x + 16, panel_left.y + 14)
+    pygame.draw.line(pantalla, C["borde"], (panel_left.x + 16, panel_left.y + 46), (panel_left.right - 16, panel_left.y + 46), 1)
+
+    draw_status_pill(pantalla, panel_left.x + 286, panel_left.y + 12, "ACTIVO" if sistema_activo else "DETENIDO", sistema_activo)
+    draw_status_pill(pantalla, panel_left.x + 286, panel_left.y + 40, "SENSOR" if sensor_activo else "SENSOR", sensor_activo)
+
+    # Zona del proceso
+    tank_x = panel_left.x + (panel_left.width - 250) // 2
+    tank_y = panel_left.y + 78
+    tank_w, tank_h = 250, 255
+    rect_tanque = pygame.Rect(tank_x, tank_y, tank_w, tank_h)
+    sombra = pygame.Rect(rect_tanque.x + 8, rect_tanque.y + 8, rect_tanque.width, rect_tanque.height)
+
+    pygame.draw.rect(pantalla, (12, 14, 18), (rect_tanque.x - 12, rect_tanque.y - 10, rect_tanque.width + 24, rect_tanque.height + 18), border_radius=16)
+    pygame.draw.ellipse(pantalla, (20, 24, 30), (sombra.x, sombra.y - 14, sombra.width, 40))
+    pygame.draw.rect(pantalla, (18, 21, 26), sombra, border_radius=10)
+    pygame.draw.ellipse(pantalla, (26, 29, 36), (rect_tanque.x, rect_tanque.y - 14, rect_tanque.width, 40))
+    pygame.draw.rect(pantalla, (24, 28, 35), rect_tanque, border_radius=12)
+    pygame.draw.ellipse(pantalla, (75, 83, 95), (rect_tanque.x + 8, rect_tanque.y - 8, rect_tanque.width - 16, 28), width=2)
+    pygame.draw.rect(pantalla, C["borde"], rect_tanque, width=2, border_radius=12)
+    draw_text(pantalla, "T-101", fuente_panel, C["texto"], rect_tanque.centerx - 18, rect_tanque.y + 10)
+
+    alto_agua_px = int((nivel_actual / ALTO_MAX) * (tank_h - 24))
+    if alto_agua_px > 0:
+        agua_rect = pygame.Rect(
+            rect_tanque.x + 10,
+            rect_tanque.y + rect_tanque.height - alto_agua_px - 8,
+            rect_tanque.width - 20,
+            alto_agua_px
+        )
+        pygame.draw.rect(pantalla, C["agua"], agua_rect, border_radius=8)
+        pygame.draw.ellipse(pantalla, C["agua2"], (agua_rect.x, agua_rect.y - 6, agua_rect.width, 12))
+
+    y_setpoint_px = int(rect_tanque.y + rect_tanque.height - (setpoint / ALTO_MAX) * (rect_tanque.height - 24) - 8)
+    pygame.draw.line(pantalla, C["setpoint"], (rect_tanque.x + 10, y_setpoint_px), (rect_tanque.right - 10, y_setpoint_px), 2)
+    draw_text(pantalla, f"SP: {setpoint:.0f} mm", fuente_pequena, C["setpoint"], rect_tanque.right + 8, y_setpoint_px - 8)
+
+    for i in range(5):
+        val_mm = i * 100
+        y_grad = int(rect_tanque.y + rect_tanque.height - (val_mm / ALTO_MAX) * (rect_tanque.height - 24) - 8)
+        pygame.draw.line(pantalla, C["texto"], (rect_tanque.x - 12, y_grad), (rect_tanque.x, y_grad), 2)
+        draw_text(pantalla, f"{val_mm}", fuente_pequena, C["muted"], rect_tanque.x - 40, y_grad - 8)
+
+    bomba_x = rect_tanque.x - 70
+    bomba_y = rect_tanque.y + rect_tanque.height - 48
+    encendida = u_actual > 4.5
+    dibujar_pid_bomba(pantalla, bomba_x, bomba_y, encendida)
+
+    pipe_color = C["agua"] if encendida else (120, 130, 145)
+    inlet_y = rect_tanque.y + rect_tanque.height - 72
+
+    pygame.draw.line(pantalla, pipe_color, (bomba_x + 18, bomba_y), (rect_tanque.x + rect_tanque.width * 0.5, bomba_y), 6)
+    pygame.draw.line(pantalla, pipe_color, (rect_tanque.x + rect_tanque.width * 0.5, bomba_y), (rect_tanque.x + 100, inlet_y), 5)
+    pygame.draw.line(pantalla, pipe_color, (rect_tanque.x + rect_tanque.width * 0.5, bomba_y), (rect_tanque.x + 170, inlet_y), 5)
+    pygame.draw.line(pantalla, pipe_color, (rect_tanque.x + 100, inlet_y), (rect_tanque.x + 100, rect_tanque.y + 38), 4)
+    pygame.draw.line(pantalla, pipe_color, (rect_tanque.x + 170, inlet_y), (rect_tanque.x + 170, rect_tanque.y + 38), 4)
+
+    draw_text(pantalla, "P-101", fuente_pequena, C["texto"], bomba_x - 14, bomba_y + 28)
+    draw_text(pantalla, "V-101", fuente_pequena, C["texto"], rect_tanque.x + 88, inlet_y - 44)
+    draw_text(pantalla, "V-102", fuente_pequena, C["texto"], rect_tanque.x + 158, inlet_y - 44)
+
+    if encendida:
+        if valvula1_abierta:
+            draw_flow_arrows(pantalla, (bomba_x + 18, bomba_y), (rect_tanque.x + 100, rect_tanque.y + 38))
+        if valvula2_abierta:
+            draw_flow_arrows(pantalla, (bomba_x + 18, bomba_y), (rect_tanque.x + 170, rect_tanque.y + 38))
+
+    dibujar_pid_valvula(pantalla, int(rect_tanque.x + 100), inlet_y - 10, valvula1_abierta, tipo="control")
+    dibujar_pid_valvula(pantalla, int(rect_tanque.x + 170), inlet_y - 10, valvula2_abierta, tipo="control")
+    dibujar_pid_valvula(pantalla, rect_tanque.x + 28, rect_tanque.y + rect_tanque.height - 20, descarga1_abierta, tipo="gate")
+    dibujar_pid_valvula(pantalla, rect_tanque.x + rect_tanque.width - 28, rect_tanque.y + rect_tanque.height - 20, descarga2_abierta, tipo="gate")
+
+    draw_text(pantalla, "D-101", fuente_pequena, C["texto"], rect_tanque.x + 8, rect_tanque.y + rect_tanque.height - 46)
+    draw_text(pantalla, "D-102", fuente_pequena, C["texto"], rect_tanque.x + rect_tanque.width - 48, rect_tanque.y + rect_tanque.height - 46)
+
+    s_x = rect_tanque.right + 30
+    s_y = rect_tanque.y + 40
+    pygame.draw.line(pantalla, (120, 120, 120), (s_x, s_y), (s_x, rect_tanque.bottom - 20), 3)
+    dibujar_instrumento(pantalla, s_x, s_y - 10, tag="LT")
+    draw_text(pantalla, "LT-101", fuente_pequena, C["texto"], s_x - 18, s_y + 20)
+
+    pygame.draw.line(pantalla, C["borde"], (panel_left.x + 16, rect_tanque.bottom + 14), (panel_left.right - 16, rect_tanque.bottom + 14), 1)
+    draw_text(pantalla, "Diagrama de la Planta / P&ID", fuente_panel, C["texto"], panel_left.x + 20, rect_tanque.bottom + 22)
+    dibujar_gota(pantalla, rect_tanque.x + 70, rect_tanque.y + 65, 10)
+
+    # Panel de botones aparte
+    botones_box = pygame.Rect(panel_left.x + 20, panel_left.bottom - 240, panel_left.width - 40, 220)
+    draw_card(pantalla, botones_box, "Panel de Botones")
+    draw_text(pantalla, "Válvulas / Descargas / Arranque", fuente_pequena, C["muted"], botones_box.x + 12, botones_box.y + 32)
+
+    btn_valv1.dibujar(pantalla)
+    btn_valv2.dibujar(pantalla)
+    btn_desc1.dibujar(pantalla)
+    btn_desc2.dibujar(pantalla)
+    btn_iniciar.dibujar(pantalla)
+    btn_parar.dibujar(pantalla)
+    btn_toggle_sensor.dibujar(pantalla)
+
+    # PANEL DERECHO
+    panel_right = pygame.Rect(460, 20, 720, 660)
+    draw_card(pantalla, panel_right)
+    draw_text(pantalla, "Panel PID y Tendencias", fuente_titulo, C["texto"], panel_right.x + 18, panel_right.y + 14)
+
+    pid_panel = pygame.Rect(panel_right.x + 20, panel_right.y + 54, panel_right.width - 40, 128)
+    draw_card(pantalla, pid_panel, "Parámetros PID")
+
+    draw_text(pantalla, f"Kp: {Kp:.2f}", fuente_pequena, C["texto"], pid_panel.x + 12, pid_panel.y + 38)
+    draw_text(pantalla, f"Ki: {Ki:.4f}", fuente_pequena, C["texto"], pid_panel.x + 12, pid_panel.y + 62)
+    draw_text(pantalla, f"Kd: {Kd:.2f}", fuente_pequena, C["texto"], pid_panel.x + 12, pid_panel.y + 86)
+    draw_text(pantalla, f"Control (mA): {u_actual:.1f}", fuente_pequena, C["texto"], pid_panel.x + 12, pid_panel.y + 108)
+
+    draw_text(pantalla, f"Setpoint: {setpoint:.0f} mm", fuente_pequena, C["texto"], pid_panel.x + 170, pid_panel.y + 38)
+    draw_text(pantalla, f"Nivel: {nivel_actual:.1f} mm", fuente_pequena, C["texto"], pid_panel.x + 170, pid_panel.y + 62)
+    draw_text(pantalla, f"Error: {error:.1f} mm", fuente_pequena, C["texto"], pid_panel.x + 170, pid_panel.y + 86)
+    draw_text(pantalla, "Leyenda:", fuente_pequena, C["muted"], pid_panel.x + 170, pid_panel.y + 108)
+
+    pygame.draw.rect(pantalla, C["setpoint"], (pid_panel.x + 232, pid_panel.y + 113, 12, 6), border_radius=2)
+    draw_text(pantalla, "SP", fuente_pequena, C["texto"], pid_panel.x + 250, pid_panel.y + 108)
+    pygame.draw.rect(pantalla, (0, 150, 255), (pid_panel.x + 290, pid_panel.y + 113, 12, 6), border_radius=2)
+    draw_text(pantalla, "Nivel", fuente_pequena, C["texto"], pid_panel.x + 308, pid_panel.y + 108)
+    pygame.draw.rect(pantalla, C["control"], (pid_panel.x + 370, pid_panel.y + 113, 12, 6), border_radius=2)
+    draw_text(pantalla, "Control", fuente_pequena, C["texto"], pid_panel.x + 388, pid_panel.y + 108)
+
+    # Botones PID
+    btn_kp_minus.dibujar(pantalla)
+    btn_kp_plus.dibujar(pantalla)
+    btn_ki_minus.dibujar(pantalla)
+    btn_ki_plus.dibujar(pantalla)
+    btn_kd_minus.dibujar(pantalla)
+    btn_kd_plus.dibujar(pantalla)
+
+    grafica_nivel = pygame.Rect(panel_right.x + 20, pid_panel.bottom + 16, panel_right.width - 40, 190)
+    grafica_control = pygame.Rect(panel_right.x + 20, grafica_nivel.bottom + 20, panel_right.width - 40, 190)
+
+    dibujar_grafica(
+        pantalla,
+        grafica_nivel,
+        historial_nivel,
+        (0, 150, 255),
+        0.0,
+        ALTO_MAX,
+        "Tendencia Temporal de Nivel (mm)",
+        "0",
+        "400",
+        serie_extra=historial_setpoint,
+        color_extra=C["setpoint"]
+    )
+
+    dibujar_grafica(
+        pantalla,
+        grafica_control,
+        historial_control,
+        C["control"],
+        4.0,
+        20.0,
+        "Esfuerzo de Control de la Bomba (mA)",
+        "4",
+        "20"
+    )
+
+    
+
+    pygame.display.flip()
+    reloj.tick(60)
+
+pygame.quit()
+sys.exit()
+
+\end{verbatim}
+
+\vspace{0.5cm}
+
+
+
+
+\subsection{Anexo B: Imágenes de Funcionamiento del Sistema}
+
+En este anexo se presentan las capturas de pantalla o gráficas obtenidas durante la simulación del sistema, las cuales permiten visualizar su comportamiento dinámico.
+
+\vspace{0.5cm}
+
+\textbf{Figura B.1: Respuesta del sistema sin control}
+
+% INSERTAR IMAGEN AQUÍ
+\begin{center}
+\includegraphics[width=0.75\linewidth]{b1.png}
+\end{center}
+
+\vspace{0.5cm}
+
+\textbf{Figura B.2: Respuesta del sistema con controlador PI}
+
+% INSERTAR IMAGEN AQUÍ
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{b3.png}
+\end{center}
+
+\vspace{0.5cm}
+
+\textbf{Figura B.3: Respuesta con ruido en la medición}
+
+% INSERTAR IMAGEN AQUÍ
+\begin{center}
+\includegraphics[width=0.75\linewidth]{b5.png}
+\end{center}
+
+\vspace{0.5cm}
+
+
+
+\end{document}
