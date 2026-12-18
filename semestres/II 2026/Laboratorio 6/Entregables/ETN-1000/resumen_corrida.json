@@ -1,0 +1,19 @@
+{
+  "inicio": "2026-12-17T16:18:30.103286-04:00",
+  "fin": "2026-12-17T16:21:08.552689-04:00",
+  "modo": "PLC",
+  "periodo_s": 1.0,
+  "ciclos": 158,
+  "guardadas": 474,
+  "bloqueadas_trigger": 0,
+  "errores_db": 0,
+  "descartadas_no_numericas": 0,
+  "fallos_plc": 0,
+  "ciclos_con_sobrepaso": 0,
+  "lat_plc_media_ms": 58.453,
+  "lat_plc_p95_ms": 78.28,
+  "lat_plc_max_ms": 114.292,
+  "lat_db_media_ms": 4.887,
+  "lat_db_p95_ms": 7.259,
+  "lat_db_max_ms": 288.346
+}
