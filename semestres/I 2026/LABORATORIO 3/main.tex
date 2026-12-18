@@ -1,0 +1,517 @@
+\documentclass{article}
+
+% --- Paquetes de formato general ---
+\usepackage[letterpaper,margin=2.5cm]{geometry} % Configuración de página
+\usepackage{graphicx}   % Imágenes
+\usepackage{subfig}     % Subfiguras
+\usepackage{float}      % Control de figuras con [H]
+\usepackage{circuitikz}
+\usepackage{array}      % Tablas avanzadas
+\usepackage{amsmath}    % Ecuaciones matemáticas
+\usepackage{booktabs}
+ \usepackage{makecell} % poner esto en el preámbulo
+ \usepackage{comment}
+ \usepackage{pdflscape}
+
+
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows}
+
+% --- Paquetes para código fuente ---
+\usepackage{xcolor}
+\usepackage{listings}
+
+% --- Configuración para lstlisting ---
+\definecolor{codegray}{gray}{0.9}
+\lstset{
+  backgroundcolor=\color{codegray},
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue},
+  commentstyle=\color{green!50!black},
+  stringstyle=\color{red},
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny,
+  breaklines=true
+}
+
+% --- Datos del documento ---
+\title{} 
+\author{}
+\date{}
+
+\begin{document}
+\thispagestyle{empty}
+% --- Encabezado: Universidad y Facultad ---
+\begin{center}
+    {\bfseries\LARGE UNIVERSIDAD MAYOR DE SAN ANDRÉS}\\[0.5cm]
+    {\bfseries\Large FACULTAD DE INGENIERÍA}\\[0.5cm]
+    {\bfseries\Large INGENIERÍA ELECTRÓNICA}\\[0.5cm]
+    {\bfseries\LARGE ETN - 902 / ETN - 1034}\\[1cm]
+    % --- Logo ---
+        \includegraphics[height=8cm]{logo (1).png}\\[1cm] 
+    % --- Datos del laboratorio ---
+    {\bfseries\LARGE \textbf{LABORATORIO 1}\\[0.7cm]
+    \textbf{Identificación de variables y sistemas en
+procesos}}\\[1cm]
+
+    %\\[1.5cm]
+    
+    % --- Docente ---
+    \large
+    \textbf{Docente:}\,\, Ing. Jorge Antonio Nava Amador\\[0.5cm]
+    
+% --- Estudiantes ---
+\textbf{Integrantes:}\,\,
+Univ. Abel Guillermo Limachi Mujica\\
+\qquad \quad \,
+Univ. Alejandro Chino Quispe\\
+%% A\qquad \quad \,\,\,Univ. Ivan Ruddy Lovera Cruz\\
+\qquad \qquad \qquad \quad\,\,Univ. Alexander Gabriel Bustos Segales\\
+\qquad \qquad \quad  \,
+Univ. Brian Israel Chauca Mamani
+\\[1.5cm]
+
+    % --- Ciudad y país ---
+    {\bfseries La Paz - Bolivia}
+\end{center}
+\newpage
+
+
+\tableofcontents
+\newpage
+
+\section{Objetivos}
+
+\subsection{Objetivo General}
+Reconocer elementos en sistemas de control como adaptadores de señal, sensores, actuadores, elementos
+de procesamiento, HMI e interfaces de comunicación en procesos controlados.
+
+\subsection{Objetivos Específicos}
+\begin{itemize}
+    \item Identificar y caracterizar las etapas de acondicionamiento de señal (amplificación, filtrado, conversión A/D y D/A) presentes en las plantas de laboratorio.
+
+    \item Analizar la interacción entre el elemento de procesamiento (PLC/PC) y los dispositivos de campo(Sensores/Actuadores).
+
+    \item Comprender el funcionamiento de las interfaces HMI (Human-Machine Interface) y su rol en la supervisión del proceso.
+
+    \item Verificar los estándares de comunicación física utilizados para la transmisión de datos en el entornos industriales.
+\end{itemize}
+
+
+
+\section{Marco Teórico}
+ 
+\subsection{Introducción a los Sistemas de Control Industrial}
+Los sistemas de control industrial constituyen el conjunto de elementos encargados de supervisar, regular y automatizar procesos productivos en diferentes sectores de la industria. Su función principal es mantener determinadas variables de proceso dentro de rangos previamente establecidos, garantizando condiciones adecuadas de operación, calidad del producto, eficiencia energética y seguridad del sistema.
+ 
+La automatización industrial moderna integra dispositivos de medición, sistemas de procesamiento, actuadores y redes de comunicación que permiten realizar tareas de monitoreo y control de manera continua. Gracias a estos sistemas es posible reducir la intervención humana directa, mejorar la repetibilidad de los procesos y optimizar el uso de recursos.
+ 
+Las plantas didácticas de laboratorio representan una versión simplificada de los sistemas industriales reales, permitiendo estudiar de forma práctica la interacción entre sensores, acondicionadores de señal, controladores, actuadores, interfaces hombre-máquina y sistemas de comunicación. Por esta razón, constituyen una herramienta fundamental para la formación profesional en áreas relacionadas con la automatización, instrumentación y control industrial.
+ 
+\subsection{Estructura General de un Sistema de Control Industrial}
+Un sistema de control industrial está formado por diversos elementos que trabajan de manera coordinada para supervisar y regular un proceso. La estructura básica puede representarse mediante la siguiente cadena funcional:
+ 
+\begin{center}
+\textbf{Sensor $\rightarrow$ Acondicionamiento de señal $\rightarrow$ Controlador (PLC/PC) $\rightarrow$ Actuador $\rightarrow$ Proceso}\\
+\hspace*{4cm} $\updownarrow$ \\
+\hspace*{4cm} \textbf{HMI (Interfaz Hombre-Máquina)} \\
+\hspace*{4cm} $\updownarrow$ \\
+\hspace*{4cm} \textbf{Red de Comunicación Industrial}
+\end{center}
+ 
+Cada bloque desempeña una función específica dentro del ciclo de control: el sensor adquiere la información física del proceso, el acondicionador adapta dicha señal a los niveles requeridos, el controlador ejecuta el algoritmo de control, el actuador aplica la acción correctiva sobre el proceso y la HMI, junto con la red de comunicación, permite la supervisión y el intercambio de información entre todos los elementos. Este ciclo se repite de forma continua, cerrando el lazo de control y garantizando que la variable regulada (en este caso, el nivel del tanque) se mantenga dentro del rango deseado.
+ 
+\subsection{Sensores Industriales}
+ 
+\subsubsection{Definición}
+Los sensores son dispositivos capaces de detectar una magnitud física o química presente en un proceso industrial y transformarla en una señal eléctrica que pueda ser interpretada por un sistema de control. La información proporcionada por los sensores constituye la base para la toma de decisiones dentro de un sistema automatizado, por lo que su selección adecuada resulta fundamental para garantizar mediciones confiables y precisas.
+ 
+\subsubsection{Tipos de sensores industriales}
+ 
+\begin{table}[H]
+\centering
+\caption{Tipos de sensores industriales}
+\begin{tabular}{|p{3.5cm}|p{3.5cm}|p{5cm}|}
+\hline
+\textbf{Tipo de sensor} & \textbf{Variable medida} & \textbf{Ejemplo de salida} \\
+\hline
+RTD PT100 & Temperatura & Resistencia variable \\
+\hline
+Termopar tipo J o K & Temperatura & Tensión en $\mu$V \\
+\hline
+Sensor de presión & Presión & 4-20 mA o 0-10 V \\
+\hline
+Sensor ultrasónico & Nivel o distancia & 0-10 V o salida digital \\
+\hline
+Encoder & Posición angular & Pulsos digitales \\
+\hline
+Sensor inductivo & Presencia metálica & Salida digital 24 V \\
+\hline
+\end{tabular}
+\end{table}
+ 
+\subsubsection{Características principales}
+\begin{itemize}
+    \item Rango de medición.
+    \item Sensibilidad.
+    \item Exactitud.
+    \item Precisión.
+    \item Resolución.
+    \item Histéresis.
+    \item Tiempo de respuesta.
+    \item Repetibilidad.
+\end{itemize}
+Estas características permiten evaluar el desempeño del sensor y determinar su adecuación para una aplicación específica.
+ 
+\subsection{Acondicionamiento de Señal}
+Las señales generadas por los sensores generalmente no presentan niveles adecuados para ser procesadas directamente por un PLC o un sistema de adquisición de datos. Por esta razón se emplean circuitos de acondicionamiento de señal que adaptan dichas señales a los requerimientos del sistema de control. Las principales etapas de acondicionamiento son:
+ 
+\begin{itemize}
+    \item Amplificación.
+    \item Filtrado.
+    \item Aislamiento galvánico.
+    \item Conversión Analógica-Digital (A/D).
+    \item Conversión Digital-Analógica (D/A).
+\end{itemize}
+ 
+\subsubsection{Amplificación}
+Algunos sensores generan señales de muy baja amplitud, como los termopares, cuyas salidas se encuentran en el rango de los microvoltios. Estas señales deben amplificarse para que puedan ser adquiridas correctamente por los sistemas de control. La amplificación también mejora la relación señal-ruido y permite aprovechar adecuadamente el rango dinámico de los convertidores analógico-digitales.
+ 
+\begin{equation}
+V_{out}=G\cdot V_{in}
+\end{equation}
+ 
+donde:
+\begin{itemize}
+    \item $V_{out}$ es la tensión de salida.
+    \item $V_{in}$ es la tensión de entrada.
+    \item $G$ es la ganancia del amplificador.
+\end{itemize}
+ 
+\subsubsection{Filtrado}
+Durante la adquisición de señales es común la presencia de perturbaciones electromagnéticas generadas por motores eléctricos, contactores, variadores de frecuencia y líneas de potencia. Para minimizar estos efectos se emplean filtros electrónicos:
+ 
+\begin{itemize}
+    \item Filtro pasa bajos.
+    \item Filtro pasa altos.
+    \item Filtro pasa banda.
+    \item Filtro rechaza banda.
+\end{itemize}
+El filtrado permite obtener señales más limpias y mejorar la calidad de las mediciones.
+ 
+\subsubsection{Aislamiento Galvánico}
+El aislamiento galvánico consiste en transferir información entre dos circuitos sin que exista una conexión eléctrica directa entre ellos. Su principal función es proteger equipos sensibles frente a sobretensiones, diferencias de potencial entre tierras y perturbaciones eléctricas. Los dispositivos más utilizados para implementar aislamiento galvánico son:
+ 
+\begin{itemize}
+    \item Optoacopladores.
+    \item Transformadores de aislamiento.
+    \item Aisladores digitales.
+\end{itemize}
+ 
+\subsubsection{Conversión Analógica-Digital (A/D)}
+La conversión A/D permite transformar una señal analógica continua en información digital que puede ser procesada por un controlador. Los parámetros más importantes de un convertidor A/D son:
+ 
+\begin{itemize}
+    \item Resolución.
+    \item Rango de entrada.
+    \item Frecuencia de muestreo.
+    \item Tiempo de conversión.
+\end{itemize}
+ 
+La resolución se calcula mediante:
+ 
+\begin{equation}
+\text{Resolución}= \frac{\text{Rango de entrada}} {2^n}
+\end{equation}
+ 
+donde $n$ representa el número de bits del convertidor. La frecuencia de muestreo debe cumplir el criterio de Nyquist para evitar pérdidas de información durante el proceso de digitalización.
+ 
+\subsubsection{Conversión Digital-Analógica (D/A)}
+La conversión D/A permite transformar información digital generada por el controlador en señales analógicas que puedan ser utilizadas por actuadores industriales. Estas señales suelen presentarse en forma de:
+ 
+\begin{itemize}
+    \item 0-10 V.
+    \item $\pm$10 V.
+    \item 4-20 mA.
+\end{itemize}
+ 
+\subsection{Señales Industriales Estandarizadas}
+Las señales analógicas estandarizadas permiten la interoperabilidad entre dispositivos de distintos fabricantes y facilitan las tareas de mantenimiento y diagnóstico.
+ 
+\begin{table}[H]
+\centering
+\caption{Comparación entre señales 0-10 V y 4-20 mA}
+\begin{tabular}{|p{4cm}|p{4.5cm}|p{4.5cm}|}
+\hline
+\textbf{Característica} & \textbf{0-10 V} & \textbf{4-20 mA} \\
+\hline
+Magnitud transmitida & Voltaje & Corriente \\
+\hline
+Inmunidad al ruido & Baja & Alta \\
+\hline
+Distancia de transmisión & Corta & Larga \\
+\hline
+Detección de fallos & Limitada & Excelente \\
+\hline
+Aplicación típica & Laboratorio & Industria \\
+\hline
+\end{tabular}
+\end{table}
+ 
+En la industria moderna la señal de 4-20 mA es ampliamente utilizada debido a su elevada inmunidad al ruido y facilidad para detectar fallos de cableado: al ser una magnitud de corriente, no se ve afectada significativamente por la caída de tensión en el cableado ni por acoples inductivos externos, y una lectura de 0 mA es fácilmente identificable como una falla de conexión (por ejemplo, un cable cortado), a diferencia de una señal de voltaje en la que un valor de 0 V puede confundirse con una medición válida.
+ 
+\subsection{Elementos de Procesamiento}
+Los elementos de procesamiento reciben la información proveniente de los sensores, ejecutan algoritmos de control y generan las señales necesarias para accionar los actuadores.
+ 
+\subsubsection{Controladores Lógicos Programables (PLC)}
+Los PLC son los dispositivos más utilizados en la automatización industrial debido a su robustez, confiabilidad y facilidad de programación. Un PLC está compuesto por:
+ 
+\begin{itemize}
+    \item Unidad Central de Procesamiento (CPU).
+    \item Memoria.
+    \item Módulos de entrada.
+    \item Módulos de salida.
+    \item Fuente de alimentación.
+    \item Interfaces de comunicación.
+\end{itemize}
+ 
+El funcionamiento del PLC se basa en un ciclo de escaneo continuo:
+\begin{enumerate}
+    \item Lectura de entradas.
+    \item Ejecución del programa.
+    \item Actualización de salidas.
+\end{enumerate}
+ 
+\subsubsection{Computadoras Industriales}
+Las computadoras industriales ofrecen una mayor capacidad de procesamiento y almacenamiento, permitiendo implementar algoritmos complejos, sistemas SCADA y aplicaciones avanzadas de supervisión.
+ 
+\subsubsection{Interacción PLC-Sensores-Actuadores}
+El PLC recibe información proveniente de los sensores mediante sus módulos de entrada. Posteriormente procesa dicha información utilizando algoritmos de control y genera señales de salida destinadas a los actuadores. Este flujo continuo de información permite mantener las variables del proceso dentro de los valores deseados.
+ 
+\subsection{Actuadores Industriales}
+Los actuadores son dispositivos encargados de transformar señales eléctricas provenientes del sistema de control en acciones físicas sobre el proceso.
+ 
+\begin{table}[H]
+\centering
+\caption{Actuadores industriales comunes}
+\begin{tabular}{|p{4cm}|p{4cm}|p{5cm}|}
+\hline
+\textbf{Actuador} & \textbf{Señal de entrada} & \textbf{Acción realizada} \\
+\hline
+Válvula motorizada & 4-20 mA & Control de flujo \\
+\hline
+Motor DC & PWM o voltaje & Movimiento rotacional \\
+\hline
+Servomotor & PWM & Posicionamiento angular \\
+\hline
+Relé o contactor & 24 V DC & Conmutación de cargas \\
+\hline
+Resistencia calefactora & Voltaje AC & Generación de calor \\
+\hline
+\end{tabular}
+\end{table}
+ 
+\subsection{Interfaz Hombre-Máquina (HMI)}
+La Interfaz Hombre-Máquina (HMI) es el medio mediante el cual un operador interactúa con el sistema automatizado. Sus funciones principales son:
+ 
+\begin{enumerate}
+    \item Visualización de variables de proceso.
+    \item Configuración de parámetros.
+    \item Envío de comandos.
+    \item Gestión de alarmas.
+    \item Registro histórico de eventos.
+    \item Monitoreo en tiempo real.
+\end{enumerate}
+Las HMI permiten mejorar la supervisión, facilitar el diagnóstico de fallas y optimizar la operación de los procesos industriales.
+ 
+\subsection{Comunicaciones Industriales}
+Las comunicaciones industriales permiten el intercambio de información entre sensores, actuadores, PLC, HMI y sistemas de supervisión.
+ 
+\subsubsection{Estándares físicos de comunicación}
+Los estándares físicos definen las características eléctricas y mecánicas utilizadas para transmitir información.
+ 
+\begin{table}[H]
+\centering
+\caption{Estándares físicos utilizados en la industria}
+\begin{tabular}{|p{3cm}|p{4cm}|p{6cm}|}
+\hline
+\textbf{Estándar} & \textbf{Tipo} & \textbf{Aplicación} \\
+\hline
+RS-232 & Punto a punto & Equipos locales \\
+\hline
+RS-485 & Multipunto & Redes industriales MODBUS RTU \\
+\hline
+Ethernet & Red de alta velocidad & MODBUS TCP/IP y SCADA \\
+\hline
+USB & Comunicación local & Configuración y mantenimiento \\
+\hline
+\end{tabular}
+\end{table}
+ 
+\subsubsection{Protocolo MODBUS}
+MODBUS es uno de los protocolos de comunicación más utilizados en la automatización industrial debido a su simplicidad, interoperabilidad y amplio soporte por parte de fabricantes. Las principales variantes son:
+ 
+\begin{itemize}
+    \item MODBUS RTU.
+    \item MODBUS ASCII.
+    \item MODBUS TCP/IP.
+\end{itemize}
+MODBUS RTU utiliza generalmente el estándar físico RS-485, mientras que MODBUS TCP/IP emplea redes Ethernet industriales.
+ 
+\subsection{Aplicación en las Plantas de Laboratorio}
+Las plantas de laboratorio utilizadas durante las prácticas integran sensores, acondicionadores de señal, elementos de procesamiento, interfaces HMI, actuadores y sistemas de comunicación industrial. El análisis de estos componentes permite comprender la estructura general de un sistema de automatización industrial y verificar el flujo de información desde la adquisición de datos hasta la ejecución de acciones de control.
+ 
+La identificación de cada una de las etapas presentes en la planta contribuye al desarrollo de competencias relacionadas con la instrumentación, automatización y supervisión de procesos industriales, estableciendo una relación directa entre los conceptos teóricos y las aplicaciones reales de la industria. En la sección siguiente se describe, a manera de guía, cómo se desarrolló esta identificación sobre la planta de control de nivel utilizada en la práctica.
+ 
+\section{Desarrollo de la Práctica: Identificación y Análisis de los Elementos del Sistema}
+ 
+Con base en el procedimiento realizado sobre la planta de control de nivel, a continuación se describe el análisis efectuado para dar cumplimiento a cada uno de los objetivos específicos planteados, relacionando los conceptos del marco teórico con los elementos físicos reconocidos sobre el equipo.
+ 
+\subsection{Identificación de las etapas de acondicionamiento de señal}
+Sobre la planta se reconocieron tres señales analógicas de proceso —nivel (sensor ultrasónico), presión hidrostática (nivel indirecto) y caudal (flujómetro)— transmitidas en el estándar de \textbf{4--20 mA}. Estas señales de corriente ingresan al módulo analógico \textbf{2AI/2AO} acoplado al PLC MicroLogix 1100, el cual realiza la etapa de \textbf{conversión A/D}, transformando la corriente de campo en un valor digital proporcional que puede ser leído por el programa del controlador.
+ 
+En sentido inverso, el mismo módulo cumple la función de \textbf{conversión D/A}: a partir de la salida digital generada por el PLC (por ejemplo, la referencia de velocidad calculada por el algoritmo de control), el módulo genera una señal analógica de \textbf{0--10 V o 4--20 mA} que es enviada al variador de frecuencia ABB, encargado de regular la velocidad del motor de la bomba y, en consecuencia, el caudal de entrada al tanque.
+ 
+Adicionalmente, se identificaron señales digitales de tipo ON/OFF (sensores discretos de nivel máximo y mínimo, electroválvulas y balizas de estado), las cuales no requieren conversión A/D propiamente dicha, sino que son leídas o escritas directamente por los módulos digitales del PLC como niveles lógicos de 24 V DC o 220 V AC según el caso. Las etapas de amplificación, filtrado y aislamiento galvánico descritas en el marco teórico se encuentran integradas de forma interna en los transmisores de campo (sensor ultrasónico, sensor de presión y flujómetro) y en los propios módulos de entrada del PLC, los cuales incorporan optoacopladores y filtros pasivos para proteger la CPU frente a ruido eléctrico proveniente del variador de frecuencia y de los contactores del sistema.
+ 
+\subsection{Interacción entre el elemento de procesamiento (PLC) y los dispositivos de campo}
+El PLC \textbf{Allen-Bradley MicroLogix 1100} constituye el elemento de procesamiento central de la planta. Durante su ciclo de escaneo, el controlador:
+\begin{enumerate}
+    \item Lee las entradas analógicas (nivel, presión, caudal) y digitales (sensores discretos superior e inferior) provenientes de los dispositivos de campo.
+    \item Ejecuta la lógica de control programada (por ejemplo, arranque/parada de la bomba, apertura o cierre de electroválvulas y generación de la referencia de velocidad para el variador).
+    \item Actualiza sus salidas, accionando las electroválvulas, las balizas indicadoras y la referencia analógica enviada al variador ABB, el cual finalmente energiza el motor de 1 HP encargado del bombeo.
+\end{enumerate}
+Esta secuencia evidencia de forma práctica el ciclo de control descrito en el marco teórico (\textit{sensor $\rightarrow$ acondicionamiento $\rightarrow$ PLC $\rightarrow$ actuador $\rightarrow$ proceso}), cerrando el lazo sobre la variable de nivel del tanque.
+ 
+\subsection{Funcionamiento de la interfaz HMI y su rol en la supervisión}
+La \textbf{HMI ABB}, conectada al PLC mediante \textbf{Ethernet}, permite al operador visualizar en tiempo real las variables del proceso (nivel, caudal, temperatura), así como el estado de las electroválvulas, la baliza activa y la velocidad del variador de frecuencia. A través de esta interfaz es posible modificar parámetros de operación (como el punto de consigna o \textit{setpoint} de nivel) y observar las alarmas asociadas a condiciones de sobrellenado o vaciado del tanque, detectadas por los sensores discretos superior e inferior. De esta manera, la HMI cumple con las funciones de visualización, configuración, gestión de alarmas y monitoreo descritas en la teoría, sin intervenir directamente en la ejecución del algoritmo de control, tarea que permanece a cargo del PLC.
+ 
+\subsection{Verificación de los estándares de comunicación utilizados}
+Se verificó que la comunicación entre el PLC y la HMI se realiza mediante el estándar físico \textbf{Ethernet}, empleado igualmente para la programación y configuración del MicroLogix 1100 desde el software de ingeniería. Esta elección es coherente con lo descrito en el marco teórico, donde Ethernet se asocia a redes de alta velocidad utilizadas en aplicaciones \textbf{MODBUS TCP/IP} y sistemas SCADA. A diferencia de una red RS-485 (típica de instrumentos MODBUS RTU en campo), en esta planta la comunicación de los transmisores hacia el PLC se realiza de forma directa mediante señales analógicas de 4--20 mA mediante el módulo 2AI/2AO, mientras que el nivel de supervisión (PLC-HMI) es el que efectivamente emplea la red Ethernet.
+ 
+\section{Tabla de Componentes Identificados: Función dentro del Sistema}
+ 
+\begin{table}[H]
+\centering
+\caption{Componentes identificados en la planta de control de nivel y su función}
+\scriptsize
+\begin{tabular}{|p{2.8cm}|p{2.2cm}|p{2.3cm}|p{2.3cm}|p{3cm}|p{3.5cm}|}
+\hline
+\textbf{Componente} & \textbf{Clasificación} & \textbf{Señal} & \textbf{Alimentación} & \textbf{Variable Asociada} & \textbf{Función dentro del sistema} \\
+\hline
+Sensor ultrasónico de nivel & Sensor analógico & 4--20 mA & 24 VDC & Nivel & Mide continuamente la altura del líquido dentro del tanque y proporciona la variable principal para el control de nivel. \\
+\hline
+Sensor de presión hidrostática & Sensor analógico & 4--20 mA & 24 VDC & Presión/Nivel & Permite estimar indirectamente el nivel del líquido mediante la presión ejercida por la columna de agua. \\
+\hline
+Flujómetro & Sensor analógico & 4--20 mA & 24 VDC & Caudal & Determina el caudal de entrada o salida del sistema para evaluar el comportamiento dinámico del proceso. \\
+\hline
+Sensor discreto superior & Sensor digital & ON/OFF & 220 VAC & Nivel máximo & Detecta condiciones de sobrellenado y permite implementar protecciones de seguridad. \\
+\hline
+Sensor discreto inferior & Sensor digital & ON/OFF & 220 VAC & Nivel mínimo & Detecta condiciones de vaciado y protege la operación de la bomba. \\
+\hline
+PT100 & Sensor de temperatura & RTD & Controlador dedicado & Temperatura & Mide la temperatura del líquido con alta precisión. \\
+\hline
+Termopar & Sensor de temperatura & mV & Controlador dedicado & Temperatura & Permite medir temperatura utilizando el efecto termoeléctrico. \\
+\hline
+MicroLogix 1100 & PLC & E/S digitales y analógicas & 24 VDC & Control & Procesa las señales provenientes de los sensores y ejecuta la lógica de control programada. \\
+\hline
+Módulo analógico 2AI/2AO & Acondicionamiento e interfaz & 0--10 V / 4--20 mA & Desde PLC & Adquisición de datos & Convierte señales físicas en información procesable por el PLC y genera referencias analógicas para actuadores. \\
+\hline
+HMI & Supervisión & Ethernet & 24 VDC & Monitoreo & Permite visualizar variables, estados y alarmas del proceso. \\
+\hline
+Variador ABB & Actuador de potencia & Referencia analógica & 220 VAC & Caudal & Regula la velocidad del motor y por tanto el caudal suministrado al tanque. \\
+\hline
+Motor 1 HP & Actuador electromecánico & Potencia AC & Desde VFD & Bombeo & Genera el movimiento necesario para transportar el fluido dentro del sistema. \\
+\hline
+Electroválvula de entrada & Actuador & ON/OFF & 24 VDC & Flujo & Controla el ingreso de líquido al tanque. \\
+\hline
+Electroválvula de salida & Actuador & ON/OFF & 24 VDC & Flujo & Controla la descarga de líquido desde el tanque. \\
+\hline
+Baliza verde & Indicador visual & ON/OFF & 24 VDC & Estado & Indica condiciones normales de operación. \\
+\hline
+Baliza roja & Indicador visual & ON/OFF & 24 VDC & Alarma & Indica fallas o condiciones anormales del sistema. \\
+\hline
+Fuente de alimentación & Energía & 24 VDC & 110/220 VAC & Alimentación & Suministra energía a los dispositivos de instrumentación y control. \\
+\hline
+\end{tabular}
+\end{table}
+ 
+\section{Ficha Técnica de los Componentes Identificados}
+ 
+\begin{table}[H]
+\centering
+\caption{Ficha técnica: marca, modelo y características eléctricas de los componentes}
+\small
+\begin{tabular}{|p{3.5cm}|p{2.5cm}|p{3cm}|p{3cm}|p{3cm}|}
+\hline
+\textbf{Componente} & \textbf{Marca} & \textbf{Modelo} & \textbf{Tipo de señal} & \textbf{Alimentación} \\
+\hline
+Sensor ultrasónico de nivel & No identificado & No identificado & 4--20 mA & 24 V DC \\
+\hline
+Sensor de presión hidrostática & No identificado & No identificado & 4--20 mA & 24 V DC \\
+\hline
+Flujómetro & No identificado & No identificado & 4--20 mA & 24 V DC \\
+\hline
+Sensor discreto de nivel superior & No identificado & No identificado & Digital ON/OFF & 220 V AC \\
+\hline
+Sensor discreto de nivel inferior & No identificado & No identificado & Digital ON/OFF & 220 V AC \\
+\hline
+RTD PT100 & Allen-Bradley & Controlador dedicado & Resistencia variable & Según controlador \\
+\hline
+Termopar & Allen-Bradley & Controlador dedicado & mV & Según controlador \\
+\hline
+PLC & Allen-Bradley & MicroLogix 1100 & E/S digitales y analógicas & 24 V DC \\
+\hline
+Módulo analógico & Allen-Bradley & 2AI/2AO & 0--10 V o 4--20 mA & Desde PLC \\
+\hline
+Controlador de temperatura & Allen-Bradley & No identificado & Entrada RTD/TC & 24 V DC \\
+\hline
+HMI & ABB & No identificado & Ethernet & 24 V DC \\
+\hline
+Variador de frecuencia & ABB & No identificado & Referencia analógica & 220 V AC \\
+\hline
+Motor centrífugo & ABB & 1 HP & Potencia AC trifásica & Desde VFD \\
+\hline
+Electroválvula de llenado & No identificado & No identificado & Digital ON/OFF & 24 V DC \\
+\hline
+Electroválvula de descarga & No identificado & No identificado & Digital ON/OFF & 24 V DC \\
+\hline
+Lámpara piloto verde & No identificado & No identificado & Digital ON/OFF & 24 V DC \\
+\hline
+Lámpara piloto roja & No identificado & No identificado & Digital ON/OFF & 24 V DC \\
+\hline
+Calentador eléctrico (hipotético) & No implementado & No implementado & Analógica o digital & Variable \\
+\hline
+Fuente de alimentación & ABB & No identificado & 24 V DC & 110/220 V AC \\
+\hline
+\end{tabular}
+\end{table}
+ 
+\newpage
+\section{Análisis de Resultados}
+ 
+A partir de la información recopilada en las tablas anteriores y del desarrollo de la práctica descrito en la Sección 4, se observa que la planta de control de nivel reproduce, a escala didáctica, la arquitectura completa de un sistema de control industrial:
+ 
+\begin{itemize}
+    \item El \textbf{estándar de 4--20 mA} predomina en la transmisión de las variables analógicas de campo (nivel, presión y caudal), lo cual resulta coherente con su mayor inmunidad al ruido frente a variadores de frecuencia y contactores presentes en el tablero, en concordancia con lo expuesto en la Tabla 2.
+    \item El \textbf{módulo 2AI/2AO} actúa como el verdadero elemento de acondicionamiento e interfaz entre el mundo analógico de campo y el mundo digital del PLC, realizando de manera integrada las conversiones A/D y D/A analizadas en el marco teórico.
+    \item El \textbf{PLC MicroLogix 1100} concentra toda la lógica de decisión del sistema, mientras que la \textbf{HMI ABB} se limita a tareas de supervisión, configuración y visualización, sin participar en el cálculo del algoritmo de control, lo cual confirma la separación de responsabilidades entre el nivel de control y el nivel de supervisión propia de la pirámide de automatización.
+    \item La comunicación \textbf{Ethernet} entre el PLC y la HMI evidencia la migración de los sistemas de supervisión hacia redes de alta velocidad, en línea con la tendencia industrial hacia arquitecturas basadas en \textbf{MODBUS TCP/IP} y protocolos similares.
+    \item Los elementos de señalización (balizas) y las electroválvulas ON/OFF ilustran cómo, no todos los actuadores de una planta requieren una señal continua (4--20 mA o 0--10 V): en aplicaciones de todo/nada resulta suficiente una salida digital de 24 V DC o 220 V AC.
+\end{itemize}
+ 
+De esta manera, cada uno de los objetivos específicos planteados al inicio de la práctica fue verificado directamente sobre los componentes físicos de la planta, permitiendo consolidar la relación entre la teoría de instrumentación y comunicaciones industriales y su aplicación concreta en un proceso de control de nivel.
+ 
+\section{Conclusiones}
+\begin{enumerate}
+    \item Se identificaron los principales elementos que conforman un sistema de control industrial presentes en la planta de nivel, incluyendo sensores, actuadores, elementos de procesamiento, interfaces de supervisión y sistemas de comunicación.
+    \item Se verificó la presencia de señales analógicas estandarizadas de 4--20 mA utilizadas por el sensor ultrasónico de nivel, el sensor de presión y el flujómetro, las cuales permiten una transmisión robusta de información en entornos industriales.
+    \item Se observó la interacción entre el PLC Allen-Bradley MicroLogix 1100 y los dispositivos de campo, permitiendo la adquisición de variables de proceso y la ejecución de acciones de control sobre electroválvulas, indicadores luminosos y el variador de frecuencia.
+    \item Se identificó el uso de módulos analógicos configurables para corriente o voltaje, los cuales permiten adaptar las señales provenientes de los instrumentos industriales a los requerimientos del sistema de control.
+    \item Se verificó la utilización de una interfaz HMI para la supervisión y monitoreo de variables del proceso, facilitando la interacción entre el operador y la planta.
+    \item Se comprobó el empleo de comunicación mediante Ethernet para la programación del PLC y el intercambio de información con la interfaz HMI, evidenciando el uso de tecnologías de comunicación ampliamente utilizadas en sistemas industriales modernos.
+    \item La práctica permitió relacionar los conceptos teóricos de instrumentación, acondicionamiento de señal, control industrial y comunicaciones con una aplicación real de control de nivel, fortaleciendo la comprensión de la arquitectura de los sistemas automatizados industriales.
+\end{enumerate}
+
+\end{document}
