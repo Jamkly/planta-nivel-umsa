@@ -1,0 +1,71 @@
+% Marco teorico ETN-1000 - Laboratorio 6 (se incluye desde LABORATORIO6.tex)
+\subsubsection*{Arquitectura de tres capas}
+El sistema se organiza en tres capas: la de \emph{campo} (sensor, variador y PLC), la
+\emph{intermedia} o \emph{middleware} y la de \emph{datos} (PostgreSQL). El PLC no envía datos por
+iniciativa propia: ejecuta su ciclo de escaneo (lectura de entradas, ejecución del programa,
+actualización de salidas y comunicaciones) y deja los valores en su memoria. El middleware los
+consulta a intervalos regulares (\emph{polling}), los convierte a unidades de ingeniería, los
+empaqueta y los inserta en la base. Así el PLC no necesita conocer SQL y la base de datos no
+necesita conocer ningún protocolo industrial \cite{elmasri}.
+
+\subsubsection*{Acceso a la memoria del PLC: Modbus TCP y EtherNet/IP}
+Modbus TCP encapsula el protocolo Modbus en una conexión TCP (puerto 502). Los datos se organizan
+en registros de 16 bits y los registros de retención (\emph{holding registers}) se leen con la
+función~03, indicando la dirección inicial y la cantidad de registros. En esta planta el
+MicroLogix~1100 ya es maestro Modbus RTU hacia el variador por su Canal~0 (RS-485). Por su Canal~1
+Ethernet ofrece EtherNet/IP, servicio que ya se usó en los ensayos del Laboratorio~4 para leer
+el PLC \cite{ml1100um}. Por eso el middleware de este laboratorio consulta el PLC por EtherNet/IP,
+con la misma lógica de un nodo \emph{Modbus-Read}: dirección, cantidad de elementos y periodo.
+
+La memoria del MicroLogix está organizada en archivos de datos con direcciones fijas: entradas
+\texttt{I:}, salidas \texttt{O:}, enteros \texttt{N7:}, \texttt{N10:}, \texttt{N12:}, flotantes
+\texttt{F8:}, bits \texttt{B3:} y bloques PID. No existen \emph{tags} con nombre: se lee por
+dirección. La biblioteca \texttt{pycomm3} (clase \texttt{SLCDriver}) \cite{pycomm3} devuelve para
+cada dirección un objeto con valor, tipo y error, de modo que una lectura fallida se detecta.
+
+\subsubsection*{Conversión de cuentas a unidades de ingeniería}
+El módulo 1762-IF2OF2 entrega 3277 cuentas con 4~mA y 16\,384 con 20~mA \cite{if2of2}. El nivel se
+obtiene con la calibración del sensor ultrasónico del Laboratorio~4:
+\begin{equation}
+  I\,[\mathrm{mA}]=4+16\,\frac{N-3277}{16\,384-3277},\qquad
+  h\,[\mathrm{cm}]=\frac{I-3.415}{0.3788}.
+  \label{eq:bd_cal}
+\end{equation}
+La base de datos solo conoce unidades de ingeniería: sus límites se expresan en centímetros y
+hertz, de modo que la conversión debe hacerse en el middleware \emph{antes} de insertar.
+
+\subsubsection*{Paquetes JSON}
+Cada ciclo produce un objeto JSON con la marca de tiempo, la zona horaria, el modo de operación y
+la lista de lecturas (etiqueta, dirección, valor crudo, valor convertido, unidad y resultado de
+la inserción). Sirve de formato intermedio, de bitácora auditable (\texttt{paquetes\_\allowbreak json.log}) y
+de evidencia de que el empaquetado es correcto.
+
+\subsubsection*{Sentencias parametrizadas e inyección SQL}
+Los valores se pasan al controlador como parámetros (\texttt{\%s} en \texttt{psycopg2}
+\cite{psycopg2}) y no se concatenan en el texto de la sentencia. El servidor recibe cada dato con
+su tipo correcto, la sentencia se reutiliza y una cadena maliciosa no puede alterar la consulta
+(inyección SQL). La concatenación, en cambio, mezcla datos y código: un valor como
+\texttt{'; DROP TABLE ...} se interpretaría como parte de la sentencia.
+
+\subsubsection*{Transacciones, \emph{autocommit} y trigger \texttt{BEFORE INSERT}}
+Con \texttt{autocommit} cada fila se confirma sola, de modo que el rechazo de una lectura no
+deshace las demás del mismo paquete. En un trigger \texttt{BEFORE INSERT} por fila, devolver
+\texttt{NULL} descarta la fila sin generar error: el cliente lo observa como \texttt{INSERT 0 0}, es
+decir, \texttt{rowcount = 0}. Un \texttt{RAISE EXCEPTION} revertiría también la alarma registrada
+en \texttt{registro\_\allowbreak alertas}; por eso el trigger del Laboratorio~5 usa \texttt{NULL}
+\cite{postgresql}. El middleware debe tratar \texttt{rowcount = 0} como un resultado esperado y no
+como una falla del canal.
+
+\subsubsection*{Marcas de tiempo}
+\texttt{TIMESTAMPTZ} almacena el instante en UTC y lo muestra según la zona de la sesión. Bolivia
+usa UTC$-4$ todo el año, así que una hora mostrada con el sufijo \texttt{+00} equivale a la hora
+local más 4 horas \cite{postgresql}.
+
+\subsubsection*{Frecuencia de muestreo del middleware frente a $T_s$}
+El controlador del Laboratorio~6 se ejecuta en una STI con $T_s=1$~s y el proceso tiene una
+constante de tiempo dominante de 387~s (Ec.~\eqref{eq:G1034lab6}). El middleware solo \emph{registra}:
+no cierra ningún lazo. Con un periodo de 1~s toma cerca de 387 muestras por constante de tiempo,
+muy por encima de lo que exige el criterio de Nyquist. Un periodo de sondeo igual a $T_s$ capta una
+lectura por cada ejecución del controlador; como el sondeo no está sincronizado con la STI, algún
+valor puede repetirse u omitirse de forma ocasional. Un periodo mayor que $T_s$ perdería cambios
+rápidos de la consigna, y uno mucho menor saturaría la red del PLC sin aportar información nueva.

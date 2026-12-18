@@ -1,0 +1,68 @@
+% Desarrollo ETN-1000 - Laboratorio 6, tareas 39 y 41 (se incluye desde LABORATORIO6.tex)
+\tarea{39}{Auditoría de inserción}
+El archivo \texttt{auditoria\_\allowbreak lab6.sql} (en los anexos) reúne las consultas de auditoría.
+Son de solo lectura, salvo la prueba de latencia, que termina en \texttt{ROLLBACK} y no deja datos.
+Las dos consultas anteriores (duplicados y huecos) forman parte de ese archivo. La
+Tabla~\ref{tab:bd_audit} resume qué verifica cada una.
+\begin{table}[H]
+\centering
+\caption{Consultas de auditoría del archivo \texttt{auditoria\_\allowbreak lab6.sql}.}
+\label{tab:bd_audit}
+\small
+\begin{tabularx}{\linewidth}{@{}c l Y@{}}
+\toprule
+N.º & Consulta & Qué verifica y resultado esperado \\
+\midrule
+1 & Resumen por dispositivo y tipo & Filas, primera y última marca de tiempo, mínimo, promedio y máximo \\
+2 & Duplicados & Mismo dispositivo, tipo e instante repetidos: debe devolver 0 filas \\
+3 & Truncados o incompletos & Campos nulos o valores \texttt{NaN} e infinitos: debe devolver 0 filas \\
+4 & Periodo real & Intervalo entre muestras consecutivas: media cercana a 1~s y huecos mayores a 2~s \\
+5 & Tasa por minuto & Filas por minuto: cerca de 60 por variable \\
+6 & Alarmas & Lecturas descartadas por el trigger y alarmas generadas \\
+7 & Hora local & Marcas en UTC y en \texttt{America/La\_Paz} (UTC$-4$) para las capturas \\
+8 & Latencia con trigger & \texttt{EXPLAIN ANALYZE} dentro de una transacción con \texttt{ROLLBACK} \\
+11 & Cuadre & Filas de la ventana frente al campo \texttt{guardadas} de \texttt{resumen\_\allowbreak corrida.json} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+Las consultas 9 y 10 (índice de apoyo e índice único contra duplicados) quedan comentadas porque
+modifican el esquema compartido. Los resultados sobre una corrida larga están pendientes:
+\completar[Resultado de las consultas 1 a 6 y 11 sobre la corrida de 1 hora]
+
+\tarea{41}{Estabilidad del canal TCP y latencia}
+La Tabla~\ref{tab:bd_ping} reúne las dos pruebas de \texttt{ping} al PLC. La primera, por WiFi, perdió
+3 de 4 paquetes; la segunda no tuvo pérdidas.
+\begin{table}[H]
+\centering
+\caption{Prueba de \texttt{ping} al PLC (\texttt{192.168.1.30}).}
+\label{tab:bd_ping}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Prueba & Pérdidas & RTT mínimo [ms] & RTT medio [ms] & RTT máximo [ms] \\
+\midrule
+1 (WiFi) & 3 de 4 (75~\%) & 7 & 7 & 7 \\
+2 & 0 & 4 & 9 & 13 \\
+\bottomrule
+\end{tabular}
+\end{table}
+Al terminar, el middleware imprime un resumen y lo guarda en \texttt{resumen\_\allowbreak corrida.json}
+(ciclos, filas guardadas, bloqueadas por el trigger, errores de base, fallos del PLC y latencia media,
+percentil 95 y máxima del PLC y de la base). Con él se completa la Tabla~\ref{tab:bd_estab} tras una corrida
+de 1~hora.
+\begin{table}[H]
+\centering
+\caption{Estabilidad del canal en una corrida de 1~hora a $T=1$~s.}
+\label{tab:bd_estab}
+\begin{tabular}{@{}lc@{}}
+\toprule
+Magnitud & Valor \\
+\midrule
+Lecturas esperadas (3\,600 ciclos) & \completar \\
+Lecturas recibidas & \completar \\
+Lecturas fallidas & \completar \\
+Tasa de pérdida [\%] & \completar \\
+Latencia media del PLC [ms] & \completar \\
+Latencia media de escritura en la base [ms] & \completar \\
+\bottomrule
+\end{tabular}
+\end{table}

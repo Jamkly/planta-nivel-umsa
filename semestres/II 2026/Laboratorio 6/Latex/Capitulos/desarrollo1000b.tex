@@ -1,0 +1,117 @@
+% Desarrollo ETN-1000 - Laboratorio 6, tarea 37 (se incluye desde LABORATORIO6.tex)
+\textbf{Implementación realizada.} La guía admite Node-RED o Python; el middleware se programó en
+Python (\texttt{middleware\_\allowbreak telemetria\_\allowbreak lab6.py}, en los anexos). El ejemplo de
+Node-RED de arriba es orientativo y usa columnas genéricas. El esquema físico del Laboratorio~4
+guarda \textbf{una fila por variable} en \texttt{historico\_\allowbreak telemetria}
+(\texttt{time\_stamp}, \texttt{valor}, \texttt{tipo\_valor}, \texttt{dispositivos\_campo\_id\_disp}),
+de modo que el programa real inserta una fila por cada variable de la Tabla~\ref{tab:bd_mapeo}:
+\begin{lstlisting}[language=SQL]
+INSERT INTO historico_telemetria
+       (time_stamp, valor, tipo_valor, dispositivos_campo_id_disp)
+VALUES (%s, %s, %s, %s);
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\caption{Módulos del programa \texttt{middleware\_\allowbreak telemetria\_\allowbreak lab6.py}.}
+\label{tab:bd_modulos}
+\small
+\begin{tabularx}{\linewidth}{@{}l Y@{}}
+\toprule
+Módulo & Función \\
+\midrule
+Configuración & IP del PLC, periodo, zona horaria, conexión a la base (por variable de entorno), constantes de calibración e \texttt{id\_disp} \\
+Conversiones & \texttt{cuentas\_a\_nivel\_cm}, \texttt{mm\_a\_cm}, \texttt{identidad} \\
+Variables & Lista declarativa: dirección, conversión, etiqueta, \texttt{tipo\_valor}, \texttt{id\_disp} y si se inserta o solo se registra \\
+Lectura & \texttt{leer\_plc}: una sola petición con todas las direcciones; \texttt{--diagnostico}: lectura puntual sin tocar la base \\
+Persistencia & \texttt{INSERT} parametrizado, \texttt{autocommit}, conteo de \texttt{rowcount} y reconexión \\
+Medición y bitácora & Latencias, \texttt{paquetes\_\allowbreak json.log} y \texttt{resumen\_\allowbreak corrida.json} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=4.5mm,
+  bdcaja/.style={draw,rounded corners,align=center,minimum height=8mm,fill=blue!6,font=\small},
+  bdok/.style={bdcaja,fill=green!12}, bdmal/.style={bdcaja,fill=red!12},
+  bddec/.style={draw,diamond,aspect=2.6,align=center,fill=yellow!15,font=\small,inner sep=1pt},
+  bdfl/.style={-{Stealth},thick}]
+\node[bdcaja] (a) {Abrir PLC y base de datos; validar \texttt{id\_disp}};
+\node[bdcaja,below=of a] (b) {Leer direcciones del PLC (una petición)};
+\node[bddec,below=of b] (c) {¿Lectura correcta?};
+\node[bdcaja,below=of c] (d) {Convertir a unidades de ingeniería y armar el JSON};
+\node[bdcaja,below=of d] (e) {\texttt{INSERT} parametrizado por variable};
+\node[bddec,below=of e] (f) {¿\texttt{rowcount} = 1?};
+\node[bdok,below left=7mm and 6mm of f] (g) {\texttt{GUARDADA}};
+\node[bdmal,below right=7mm and 6mm of f] (h) {\texttt{BLOQUEADA\_POR\_TRIGGER}};
+\node[bdcaja,align=center] (i) at ($(g)!0.5!(h)+(0,-1.5)$) {Registrar paquete, medir latencias\\y esperar el resto del periodo};
+\node[bdmal,right=14mm of c] (x) {Contar fallo y reconectar;\\a los 5 seguidos: detener};
+\draw[bdfl] (a)--(b); \draw[bdfl] (b)--(c); \draw[bdfl] (c)--node[left]{sí}(d);
+\draw[bdfl] (d)--(e); \draw[bdfl] (e)--(f);
+\draw[bdfl] (f)-|node[above,pos=0.2]{sí}(g); \draw[bdfl] (f)-|node[above,pos=0.2]{no}(h);
+\draw[bdfl] (g)|-(i); \draw[bdfl] (h)|-(i);
+\draw[bdfl] (c)--node[above]{no}(x);
+\draw[bdfl] (x)|-(b);
+\end{tikzpicture}
+\caption{Diagrama de flujo del ciclo de adquisición e inserción. Tras esperar, el ciclo vuelve a la lectura.}
+\label{fig:bd_flujo}
+\end{figure}
+
+\textbf{Paquete JSON.} Cada ciclo arma un objeto como el siguiente (los valores de latencia son
+ilustrativos: el paquete de ejemplo se generó con un PLC simulado; el archivo completo
+\texttt{ejemplo\_\allowbreak paquete.json} está en los anexos):
+\begin{lstlisting}
+{ "id_paquete": 1,
+  "timestamp": "2026-12-16T15:48:29.904-04:00",  "zona_horaria": "America/La_Paz",
+  "modo": "PLC",  "plc_ip": "192.168.1.30",  "periodo_s": 1.0,
+  "latencia_plc_ms": 6.4,  "estado_planta": true,
+  "lecturas": [
+    { "tag": "LT-101", "variable": "nivel_cm", "direccion": "I:0.6",
+      "valor_crudo": 9712, "valor": 22.2818, "unidad": "cm", "tipo_valor": "PV",
+      "id_disp": 1, "resultado": "GUARDADA", "latencia_db_ms": 1.8 }, ... ] }
+\end{lstlisting}
+El campo \texttt{resultado} toma los valores \texttt{GUARDADA}, \texttt{BLOQUEADA\_\allowbreak POR\_\allowbreak TRIGGER},
+\texttt{ERROR\_DB}, \texttt{SOLO\_LOG} y \texttt{DESCARTADA\_\allowbreak NO\_\allowbreak NUMERICA}.
+
+\textbf{Manejo de errores y reconexión.} El programa no usa \emph{catch} de Node-RED: cada falla se
+detecta en el propio código y recibe una respuesta definida (Tabla~\ref{tab:bd_fallas}).
+\begin{table}[H]
+\centering
+\caption{Fallas previstas y respuesta del middleware.}
+\label{tab:bd_fallas}
+\small
+\begin{tabularx}{\linewidth}{@{}Y Y Y@{}}
+\toprule
+Falla & Cómo se detecta & Respuesta \\
+\midrule
+El trigger descarta la fila & \texttt{cur.rowcount == 0} & Marca \texttt{BLOQUEADA\_\allowbreak POR\_\allowbreak TRIGGER}, cuenta y continúa con las demás lecturas \\
+Lectura del PLC con error o sin valor & \texttt{tag.error} o \texttt{tag.value} nulo & Cuenta el fallo e intenta reabrir la conexión; con 5 seguidos se detiene (código de salida 2) \\
+Caída de PostgreSQL o pérdida de la conexión TCP & \texttt{psycopg2.Error} y \texttt{conn.closed} & Reconecta y reintenta la fila una vez; si falla, marca \texttt{ERROR\_DB} \\
+Valor no numérico (\texttt{NaN}, infinito) & \texttt{math.isfinite} & Marca \texttt{DESCARTADA\_\allowbreak NO\_\allowbreak NUMERICA} y no inserta \\
+\texttt{id\_disp} inexistente o etiqueta distinta & Validación al arrancar & No inicia y explica qué corregir \\
+Planta detenida lógicamente & \texttt{SELECT estado\_planta} cada 10 ciclos & Advierte en consola y en el JSON; no intenta rearmarla \\
+Interrupción con Ctrl+C & \texttt{KeyboardInterrupt} & Cierra PLC y base e imprime el resumen \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Ejecución.}
+\begin{lstlisting}
+py -m pip install pycomm3 psycopg2-binary tzdata
+$env:PGPASSWORD = "su_clave"
+py middleware_telemetria_lab6.py --diagnostico            # lee direcciones, no toca la BD
+py middleware_telemetria_lab6.py --modo SIMULADO --ciclos 30 --falla-cada 10
+py middleware_telemetria_lab6.py --modo PLC --periodo 1.0 # corrida real (Ctrl+C para detener)
+\end{lstlisting}
+En los scripts cortos de prueba la contraseña de PostgreSQL se escribió dentro del código para
+simplificar; esos archivos no deben subirse a un repositorio ni compartirse (en los anexos se
+reemplazó por \texttt{su\_clave}). El middleware final la recibe por la variable de entorno
+\texttt{PGPASSWORD}.
+
+\textbf{Duplicados.} La guía sugiere una restricción \texttt{UNIQUE} con \texttt{ON CONFLICT DO NOTHING}.
+El esquema del Laboratorio~4 no la tiene, y agregarla cambia el esquema compartido por el grupo; el índice
+único queda propuesto (comentado) en \texttt{auditoria\_\allowbreak lab6.sql}. Además,
+\texttt{ON CONFLICT DO NOTHING} también devuelve \texttt{rowcount = 0}, y el middleware no podría
+distinguir un duplicado de una fila bloqueada por el trigger. Por ahora los duplicados se detectan con
+las consultas de auditoría.

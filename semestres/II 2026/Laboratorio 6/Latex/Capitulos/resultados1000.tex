@@ -1,0 +1,148 @@
+% Resultados ETN-1000 - Laboratorio 6 (se incluye desde LABORATORIO6.tex)
+\textbf{Prueba 1: lectura en vivo del PLC.} Con \texttt{test\_plc.py} se leyó \texttt{I:0.6}
+variando la distancia al sensor ultrasónico. Se obtuvieron 3032, 15\,284 y 9712 cuentas, sin error de
+protocolo (\texttt{error = None}).
+\begin{figure}[H]
+\centering
+\figura[width=0.7\textwidth]{bd_lectura_plc.png}
+\caption{Lecturas de \texttt{I:0.6} a distintas distancias: 15\,284 y 9712 cuentas. La de 3032
+aparece en la Figura~\ref{fig:bd_rowcount0}.}
+\label{fig:bd_lectura}
+\end{figure}
+
+\textbf{Prueba 2: inserción directa y bloqueo por el trigger.} En la primera ejecución de
+\texttt{prueba\_insert\_plc.py} la lectura del PLC fue correcta (3032), pero PostgreSQL rechazó la
+conexión por autenticación: la contraseña del programa no coincidía con la del servidor. Corregida, el
+programa insertó la lectura y la consola mostró \texttt{Filas insertadas (rowcount): 0}
+(Figura~\ref{fig:bd_rowcount0}). En \texttt{historico\_\allowbreak telemetria} permaneció únicamente la
+fila anterior (\texttt{id\_lectura = 2}, valor 17.5; Figura~\ref{fig:bd_hist0}) y en
+\texttt{registro\_\allowbreak alertas} apareció una alarma \texttt{BADPV} activa y no reconocida con
+\texttt{valor\_detectado = 3032} (Figura~\ref{fig:bd_badpv}).
+\begin{figure}[H]
+\centering
+\figura[width=0.7\textwidth]{bd_insert_bloqueado.png}
+\caption{Lectura de 3032 y \texttt{rowcount = 0}: el trigger descartó la fila.}
+\label{fig:bd_rowcount0}
+\end{figure}
+\begin{figure}[H]
+\centering
+\figura[width=0.7\textwidth]{bd_historico_bloqueado.png}
+\caption{Tabla \texttt{historico\_\allowbreak telemetria}: no se agregó la fila de 3032.}
+\label{fig:bd_hist0}
+\end{figure}
+\begin{figure}[H]
+\centering
+\figura[width=0.85\textwidth]{bd_alertas_badpv.png}
+\caption{Tabla \texttt{registro\_\allowbreak alertas}: alarma \texttt{BADPV} con valor detectado 3032.}
+\label{fig:bd_badpv}
+\end{figure}
+
+\textbf{Interpretación.} Ese programa inserta el valor \emph{crudo} (3032) en la columna
+\texttt{valor}, que el trigger interpreta en centímetros. Como 3032~cm supera ampliamente el límite
+superior de señal válida (47.98~cm), lo clasifica como señal inválida (\texttt{BADPV}) y descarta la
+fila. La causa no es que 3032 esté por debajo de 3277 cuentas: el trigger no conoce cuentas, solo
+unidades de ingeniería. La prueba demuestra dos cosas: (i) la cadena PLC $\rightarrow$ Python
+$\rightarrow$ PostgreSQL $\rightarrow$ trigger funciona y el programa sobrevive a un
+\texttt{INSERT 0 0}; (ii) la conversión a centímetros debe hacerse en el middleware antes de insertar,
+que es lo que hace la versión final. Con la conversión, esa misma lectura equivale a 0.75~cm y se
+guarda (Tabla~\ref{tab:bd_cal3}).
+
+\textbf{Calibración.} El proyecto tiene tres calibraciones distintas del mismo sensor. La
+Tabla~\ref{tab:bd_cal3} muestra el nivel que resulta de la misma lectura cruda con cada una.
+\begin{table}[H]
+\centering
+\caption{Nivel calculado para la misma lectura cruda con cada calibración: Lab.~1,
+$I=0.393h+3.49$; Lab.~4, $I=0.3788h+3.415$; Lab.~5, $I=0.3279h+5.266$ (valores calculados, no medidos
+en la base).}
+\label{tab:bd_cal3}
+\small
+\begin{tabularx}{\linewidth}{@{}r r r r r Y@{}}
+\toprule
+Cuentas & $I$ [mA] & Lab.~1 & Lab.~4 & Lab.~5 & Resultado (calibración del Lab.~4) \\
+\midrule
+3032  & 3.70  & 0.54 cm & 0.75 cm & $-4.77$ cm & se guarda \\
+9712  & 11.85 & 21.29 cm & 22.28 cm & 20.10 cm & se guarda \\
+15284 & 18.66 & 38.59 cm & 40.24 cm & 40.84 cm & se bloquea (HH, $>33$~cm) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+La calibración del Laboratorio~5 se usó para derivar las bandas de señal inválida (\texttt{BADPV},
+$-5.08$ y 47.98~cm). Con ella, el tanque vacío ($\approx3.7$~mA) daría $-4.77$~cm y el trigger lo
+bloquearía por debajo del mínimo permitido ($-1$~cm); con la del Laboratorio~4 el mismo valor da
+0.75~cm y se guarda. La descripción de la planta de este informe usa otra conversión
+($h_u=(I-5.266)/0.3279$) y el ETN-1034 usa la del Laboratorio~4 (Ec.~\eqref{eq:hN}). Conviene
+unificar una sola calibración, verificada con cinta métrica, tanto en el middleware como en los
+límites del trigger. Mientras tanto el middleware usa la del Laboratorio~4 y las constantes están al
+inicio del código para cambiarlas en un solo lugar.
+
+\textbf{Prueba 3: inserción del nivel con conversión.} Con la versión final de
+\texttt{prueba\_insert\_plc.py} se ejecutó el programa 11 veces seguidas con el nivel cerca de
+12~cm. Las lecturas estuvieron entre 6500 y 6588 cuentas (7.93 a 8.04~mA), es decir, entre 11.93 y
+12.21~cm, y las 11 ejecuciones dieron \texttt{rowcount = 1} (Figura~\ref{fig:bd_sensor_ins}).
+\begin{figure}[H]
+\centering
+\figura[width=0.85\textwidth]{bd_sensor_insert.jpeg}
+\caption{Inserción del nivel: cuentas, mA y cm leídos de \texttt{I:0.6} y \texttt{rowcount = 1}.}
+\label{fig:bd_sensor_ins}
+\end{figure}
+
+\textbf{Prueba 4: lectura e inserción de la frecuencia del variador.} Se ubicó la frecuencia en
+\texttt{N10:11} y se comparó con la pantalla del PowerFlex~4M: con la pantalla en 24.4~Hz el script
+mostraba 24.5~Hz y, al bajar la frecuencia hasta 10.1~Hz, el valor pasó de 101 a 100 décimas. Después
+el script de inserción guardó la lectura en \texttt{historico\_\allowbreak telemetria} con el tag SC-101
+y \texttt{tipo\_valor = 'MV'}. Se ejecutó mientras la frecuencia subía de 3.7 a 22.3~Hz; en las 11
+ejecuciones cuya salida completa se ve en la Figura~\ref{fig:bd_var_ins} el resultado fue
+\texttt{rowcount = 1}.
+\begin{figure}[H]
+\centering
+\figura[width=0.85\textwidth]{bd_variador_insert.jpeg}
+\caption{Ejecución del script de inserción del variador: \texttt{N10:11} en décimas, frecuencia en Hz y
+\texttt{rowcount = 1}.}
+\label{fig:bd_var_ins}
+\end{figure}
+
+\textbf{Verificación en la base de datos.} Se consultó \texttt{historico\_\allowbreak telemetria} unida a
+\texttt{dispositivos\_\allowbreak campo} (consulta de los anexos). Las Figuras~\ref{fig:bd_sel_pv} y
+\ref{fig:bd_sel_mv} muestran 39 filas contiguas (\texttt{id\_lectura} de 10 a 48) con marcas de tiempo
+distintas y sin valores nulos:
+\begin{itemize}[itemsep=1pt]
+  \item \textbf{LT-101 (PV):} 21 filas (ids 10 a 30), con un nivel que sube de 1.03 a 11.98~cm. Las
+        ids 20 a 30 coinciden con los valores impresos en la Prueba~3.
+  \item \textbf{SC-101 (MV):} 18 filas (ids 31 a 48), de 3.7 a 24.8~Hz. Las primeras coinciden con los
+        valores impresos en la Prueba~4.
+\end{itemize}
+Las horas se muestran en UTC (sufijo \texttt{+00}); la hora local de Bolivia es la mostrada menos
+4~horas.
+\begin{figure}[H]
+\centering
+\figura[width=0.95\textwidth]{bd_historico_pv.jpeg}
+\caption{\texttt{SELECT} sobre \texttt{historico\_\allowbreak telemetria}: lecturas de LT-101 (PV).}
+\label{fig:bd_sel_pv}
+\end{figure}
+\begin{figure}[H]
+\centering
+\figura[width=0.95\textwidth]{bd_historico_mv.jpeg}
+\caption{\texttt{SELECT} sobre \texttt{historico\_\allowbreak telemetria}: lecturas de SC-101 (MV).}
+\label{fig:bd_sel_mv}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Resumen de las pruebas del middleware.}
+\label{tab:bd_resumen}
+\small
+\begin{tabularx}{\linewidth}{@{}c l l Y@{}}
+\toprule
+N.º & Prueba & Entrada & Resultado \\
+\midrule
+1 & Lectura de \texttt{I:0.6} & 3032, 9712 y 15\,284 cuentas & \texttt{error = None} en las tres \\
+2 & Inserción del valor crudo & 3032 (interpretado como 3032~cm) & \texttt{rowcount = 0}; alarma \texttt{BADPV} \\
+3 & Inserción del nivel convertido & 6500 a 6588 cuentas & 11 de 11 con \texttt{rowcount = 1}; 11.93 a 12.21~cm \\
+4 & Inserción de la frecuencia & \texttt{N10:11}, 37 a 223 & \texttt{rowcount = 1}; 18 filas de SC-101 en la base \\
+\bottomrule
+\end{tabularx}
+\end{table}
+Los resultados de la corrida larga (huecos, duplicados, tasa de pérdida y latencia) están en las
+tareas~39 y~41, pendientes de medir. Quedan por coordinar con ETN-902 y ETN-1034 la calibración única
+del nivel y la escala de la consigna, y por confirmar la dirección de la frecuencia con el Ladder
+final.

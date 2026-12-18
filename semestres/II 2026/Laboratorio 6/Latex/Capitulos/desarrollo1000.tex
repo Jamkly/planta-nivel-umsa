@@ -1,0 +1,254 @@
+% Desarrollo ETN-1000 - Laboratorio 6, tarea 36 (se incluye desde LABORATORIO6.tex)
+\textbf{Alcance.} El middleware es de \textbf{solo lectura} sobre el PLC: no escribe direcciones ni
+modifica el programa Ladder. La protección de la planta no depende de este programa: el trigger del
+Laboratorio~5 descarta datos peligrosos y cambia el estado lógico de la planta, pero no apaga equipos ni
+reemplaza las protecciones físicas. Los límites de seguridad se aplican en la base de datos (nivel
+de $-1$ a 33~cm, frecuencia de 0 a 40~Hz y corriente de 0 a 4~A, según el Laboratorio~5) y el
+middleware no los duplica. Las pruebas con fallas se hicieron con valores inyectados en la base o en
+modo \texttt{SIMULADO}; nunca se forzó la planta física a una condición peligrosa.
+
+%---------------------------------------------------------------------
+\subsubsection*{Arquitectura y conexión de red}
+La Figura~\ref{fig:bd_arq} muestra el recorrido de un dato desde el sensor hasta la base. La PC se
+conectó por WiFi a un router y el router al PLC MicroLogix~1100 (Canal~1, IP \texttt{192.168.1.30})
+con un cable Ethernet (Figura~\ref{fig:bd_red}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+  bdcaja/.style={draw,rounded corners,align=center,minimum height=8mm,fill=blue!6,font=\small},
+  bdok/.style={bdcaja,fill=green!12}, bdmal/.style={bdcaja,fill=red!12}, bdnar/.style={bdcaja,fill=orange!15},
+  bdfl/.style={-{Stealth},thick}]
+\node[bdcaja] (s) at (0,0) {Sensor LT-101\\4--20 mA};
+\node[bdcaja] (plc) at (4.3,0) {PLC MicroLogix 1100\\\texttt{192.168.1.30}};
+\node[bdnar] (mw) at (10.0,0) {Middleware Python\\(solo lectura)};
+\node[bdcaja] (trg) at (10.0,-2.4) {PostgreSQL\\trigger \texttt{BEFORE INSERT}};
+\node[bdok] (h) at (5.0,-4.6) {\texttt{historico\_telemetria}\\dato válido};
+\node[bdmal] (a) at (11.8,-4.6) {\texttt{registro\_alertas}\\alarma y planta = \texttt{FALSE}};
+\draw[bdfl] (s)--node[above,font=\scriptsize]{\texttt{I:1.0}}(plc);
+\draw[bdfl] (plc)--node[above,font=\scriptsize,align=center]{EtherNet/IP\\polling 1 s}(mw);
+\draw[bdfl] (mw)--node[right,font=\scriptsize]{JSON + INSERT}(trg);
+\draw[bdfl] (trg)--node[left,font=\scriptsize]{válido}(h);
+\draw[bdfl] (trg)--node[right,font=\scriptsize]{viola límite}(a);
+\end{tikzpicture}
+\caption{Flujo de un dato desde el sensor hasta la base de datos.}
+\label{fig:bd_arq}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\figura[width=0.6\textwidth]{bd_conexion_red.png}
+\caption{Conexión física: PC, router y PLC MicroLogix~1100 (fotografía del montaje).}
+\label{fig:bd_red}
+\end{figure}
+
+Se verificó la comunicación con \texttt{ping 192.168.1.30} (Figura~\ref{fig:bd_ping}). La primera
+prueba perdió 3 de 4 paquetes (75~\%), efecto del salto por WiFi; en una prueba posterior no hubo
+pérdidas y el tiempo de ida y vuelta fue de 4 a 13~ms (media 9~ms). Se recomienda conectar la PC por
+cable al router o directo al PLC, porque una red con pérdidas hace que \texttt{pycomm3} se demore o se
+desconecte.
+
+\begin{figure}[H]
+\centering
+\figura[width=0.6\textwidth]{bd_ping_primera_lectura.png}
+\caption{Primera prueba de \texttt{ping} al PLC (4 enviados, 1 recibido, 75~\% perdidos) y primer
+intento de lectura con direcciones supuestas (\texttt{N7:0} y \texttt{N7:1}), que dio 6549.9 y
+\texttt{0x0078}, valores sin relación con el variador.}
+\label{fig:bd_ping}
+\end{figure}
+
+%---------------------------------------------------------------------
+\subsubsection*{Método de adquisición}
+Se usó \emph{polling} de solo lectura por EtherNet/IP: un script en Python con \texttt{pycomm3}
+(clase \texttt{SLCDriver}) consulta las direcciones de la tabla de datos del PLC y obtiene valor y
+estado de error. El mismo mecanismo sirve para el sensor y para el variador, porque en ambos casos
+se lee un dato que el programa Ladder deja en su memoria.
+
+\textbf{Por qué no se leyó el puerto serial.} El Canal~0 del PLC (Modbus RTU maestro hacia el
+PowerFlex~4M) transmite por cobre y no pasa por la red Ethernet. Los bytes del UART son parte del
+firmware y no están mapeados a ningún archivo de datos (\texttt{N}, \texttt{B}, \texttt{I},
+\texttt{O}, \texttt{F}), así que ningún protocolo de red puede leerlos. Sí es legible por Ethernet el
+registro que el Ladder usa como origen de la comunicación con el variador (la frecuencia en décimas de
+Hz). Para ver los bytes reales en el cable habría que conectar un adaptador USB--RS-485 en paralelo y
+escuchar sin transmitir; no fue necesario en este laboratorio.
+
+%---------------------------------------------------------------------
+\subsubsection*{Tabla de direcciones}
+La Tabla~\ref{tab:bd_mapeo} resume las variables que captura el middleware. Con EtherNet/IP los
+registros se leen como enteros de 16 bits (cuentas y décimas de Hz), por lo que el factor de escala
+está en la columna \emph{Conversión} y no se multiplica por 100 como en el ejemplo de la guía.
+
+\begin{table}[H]
+\centering
+\caption{Variables capturadas por el middleware.}
+\label{tab:bd_mapeo}
+\small
+\begin{tabularx}{\linewidth}{@{}l l Y l c c@{}}
+\toprule
+Variable & Dirección & Conversión & Tag & \texttt{tipo\_\allowbreak valor} & \texttt{id\_\allowbreak disp} \\
+\midrule
+\texttt{nivel\_cm} & \texttt{I:0.6} (\texttt{I:1.0}) & cuentas $\rightarrow$ mA $\rightarrow$ cm, Ec.~\eqref{eq:bd_cal} & LT-101 & PV & 1 \\
+\texttt{consigna\_cm} & \texttt{N7:2} & igual que el nivel & LT-101 & SP & 1 \\
+\texttt{frecuencia\_\allowbreak cmd\_Hz} & \texttt{N10:11} (antes \texttt{N7:5}) & décimas de Hz $\div10$ & SC-101 & MV & \completar[id de SC-101] \\
+\texttt{altura\_plc\_cm} & \texttt{N7:0} & mm $\div10$ & LT-101 & PV & solo JSON \\
+\bottomrule
+\end{tabularx}
+\end{table}
+Los valores de \texttt{id\_disp} se confirman con
+\texttt{SELECT id\_disp,\allowbreak{} tag\_isa\allowbreak{} FROM\allowbreak{} dispositivos\_\allowbreak campo;}. El middleware lo comprueba al arrancar y
+se detiene si un identificador no existe o si su etiqueta no coincide.
+
+%---------------------------------------------------------------------
+\subsubsection*{Análisis del programa Ladder y hallazgos}
+El reporte de RSLogix~500 (proyecto \texttt{PRUEBAS PID GABS\_FINFIN\_BAK082}, 14 de diciembre de
+2026) describe un único archivo Ladder de 13 \emph{rungs}, un bloque PID (\texttt{PD9:0}) y la
+configuración de comunicaciones: Canal~0 como Modbus RTU maestro (19\,200 baudios, sin paridad) y
+Canal~1 Ethernet. El último tiempo de escaneo registrado (\texttt{S:35}) es de 26 unidades de
+100~$\mu$s, unos 2.6~ms, mucho menor que el periodo de lectura de 1~s. Ese reporte es anterior a
+la versión con la STI y el Modbus del ETN-1034; los hallazgos que afectan al middleware son:
+
+\begin{enumerate}[itemsep=1pt]
+  \item \textbf{Dos direcciones para el mismo sensor.} El Ladder usa \texttt{I:1.0} para el
+        ultrasónico y la prueba manual leyó \texttt{I:0.6}, con valores que cambian con la distancia.
+        El archivo \texttt{I1} tiene 12 elementos: \texttt{I:0.0}--\texttt{I:0.5} (unidad base) e
+        \texttt{I:1.0}--\texttt{I:1.5} (módulo analógico). Si se direcciona como secuencia lineal de
+        palabras, la palabra 6 coincide con \texttt{I:1.0}. El modo \texttt{--diagnostico} del
+        middleware lee ambas en el mismo instante; mientras tanto se usa la dirección ya verificada
+        (\texttt{I:0.6}).
+  \item \textbf{Dos escalas de nivel.} El PLC convierte con 3000--15\,168 cuentas $\rightarrow$
+        0--400~mm. Para 3040 cuentas el PLC obtiene $\approx1.3$~mm y el middleware, con la
+        Ec.~\eqref{eq:bd_cal}, 7.8~mm. Por eso \texttt{N7:0} se lee y se guarda en el JSON como
+        contraste, pero \textbf{no se inserta}: duplicar la variable de nivel contaminaría la serie.
+  \item \textbf{La consigna no usa la misma escala que la variable de proceso.} \texttt{N7:1}~=~120~mm
+        produce \texttt{N7:2}~=~7300 cuentas. En la escala de \texttt{N7:0} son 141~mm y con la
+        calibración del Laboratorio~4 son 14.5~cm. Como el PID compara cuentas con cuentas, la
+        consigna efectiva no es 12~cm. El middleware guarda la consigna leyendo \texttt{N7:2} y
+        convirtiéndola como el nivel. Es un punto a coordinar con ETN-902 y ETN-1034.
+  \item \textbf{La frecuencia es la ordenada, no la medida.} En la versión analizada \texttt{N7:5} es
+        la salida del PID escalada a Hz (variable manipulada); en el instante del reporte vale 40~Hz
+        con la salida del PID saturada (\texttt{N7:3}~=~15\,072~$>$~14\,940). Coincide con el límite
+        máximo de frecuencia del trigger (40~Hz): es el caso del límite exacto que quedó pendiente en
+        el Laboratorio~5. La frecuencia realmente aplicada se podría leer del variador por Modbus RTU
+        (Canal~0), cosa que este middleware no hace.
+\end{enumerate}
+
+%---------------------------------------------------------------------
+\subsubsection*{Sensor ultrasónico (nivel, PV)}
+\begin{enumerate}[itemsep=1pt]
+  \item \textbf{Lectura.} Con \texttt{test\_plc.py} se leyó \texttt{I:0.6} variando la distancia al
+        sensor y se verificó que las cuentas cambian con ella (3032, 9712 y 15\,284 cuentas;
+        Figura~\ref{fig:bd_lectura}).
+  \item \textbf{Conversión.} Cuentas $\rightarrow$ mA $\rightarrow$ cm con la Ec.~\eqref{eq:bd_cal}.
+  \item \textbf{Inserción.} \texttt{prueba\_insert\_plc.py} abre el PLC, lee \texttt{I:0.6},
+        convierte a centímetros y ejecuta un \texttt{INSERT} parametrizado en
+        \texttt{historico\_\allowbreak telemetria} con \texttt{tipo\_valor = 'PV'} e \texttt{id\_disp = 1}
+        (LT-101). La primera versión insertaba el valor crudo y el trigger lo descartó
+        (Prueba~2 de los resultados); la versión final convierte antes de insertar.
+  \item \textbf{Verificación.} Se compara el valor impreso por el script con el medido con cinta
+        métrica y con lo guardado en la tabla.
+\end{enumerate}
+
+%---------------------------------------------------------------------
+\subsubsection*{Variador de frecuencia (frecuencia, MV)}
+El Ladder fue modificado y la dirección de la frecuencia ya no era la del reporte anterior, por lo
+que primero hubo que ubicarla en la memoria del PLC:
+
+\begin{enumerate}[itemsep=1pt]
+  \item \textbf{Primer intento con direcciones supuestas.} Se leyeron \texttt{N7:0} y \texttt{N7:1},
+        que eran solo un ejemplo. Dieron 65\,499 (que con signo es $-37$) y 120 (Figura~\ref{fig:bd_ping}).
+        Hubo que buscar las direcciones reales.
+  \item \textbf{Error de rango.} Al pedir \texttt{N7:0\{60\}} (60 palabras) el PLC respondió
+        \emph{Illegal Command or Format, Address may not exist or not enough elements in data file}:
+        el archivo \texttt{N7} no tiene 60 elementos. El script se desconectaba y reconectaba en
+        bucle (Figura~\ref{fig:bd_rango}).
+  \item \textbf{Detección del tamaño de los archivos.} El script prueba elemento por elemento y lista
+        el tamaño de cada archivo: \texttt{N7}, 18; \texttt{N10}, 35; \texttt{N12}, 10; \texttt{F8}, 9;
+        y \texttt{B3}, 2 elementos (Figura~\ref{fig:bd_scan}).
+  \item \textbf{Monitoreo de cambios.} Con esos tamaños, el script lee los archivos completos cada
+        0.3~s e imprime solo las palabras que cambian. Variaron juntas \texttt{N10:2},
+        \texttt{N10:3}, \texttt{N10:11}, \texttt{N10:12}, \texttt{N12:2} y \texttt{F8:7} (243
+        $\rightarrow$ 245 $\rightarrow$ 246, es decir, 24.3 a 24.6~Hz en décimas), además de
+        \texttt{N12:0}, \texttt{N12:1}, \texttt{B3:1} y \texttt{N10:22}, que tienen otro
+        comportamiento (Figura~\ref{fig:bd_cambios}).
+  \item \textbf{Identificación contra la pantalla del variador.} Se comparó con el display del
+        PowerFlex~4M (Figura~\ref{fig:bd_pantalla}): mostraba 24.4~Hz y, al bajar la frecuencia hasta 10.1~Hz, el script mostró
+        \texttt{N10:11} y \texttt{N10:12} pasando de 101 a 100 (Figura~\ref{fig:bd_n1011}). Esto
+        confirma que \texttt{N10:11} es la frecuencia en \textbf{décimas de Hz}; \texttt{N10:12} es una
+        copia. Es coherente con el ETN-1034, donde la STI escribe la consigna $u$ en
+        \texttt{N10:12}$\,=10\,u$.
+  \item \textbf{Lectura puntual.} Un script lee \texttt{N10:11} una sola vez y muestra, por ejemplo,
+        \texttt{frecuencia del variador: 10.0[hz]}.
+  \item \textbf{Registro del variador en la base.} El variador no existía en los datos maestros, así
+        que se agregó como \texttt{SC-101} (tipo \texttt{ACTUADOR}) en \texttt{dispositivos\_\allowbreak campo}
+        y \texttt{actuadores}:
+\begin{lstlisting}[language=SQL]
+INSERT INTO dispositivos_campo
+  (tag_isa, nombre_disp, estado_disp, fabricante, codigo, unidad, tipo_disp, planta_id_planta)
+VALUES ('SC-101','Variador de Frecuencia','OPERATIVO','Allen-Bradley','PowerFlex 4M','Hz','ACTUADOR',1);
+INSERT INTO actuadores (dispositivos_campo_id_disp, tiempo_funcionamiento, estado_accionamiento)
+SELECT id_disp, 0, 0 FROM dispositivos_campo WHERE tag_isa = 'SC-101';
+\end{lstlisting}
+  \item \textbf{Inserción.} \texttt{insert\_variador.py} busca el \texttt{id\_disp} por el tag
+        \texttt{SC-101}, lee \texttt{N10:11}, divide entre 10 e inserta con \texttt{tipo\_valor = 'MV'}.
+  \item \textbf{Verificación en la base.} Se consultó \texttt{historico\_\allowbreak telemetria} unida a
+        \texttt{dispositivos\_\allowbreak campo} para ver las lecturas de ambos dispositivos (Anexos).
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\figura[width=0.6\textwidth]{bd_variador_pantalla.png}
+\caption{Pantalla del PowerFlex~4M mostrando la frecuencia (fotografía).}
+\label{fig:bd_pantalla}
+\end{figure}
+\begin{figure}[H]
+\centering
+\figura[width=0.85\textwidth]{bd_error_rango.png}
+\caption{Error de rango al pedir 60 elementos de \texttt{N7}: el script se reconecta en bucle.}
+\label{fig:bd_rango}
+\end{figure}
+\begin{figure}[H]
+\centering
+\figura[width=0.85\textwidth]{bd_scan_archivos.png}
+\caption{Detección de archivos del PLC: \texttt{N7}, \texttt{N10}, \texttt{N12}, \texttt{F8} y \texttt{B3}.}
+\label{fig:bd_scan}
+\end{figure}
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\centering
+\figura[width=\textwidth]{bd_scan_cambios1.png}
+\caption{Cambio de 24.3 a 24.6~Hz.}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\centering
+\figura[width=\textwidth]{bd_scan_cambios2.png}
+\caption{Cambio de 24.6 a 24.5~Hz.}
+\end{subfigure}
+\caption{Palabras que cambian al variar la frecuencia: \texttt{N10:2}, \texttt{N10:3},
+\texttt{N10:11}, \texttt{N10:12} y \texttt{F8:7}.}
+\label{fig:bd_cambios}
+\end{figure}
+\begin{figure}[H]
+\centering
+\figura[width=0.75\textwidth]{bd_cambio_n10_11.png}
+\caption{\texttt{N10:11} y \texttt{N10:12} pasan de 101 a 100 décimas de Hz (10.1 a 10.0~Hz).}
+\label{fig:bd_n1011}
+\end{figure}
+
+\textbf{Alcance del dato.} \texttt{N10:11} es la frecuencia \emph{ordenada} por el PLC, no la que
+entrega realmente el variador (parámetro d001), que la sigue con una rampa. Por eso puede diferir
+0.1~Hz de la pantalla. Además, la dirección corresponde a la versión modificada del programa: en el
+reporte anterior la frecuencia estaba en \texttt{N7:5}. Conviene regenerar el reporte de RSLogix~500
+con el Ladder actual.
+
+%---------------------------------------------------------------------
+\subsubsection*{Periodo de sondeo}
+Se eligió un periodo de \textbf{1~s}, por cuatro razones:
+\begin{itemize}[itemsep=1pt]
+  \item Es igual al periodo de la STI del controlador ($T_s=1$~s, Tabla~\ref{tab:Ts1034}) y al del
+        registrador \texttt{registro\_lazo.py} del ETN-1034, que lee el PLC cada segundo.
+  \item Es muy superior al tiempo de escaneo del PLC ($\approx2.6$~ms) y a la latencia de red medida
+        (9~ms de media), así que no satura la red del PLC.
+  \item Se pide una sola petición por ciclo con todas las direcciones, en lugar de una por variable.
+  \item Da $\approx387$ muestras por constante de tiempo de la planta.
+\end{itemize}
+El middleware espera el resto del periodo después de cada ciclo, de modo que un ciclo lento no se
+acumula en los siguientes.

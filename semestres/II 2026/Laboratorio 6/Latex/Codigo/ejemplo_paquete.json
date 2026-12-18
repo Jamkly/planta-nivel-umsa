@@ -1,0 +1,61 @@
+{
+  "_nota": "Paquete de ejemplo para documentar el formato (generado con un PLC simulado); los valores de latencia son ilustrativos.",
+  "id_paquete": 1,
+  "timestamp": "2026-12-16T15:48:29.904000-04:00",
+  "zona_horaria": "America/La_Paz",
+  "modo": "PLC",
+  "plc_ip": "192.168.1.30",
+  "periodo_s": 0.02,
+  "latencia_plc_ms": 0.012,
+  "estado_planta": true,
+  "lecturas": [
+    {
+      "tag": "LT-101",
+      "variable": "nivel_cm",
+      "direccion": "I:0.6",
+      "valor_crudo": 9712,
+      "valor": 22.2818,
+      "unidad": "cm",
+      "tipo_valor": "PV",
+      "id_disp": 1,
+      "resultado": "GUARDADA",
+      "latencia_db_ms": 0.002
+    },
+    {
+      "tag": "LT-101",
+      "variable": "altura_plc_cm",
+      "direccion": "N7:0",
+      "valor_crudo": 222,
+      "valor": 22.2,
+      "unidad": "cm",
+      "tipo_valor": "PV",
+      "id_disp": 1,
+      "resultado": "SOLO_LOG",
+      "latencia_db_ms": null
+    },
+    {
+      "tag": "LT-101",
+      "variable": "consigna_cm",
+      "direccion": "N7:2",
+      "valor_crudo": 7300,
+      "valor": 14.5089,
+      "unidad": "cm",
+      "tipo_valor": "SP",
+      "id_disp": 1,
+      "resultado": "GUARDADA",
+      "latencia_db_ms": 0.001
+    },
+    {
+      "tag": "SC-101",
+      "variable": "frecuencia_cmd_Hz",
+      "direccion": "N7:5",
+      "valor_crudo": 26,
+      "valor": 26.0,
+      "unidad": "Hz",
+      "tipo_valor": "MV",
+      "id_disp": 2,
+      "resultado": "GUARDADA",
+      "latencia_db_ms": 0.001
+    }
+  ]
+}
