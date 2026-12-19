@@ -3,12 +3,7 @@
  Obtener el modelo de la \planta{}, tanto empírico (función de transferencia) como analítico (espacio de estados), y estructurar físicamente la base de datos que guardará su telemetría.
 
 \subsection{Sistemas de Control II (ETN-902)}
-% \begin{guia}
-% Copie los objetivos de la guía (mención Control Automático) y conviértalos en objetivos
-% \emph{medibles} para su planta: diga qué método usará y con qué criterio va a aceptar el modelo.
-% \end{guia}
-
-\textbf{Objetivo de la materia.} Obtener experimentalmente la función de transferencia en tiempo
+% \textbf{Objetivo de la materia.} Obtener experimentalmente la función de transferencia en tiempo
 continuo de la \planta{} mediante ensayos estímulo--respuesta en lazo abierto.
 
 \textbf{Objetivos específicos.}
@@ -53,14 +48,7 @@ en PostgreSQL para guardar la telemetría de la \planta.
 
 %=====================================================================
 \section{Alcance y seguridad}
-% \begin{guia}
-% La guía \textbf{prohíbe} aplicar a los actuadores escalones manuales de magnitud
-% desproporcionada. Describa los límites que usó (frecuencia máxima, corriente máxima del motor,
-% nivel máximo antes de que desborde) y cómo el auxiliar aprobó la señal antes del encendido
-% (tarea~9 de la guía). Todos los ensayos son en \textbf{lazo abierto}.
-% \end{guia}
-
-%=====================================================================
+% %=====================================================================
 
 
 El presente trabajo comprende la identificación experimental de la función de
@@ -114,18 +102,7 @@ Por ello se adoptó el sensor ultrasónico como medición principal.
 %=====================================================================
 \section{Marco teórico}
 \subsection{Sistemas de Control II (ETN-902)}
-% \begin{guia}
-% Explique brevemente, sin copiar libros enteros:
-% \begin{itemize}[itemsep=1pt]
-%   \item Identificación por caja negra frente a modelado fenomenológico.
-%   \item La curva de reacción del proceso y el modelo de primer orden con tiempo muerto (FOPDT):
-%         $G(s)=\dfrac{K e^{-t_d s}}{\tau s+1}$.
-%   \item El método de Smith (instantes al 28.3~\% y al 63.2~\%) y el de Sundaresan--Krishnaswamy
-%         (instantes al 35.3~\% y al 85.3~\%), con sus fórmulas.
-%   \item Los índices de ajuste: RMSE y $\mathrm{FIT}=100\left(1-\frac{\|y-\hat y\|}{\|y-\bar y\|}\right)$~\%.
-% \end{itemize}
-% \end{guia}
-\textbf{Identificación por caja negra y modelado fenomenológico.} La identificación por
+% \textbf{Identificación por caja negra y modelado fenomenológico.} La identificación por
 \emph{caja negra} obtiene un modelo solo a partir de la relación entrada--salida medida, sin
 usar las leyes físicas de la planta. Es rápida y no requiere conocer los parámetros
 constructivos, pero el modelo es válido únicamente en las condiciones del ensayo. El modelado
@@ -184,13 +161,7 @@ modelos sobre un mismo ensayo se busca minimizar el RMSE y maximizar el FIT.
 %=====================================================================
 
 \subsection{Aplicación de Técnicas de Control (ETN-1034)}
-% \begin{guia}
-% Repase: la representación en espacio de estados; qué es un estado (la memoria del sistema,
-% asociada a un elemento que almacena energía); los puntos de equilibrio; la linealización por
-% serie de Taylor (jacobianos); y las leyes físicas que usará (conservación de masa, Torricelli,
-% leyes de afinidad de bombas, segunda ley de Newton para rotación).
-% \end{guia}
-%=====================================================================
+% %=====================================================================
 
 
 \subsubsection{Modelado fenomenológico}
@@ -378,19 +349,7 @@ PostgreSQL ofrece dos tipos principales para el almacenamiento de marcas de tiem
 \parteasignatura{ETN-902}{Sistemas de Control II}
 \section{Desarrollo}
 \tarea{1}{Prueba de estímulo--respuesta}
-% \begin{guia}
-% \begin{enumerate}[itemsep=1pt]
-%   \item Deje la planta en reposo y en una condición inicial conocida (por ejemplo, el tanque vacío
-%         y la válvula de descarga con una apertura fija y anotada).
-%   \item Elija la amplitud del escalón $\Delta u$: debe ser lo bastante grande para que la respuesta
-%         supere el ruido del sensor, pero sin llegar a desbordes ni a la corriente máxima del motor.
-%   \item Mantenga el escalón hasta que la salida llegue a régimen permanente (en la práctica,
-%         unas 4 constantes de tiempo).
-%   \item Repita el ensayo al menos dos veces para comprobar que se reproduce.
-% \end{enumerate}
-% Registre las condiciones de cada ensayo en la tabla.
-% \end{guia}
-% \begin{ejemplo}
+% % \begin{ejemplo}
 % Ensayo \texttt{121610}: escalón de 0 a 25~Hz en el variador con la válvula de descarga abierta.
 % El nivel subió de $-0.15$ a $17.55$~cm en unos 900~s y la corriente se mantuvo en $\approx2.1$~A.
 % A frecuencias de 30~Hz o más, el nivel se satura en $\approx20.5$~cm. Esos ensayos no sirven
@@ -440,13 +399,7 @@ es una extrapolación por encima de ese techo y debe tomarse con cautela. Por es
 se limitaron a 24, 26 y 28~Hz.
 
 \tarea{2}{Captura de datos de la planta}
-% \begin{guia}
-% Use el software de interfaz local (o un osciloscopio) para registrar $y(t)$ y $u(t)$, y
-% exporte a CSV al menos estas columnas: \texttt{tiempo, entrada, salida}. Indique el periodo de
-% adquisición. Grafique la curva de reacción con los ejes rotulados y sus unidades, y marque el
-% instante del escalón. El CSV crudo es el \textbf{entregable 14}.
-% \end{guia}
-La telemetría se registró con el programa \texttt{mapa\_equilibrio.py} en su modo de escalones
+% La telemetría se registró con el programa \texttt{mapa\_equilibrio.py} en su modo de escalones
 (\texttt{ESCALONES\_DESDE\_0.bat}), que lee el PLC MicroLogix~1100 por EtherNet/IP y el variador
 PowerFlex~4M por Modbus RTU en el mismo ciclo; el intervalo medio entre muestras fue de 1.04~s.
 Cada ensayo genera un CSV con las columnas \texttt{t\_s} (tiempo desde el escalón),
@@ -826,19 +779,7 @@ t h
 \end{figure}
 
 \tarea{3}{Identificación clásica (Smith / Sundaresan)}
-% \begin{guia}
-% \begin{enumerate}[itemsep=1pt]
-%   \item Calcule la ganancia $K=\dfrac{\Delta y}{\Delta u}=\dfrac{y_\infty-y_0}{u_f-u_0}$.
-%   \item Normalice la respuesta y busque los instantes en que alcanza cada porcentaje (medidos desde el escalón).
-%   \item \textbf{Smith:} $\tau = 1.5\,(t_{63.2}-t_{28.3})$, $t_d = t_{63.2}-\tau$.
-%   \item \textbf{Sundaresan:} $\tau = 0.67\,(t_{85.3}-t_{35.3})$, $t_d = 1.3\,t_{35.3}-0.29\,t_{85.3}$.
-%   \item Simule los dos modelos con la misma entrada, superpóngalos a los datos y calcule el RMSE y el FIT.
-%         Elija el mejor y justifique la elección.
-% \end{enumerate}
-% Si $t_d$ sale \emph{negativo}, la curva no tiene un tiempo muerto apreciable y se toma $t_d=0$.
-% Coméntelo en el informe.
-% \end{guia}
-% \begin{ejemplo}
+% % \begin{ejemplo}
 % Con el ensayo \texttt{121610} (escalón de 25~Hz):
 % $K = 17.70/25 = 0.708$~cm/Hz; $t_{28.3}=88$~s, $t_{35.3}=119$~s, $t_{63.2}=292$~s, $t_{85.3}=516$~s.
 % \begin{itemize}[itemsep=0pt]
@@ -1078,24 +1019,7 @@ esa suposición y corrige ese ensayo.
 \parteasignatura{ETN-1034}{Aplicación de Técnicas de Control}
 \section{Desarrollo}
 \tarea{4}{Ecuaciones de estado analíticas}
-% \begin{guia}
-% \begin{enumerate}[itemsep=1pt]
-%   \item Enumere las \textbf{hipótesis} del modelo: fluido incompresible, sección constante, inercia
-%         del agua en la tubería despreciable, etc.
-%   \item Escriba la ley física de cada elemento:
-%   \begin{itemize}[itemsep=0pt]
-%     \item Tanque (balance de masa): $A_t\,\dot h = Q_{in}-Q_{out}$.
-%     \item Descarga (Torricelli): $Q_{out}=C_d a_o\sqrt{2g(h+H)}$.
-%     \item Bomba centrífuga (afinidad): $Q_{in}\propto n$, $T_b\propto n^2$.
-%     \item Motor (torque e inercia): $J\dot\omega = T_e - T_b - b\,\omega$.
-%   \end{itemize}
-%   \item Combine las leyes en la forma $\dot x = F(x,u)$, $y=g(x)$.
-%   \item Calcule los puntos de equilibrio ($\dot x=0$).
-%   \item Obtenga los parámetros con los datos (descarga libre, ensayos con la válvula cerrada,
-%         rampa del variador) y valide el modelo no lineal simulándolo.
-% \end{enumerate}
-% \end{guia}
-% \begin{ejemplo}
+% % \begin{ejemplo}
 % Modelo obtenido para la planta de nivel con $x=[\,h\;\;f_m\,]^T$ y $u=f_{ref}$:
 % \[
 % \dot x_1 = k_f x_2 + k_0 - c\sqrt{x_1+H},\qquad \dot x_2 = \tfrac{1}{\tau_a}(u-x_2),
@@ -1107,23 +1031,7 @@ esa suposición y corrige ese ensayo.
 El desarrollo de las tareas~4 y~5 se presenta a continuación de las indicaciones de la tarea~5.
 
 \tarea{5}{Obtención de matrices}
-% \begin{guia}
-% \begin{enumerate}[itemsep=1pt]
-%   \item Defina las variables de desviación $\delta x=x-\bar x$, $\delta u=u-\bar u$.
-%   \item Calcule los jacobianos $A=\partial F/\partial x$, $B=\partial F/\partial u$,
-%         $C=\partial g/\partial x$, $D=\partial g/\partial u$, primero en forma simbólica y luego
-%         evaluados en el punto de operación.
-%   \item \textbf{Defina explícitamente el significado físico de cada componente de $x(t)$}
-%         (lo pide la guía). Use una tabla con: estado, magnitud, unidad, energía que almacena y
-%         sensor que lo mide.
-%   \item Explique el significado de cada elemento de $A$ y $B$ (por ejemplo, $a_{11}<0$ es la
-%         autorregulación del tanque).
-%   \item Compare el modelo lineal con el no lineal ante escalones pequeños y grandes.
-% \end{enumerate}
-% El docente audita en persona la consistencia de las matrices (tarea~11), así que debe poder
-% derivarlas a mano.
-% \end{guia}
-% \begin{ejemplo}
+% % \begin{ejemplo}
 % Matrices en el punto $\bar u=25$~Hz, $\bar h=18.2$~cm:
 % \[
 % A=\begin{bmatrix}-0.002393 & 0.008446\\ 0 & -0.5647\end{bmatrix},\;
@@ -1357,13 +1265,6 @@ la Fase~3. Con la Tabla~\ref{tab:Avar} se obtienen en cualquier otro punto de la
 \parteasignatura{ETN-1000}{Bases de Datos}
 \section{Desarrollo}
 \subsection{Diccionario de datos}
-\begin{guia}
-Parta del modelo lógico \textbf{aprobado en la Fase~1}; no invente uno nuevo. Para cada tabla,
-indique: columna, tipo, tamaño, PK/FK, NOT NULL, valor por defecto y descripción. Incluya el
-diagrama entidad--relación físico exportado de la herramienta CASE. Las columnas de telemetría
-deben corresponder a las variables reales de la planta (vea el CSV de ejemplo en la descripción de la planta).
-\end{guia}
-
 \begingroup
 \footnotesize
 \setlength{\tabcolsep}{3pt}
@@ -1528,13 +1429,6 @@ Columna / atributo & Tipo PostgreSQL & Restricción / Default & Descripción SCA
 
 
 \tarea{6}{Generación de scripts físicos (DDL)}
-\begin{guia}
-Cree el archivo \texttt{estructura\_telemetria.sql}. Debe contener:
-(a) \texttt{CREATE DATABASE}; (b) un \texttt{CREATE TABLE} por cada entidad, en el orden correcto
-(primero las tablas padre); y (c) comentarios que expliquen cada tabla. Si el script lo generó la
-herramienta CASE, revíselo y límpielo a mano. Explique en el informe cada decisión de tipo de dato;
-por ejemplo, por qué el nivel es \texttt{FLOAT} y el valor crudo del ADC es \texttt{INTEGER}.
-\end{guia}
 A partir del modelo lógico relacional normalizado en Tercera Forma Normal (3FN), se generó y depuró manualmente el archivo ejecutable \texttt{estructura\_telemetria.sql} para PostgreSQL~16. El script organiza la creación de las 9 tablas en estricto orden jerárquico: primero las entidades padre independientes (\texttt{operadores}, \texttt{planta}), luego las entidades intermedias y de instrumentación (\texttt{manipulada}, \texttt{dispositivos\_campo}), seguidas por las subentidades de especialización 1:1 (\texttt{sensores}, \texttt{actuadores}) y finalmente las tablas transaccionales de alta frecuencia (\texttt{historico\_telemetria}, \texttt{registro\_alertas}, \texttt{establecen}).
 
 \paragraph{Justificación técnica de los tipos de datos elegidos.}
@@ -1590,19 +1484,6 @@ CREATE INDEX idx_historico_disp_time
 \end{lstlisting}
 
 \tarea{7}{Configuración de integridad referencial}
-\begin{guia}
-Cada relación del modelo debe implementarse con \texttt{FOREIGN KEY} y las reglas
-\texttt{ON DELETE RESTRICT ON UPDATE CASCADE}. En el informe:
-\begin{itemize}[itemsep=0pt]
-  \item Haga una tabla de relaciones: tabla hija, columna FK, tabla padre y acciones.
-  \item \textbf{Demuestre} con capturas que RESTRICT funciona: intente borrar una planta que
-        tiene ensayos y muestre el error. Demuestre también CASCADE: cambie una PK y muestre que
-        el cambio se propaga.
-  \item Justifique por qué RESTRICT es la opción correcta para datos históricos (no se deben
-        perder registros experimentales).
-\end{itemize}
-\end{guia}
-
 Para garantizar la consistencia relacional entre las entidades maestras y las tablas transaccionales de telemetría, todas las llaves foráneas del esquema \texttt{plantanivel} fueron configuradas explícitamente mediante restricciones \texttt{FOREIGN KEY} con las reglas operativas \texttt{ON DELETE RESTRICT} y \texttt{ON UPDATE CASCADE} (Cuadro~\ref{tab:integridad_fk}).
 
 \begin{table}[H]
@@ -1663,14 +1544,6 @@ Finalmente, para no cambiar los datos y recuperar el estado inicial de la base d
 \end{figure}
 
 \tarea{8}{Entrega e inyección}
-\begin{guia}
-Ejecute el script en el PostgreSQL de la PC industrial de la planta, por ejemplo con
-\texttt{psql -U postgres -f estructura\_telemetria.sql > ejecucion.log}. Guarde el registro de
-ejecución sin errores en \texttt{/database/scripts/} del repositorio Git. Incluya en el informe la
-captura de \texttt{\textbackslash dt} y de \texttt{\textbackslash d historico\_telemetria}, y el
-enlace al \emph{commit}.
-\end{guia}
-
 El script físico \texttt{estructura\_telemetria.sql} fue inyectado y ejecutado sin errores de sintaxis sobre el motor local PostgreSQL~16 de la estación de trabajo, generando la base de datos \texttt{plantanivel} con sus 9 entidades, índices y restricciones de integridad. Adicionalmente, se ejecutó la carga de datos maestros iniciales (\texttt{planta}, \texttt{operadores} y los 4 dispositivos de campo bajo norma ISA-S5.1-2009) verificando su vinculación relacional mediante consultas de unión (\texttt{JOIN}).
 
 Para cumplir con el control de versiones exigido por la guía, el script DDL y su registro de ejecución fueron alojados en la ruta \texttt{/database/scripts/} del repositorio Git del proyecto (\url{https://github.com/Jamkly/planta-nivel-umsa/tree/main/database/scripts}).
@@ -1696,9 +1569,6 @@ Para cumplir con el control de versiones exigido por la guía, el script DDL y s
 %=====================================================================
 \partecomun{Integración de las tres asignaturas}
 \section{Integración entre materias y resultados}
-\begin{guia}
-El archivo CSV del ensayo escalón (entregable 14) es la interfaz común: ETN-902 lo usa para identificar $G(s)$, ETN-1034 para validar el modelo de estado y ETN-1000 para definir las columnas y tipos de \texttt{historico\_telemetria}. Compruebe que la $G(s)$ empírica y la linealización analítica sean coherentes: misma constante de tiempo dominante y ganancia comparable en el punto de operación.
-\end{guia}
 \textbf{Coherencia entre la $G(s)$ empírica y la linealización.} Los dos modelos se obtuvieron
 de los mismos CSV de noviembre, pero no miden lo mismo, y la comparación debe hacerse con cuidado
 (Tabla~\ref{tab:coherencia}).
@@ -1745,12 +1615,7 @@ La arquitectura de datos diseñada en ETN-1000 articula directamente con las asi
 
 
 \subsection{Resultados --- ETN-902}
-% \begin{guia}
-% Presente la figura con los datos y los dos modelos superpuestos, y discuta:
-% ¿se puede considerar lineal la planta en el rango ensayado? ¿Hay saturaciones? ¿Cuál es el
-% efecto del ruido sobre los instantes $t_{28}$ y $t_{35}$? ¿Coinciden los dos métodos?
-% \end{guia}
-\begin{figure}[H]
+% \begin{figure}[H]
 \centering
 \begin{tikzpicture}
 \begin{axis}[width=.355\linewidth,height=5.2cm,xlabel={Tiempo [s]},xmin=-30,xmax=1212,ymin=-1,ymax=15,
@@ -1804,11 +1669,7 @@ La arquitectura de datos diseñada en ETN-1000 articula directamente con las asi
 \end{itemize}
 
 \subsection{Resultados --- ETN-1034}
-% \begin{guia}
-% Muestre una figura del modelo no lineal frente a los datos y otra del modelo lineal frente al no
-% lineal. Discuta el rango de validez de la linealización y cómo cambia $A$ con el punto de operación.
-% \end{guia}
-\pgfplotstableread{
+% \pgfplotstableread{
 t h
 -10 1.28
 1 1.19
@@ -2069,12 +1930,6 @@ en un punto (Fase~3) debe tener margen para esta variación, o bien programarse 
 según el nivel.
 
 \subsection{Resultados --- ETN-1000}
-\begin{guia}
-Muestre el diagrama E--R físico final, la evidencia de la ejecución y las pruebas de
-integridad. Si es posible, cargue un CSV real de la planta (con \texttt{COPY}) para mostrar que
-el esquema admite los datos de telemetría.
-\end{guia}
-
 La implementación física en PostgreSQL~16 validó la correcta migración del modelo lógico relacional sin pérdida de información ni anomalías de normalización:
 \begin{itemize}
     \item \textbf{Esquema físico normalizado:} Se consolidaron 9 tablas en Tercera Forma Normal (3FN) con 10 llaves foráneas protegidas mediante \texttt{ON DELETE RESTRICT} y \texttt{ON UPDATE CASCADE}, garantizando la preservación histórica de la telemetría experimental.
@@ -2085,12 +1940,12 @@ La implementación física en PostgreSQL~16 validó la correcta migración del m
 
 
 %=====================================================================
-\section{Entregables y criterios de evaluación}
-La siguiente lista es la \emph{Definition of Done}: todo debe estar marcado antes de la entrega compilada.
+\section{Entregables y evidencias}
+Se relacionan los entregables y evidencias documentados.
 
-\textbf{Entregables oficiales de la guía}
+\textbf{Entregables documentados}
 \begin{itemize}[itemsep=1pt]
-  \item[$\square$] \textbf{(13)} Script SQL ejecutable \texttt{estructura\_telemetria.sql}, sin errores de sintaxis. --- {\footnotesize\textit{Responsable: ETN-1000}}
+  \item[$\checkmark$] \textbf{(13)} Script SQL de estructura física, incluido en los anexos.
   \item[$\checkmark$] \textbf{(14)} Archivo de telemetría cruda \texttt{.csv} con tiempo, entrada y respuesta del sensor. --- {\footnotesize\textit{Responsable: ETN-902}}
   \item[$\checkmark$] \textbf{(15)} Modelo continuo identificado: $G(s)$ con sus parámetros y la validación gráfica. --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034}}
 \end{itemize}
@@ -2103,24 +1958,6 @@ La siguiente lista es la \emph{Definition of Done}: todo debe estar marcado ante
   \item[$\checkmark$] Tabla con el significado físico de cada estado.
   \item[$\checkmark$] Validación del modelo con el CSV del ensayo \textbf{(14)}, compartido con ETN-902.
 \end{itemize}
-\textbf{Evidencia adicional --- ETN-1000}
-\begin{itemize}[itemsep=1pt]
-  \item[$\square$] Registro de ejecución exitosa en \texttt{/database/scripts/} (Git).
-  \item[$\square$] Diccionario de datos y diagrama E--R físico.
-\end{itemize}
 
-\begin{table}[H]
-\centering
-\caption{Ponderación de la defensa (Guía 4).}
-\begin{tabularx}{\linewidth}{@{}clX@{}}
-\toprule
-Peso & Responsable & Criterio \\
-\midrule
-40~\% & ETN-1000 & Rigor en la integridad referencial y correspondencia de tipos de datos del script SQL. \\
-30~\% & ETN-902 & Precisión y validez metodológica de la función de transferencia empírica. \\
-30~\% & ETN-1034 & Consistencia de las ecuaciones de espacio de estados frente al comportamiento de la planta. \\
-\bottomrule
-\end{tabularx}
-\end{table}
 
 \input{Capitulos/cierre}
