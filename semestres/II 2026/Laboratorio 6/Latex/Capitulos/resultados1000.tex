@@ -30,12 +30,7 @@ fila anterior (\texttt{id\_lectura = 2}, valor 17.5; Figura~\ref{fig:bd_hist0}) 
 \caption{Tabla \texttt{historico\_\allowbreak telemetria}: no se agregó la fila de 3032.}
 \label{fig:bd_hist0}
 \end{figure}
-\begin{figure}[H]
-\centering
-\figura[width=0.85\textwidth]{bd_alertas_badpv.png}
-\caption{Tabla \texttt{registro\_\allowbreak alertas}: alarma \texttt{BADPV} con valor detectado 3032.}
-\label{fig:bd_badpv}
-\end{figure}
+
 
 \textbf{Interpretación.} Ese programa inserta el valor \emph{crudo} (3032) en la columna
 \texttt{valor}, que el trigger interpreta en centímetros. Como 3032~cm supera ampliamente el límite
