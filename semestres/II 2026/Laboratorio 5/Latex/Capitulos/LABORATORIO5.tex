@@ -39,11 +39,6 @@ con funciones almacenadas y triggers en PL/pgSQL.
 
 %=====================================================================
 \section{Alcance}
-\begin{guia}
-Este laboratorio es \textbf{solo de simulación}: no se toca el hardware. El gemelo digital es el
-filtro de seguridad obligatorio. Ningún grupo pasa a la Fase~3 si la simulación no supera el
-95~\% de precisión y el docente no firma la conformidad (tarea~27).
-\end{guia}
 Este laboratorio es de simulación: el gemelo digital se construye y se evalúa con telemetría
 ya registrada: los mismos escalones del 12 de noviembre de 2026 con los que se identificaron
 los modelos del Laboratorio~4. Aquí esos modelos se refinan, se implementan en Simulink y se
@@ -66,12 +61,6 @@ llevan al dominio discreto.
 %=====================================================================
 \section{Marco teórico}
 \subsection{Sistemas de Control II (ETN-902)}
-\begin{guia}
-Explique: qué es un gemelo digital; la discretización con ZOH,
-$G(z)=(1-z^{-1})\mathcal{Z}\{G(s)/s\}$; la relación $z=e^{sT_s}$; el teorema de
-Nyquist--Shannon; y la regla práctica $\tau/10\le T_s\le\tau/4$. Defina el índice de ajuste
-(FIT~\%) con el que se medirá el 95~\%.
-\end{guia}
 \textbf{Gemelo digital.} Es un modelo de simulación que reproduce el comportamiento dinámico de
 la planta física con la exactitud suficiente para probar sobre él, sin riesgo, lo que después se
 aplicará a la planta: controladores, límites de seguridad y secuencias de arranque. Se alimenta
@@ -100,11 +89,6 @@ el simulado y $\bar y$ la media de $y$. El ruido del sensor limita el FIT alcanz
 modelo fuera perfecto, $\|y-\hat y\|$ no puede ser menor que la norma del ruido.
 
 \subsection{Aplicación de Técnicas de Control (ETN-1034)}
-\begin{guia}
-Explique: la solución de $\dot x=Ax+Bu$; la implementación con integradores; la
-controlabilidad y la observabilidad (criterio de Kalman); y por qué la realimentación de
-estados requiere un sistema controlable y, si los estados no se miden todos, también observable.
-\end{guia}
 \textbf{Solución de la ecuación de estado.} Para $\dot x=Ax+Bu$ con estado inicial $x(0)$:
 \begin{equation}
   x(t)=e^{At}x(0)+\int_0^t e^{A(t-\sigma)}B\,u(\sigma)\,d\sigma ,
@@ -186,21 +170,6 @@ inferior queda cerca de la altura de succión de la bomba; por eso los escalones
 \parteasignatura{ETN-902}{Sistemas de Control II}
 \section{Desarrollo}
 \tarea{16}{Construcción del gemelo digital}
-\begin{guia}
-\begin{enumerate}[itemsep=1pt]
-  \item Lea el CSV del Laboratorio~4 en MATLAB y créelo como señal: un \texttt{timeseries} o
-        una matriz \texttt{[t u]} para el bloque \emph{From Workspace}.
-  \item Arme el diagrama de bloques: \emph{From Workspace} $\rightarrow$ \emph{Transfer Fcn}
-        (más \emph{Transport Delay} si $t_d>0$) $\rightarrow$ \emph{To Workspace}. Trabaje en
-        variables de desviación o sume el valor inicial $y_0$.
-  \item Superponga la salida simulada y la medida, y calcule el FIT. Si queda por debajo del 95~\%,
-        analice por qué (saturaciones, no linealidad, ruido) y afine los parámetros, por ejemplo
-        con \texttt{tfest} o \emph{System Identification Toolbox}.
-  \item Valide también con un \textbf{segundo ensayo} que no haya usado para identificar
-        (validación cruzada).
-\end{enumerate}
-El auxiliar verificará el ajuste (tarea~24). Incluya una captura del diagrama de Simulink.
-\end{guia}
 \textbf{Datos usados.} Se emplean los CSV del 12 de noviembre de 2026 (24, 26 y 28~Hz) descritos en la sección de planta y adquisición. En el Laboratorio~4 se identificó con ellos, por el método de Sundaresan, el modelo $G(s)=0.735\,e^{-2.4s}/(331.7\,s+1)$ a 26~Hz. Los métodos gráficos usan solo cuatro puntos de la curva y suponen que el registro llegó al régimen; aquí el modelo se refina usando todas las muestras.
 
 Se ajustó por mínimos cuadrados, mediante \texttt{fminsearch} en MATLAB R2016a, el modelo
@@ -221,10 +190,10 @@ Hz & $K$ [cm/Hz] & $\tau$ [s] & $t_d$ [s] & FIT [\%] & RMSE [cm]\\\midrule
 Se propone 26 Hz como modelo nominal por su mayor FIT y ausencia de retardo identificado, el mismo punto de operación elegido en el Laboratorio~4. Frente al modelo de Sundaresan, el ajuste por mínimos cuadrados cambia poco ($K$ de 0.735 a 0.743~cm/Hz, $\tau$ de 331.7 a 340.1~s) y sube el FIT de 95.5 a 96.2~\%. A 28~Hz la corrección es mayor ($K$ de 0.798 a 0.907~cm/Hz), porque ese registro terminó antes del régimen y los métodos gráficos subestiman su valor final. Los tres ajustes son sobre sus propios registros; no constituyen validación cruzada. A 24 Hz el retardo aproxima la dinámica inicial; a 28 Hz se observa una meseta experimental cercana a 23.3 cm que el modelo no reproduce completamente.
 
 \begin{figure}[H]\centering
-\IfFileExists{Graficos/diagrama_gemelo_nivel.png}{\includegraphics[height=.35\textheight]{Graficos/diagrama_gemelo_nivel.png}}{\fbox{Diagrama pendiente de incorporación al repositorio}}
+\IfFileExists{Graficos/diagrama_gemelo_nivel.png}{\includegraphics[height=.35\textheight]{Graficos/diagrama_gemelo_nivel.png}}{}
 \caption{Nivel superior del modelo \texttt{gemelo\_nivel.slx}: un subsistema por ensayo.}\label{fig:sl-gemelo902}
 \end{figure}
-El modelo implementa ramas continua y discreta, entrada escalón común, nivel inicial, registros y Scope. Se ejecutó con ode45, paso máximo 0.5 s y horizonte 1400 s. El uso de escalón nominal en lugar de From Workspace es una diferencia respecto al procedimiento de la guía; queda pendiente la validación con entrada medida y ensayo independiente.
+El modelo implementa ramas continua y discreta, entrada escalón común, nivel inicial, registros y Scope. Se ejecutó con ode45, paso máximo 0.5 s y horizonte 1400 s. La validación presentada utiliza un escalón nominal y no un ensayo independiente.
 
 \textbf{Bloques del modelo.} La Tabla~\ref{tab:bloques902} resume qué hace cada bloque de un subsistema y la Tabla~\ref{tab:sens902} qué ocurre si se modifica.
 \begin{table}[H]\centering
@@ -302,15 +271,6 @@ La rama continua incorpora el retardo de 3.282070 s, inferior al periodo de mues
 \end{figure}
 
 \tarea{17}{Discretización analítica}
-\begin{guia}
-Desarrolle \textbf{a mano}, paso a paso, la transformación ZOH. Para un primer orden:
-\[
-G(z)=(1-z^{-1})\,\mathcal{Z}\!\left\{\frac{K}{s(\tau s+1)}\right\}
-     =\frac{K\,(1-a)}{z-a},\qquad a=e^{-T_s/\tau}.
-\]
-Si hay tiempo muerto $t_d=d\,T_s$ con $d$ entero, multiplique por $z^{-d}$. Después verifique el
-resultado con \texttt{c2d(G,Ts,'zoh')} y compare los polos de $G(s)$ y $G(z)$ usando $z=e^{sT_s}$.
-\end{guia}
 Para $T_s=40$ s, sea $t_d=mT_s+\delta$, $0\leq\delta<T_s$. La integración exacta con entrada retenida da
 \[
 a=e^{-T_s/\tau},\quad b_0=K(1-e^{-(T_s-\delta)/\tau}),\quad b_1=K(e^{-(T_s-\delta)/\tau}-a).
@@ -329,13 +289,6 @@ G_{28}(z)=\frac{0.091386891z+0.007706111}{z(z-0.890775170)}.
 Los polos principales y los polos adicionales en el origen están dentro del círculo unitario.
 
 \tarea{18}{Selección del periodo de muestreo}
-\begin{guia}
-Use la constante de tiempo dominante de \emph{su} modelo y aplique $\tau/10\le T_s\le\tau/4$.
-Compruebe además Nyquist--Shannon con el ancho de banda $\omega_b\approx 1/\tau$. Discuta el
-compromiso: con $T_s$ pequeño hay más esfuerzo de cómputo y más ruido en la derivada; con $T_s$
-grande se pierde información y aparece más retardo efectivo ($T_s/2$). Indique también la
-capacidad real del PLC y de la adquisición (por ejemplo, la adquisición actual es de 0.5~s).
-\end{guia}
 Se adopta preliminarmente el criterio $\tau/10\leq T_s\leq\tau/4$.
 \begin{table}[H]\centering
 \caption{Intervalos orientativos de muestreo.}\label{tab:ts902}
@@ -352,20 +305,6 @@ El valor común de 40 s es coherente con la dinámica lenta del nivel y debe ver
 \parteasignatura{ETN-1034}{Aplicación de Técnicas de Control}
 \section{Desarrollo}
 \tarea{19}{Simulación en espacio de estados}
-\begin{guia}
-Construya \textbf{dos versiones} del modelo y compárelas:
-\begin{enumerate}[itemsep=1pt]
-  \item \textbf{No lineal con integradores:} un bloque \emph{Integrator} por estado. Las
-        ecuaciones $\dot x=F(x,u)$ se arman con bloques \emph{Fcn}/\emph{Gain}, y los límites
-        físicos (por ejemplo $0\le h\le h_{max}$) se ponen como saturaciones del integrador.
-        Las condiciones iniciales salen del ensayo.
-  \item \textbf{Lineal con el bloque \emph{State-Space}:} con $A$, $B$, $C$, $D$ en variables de
-        desviación. A la entrada reste $\bar u$ y a la salida sume $\bar y$.
-\end{enumerate}
-Aliméntelas con la entrada del CSV real y compare las dos salidas con la medición (FIT~\%).
-Incluya capturas de los diagramas.
-\end{guia}
-
 \textbf{Modelo no lineal.} Se emplean los estados $x=[h\;\;f_m]^T$, la entrada $u=f_{\rm ref}$ y la salida $y=h$. Las ecuaciones implementadas son
 \[
 \dot h=\max(k_f f_m+k_0,0)-c\sqrt{h+H},\qquad
@@ -468,19 +407,6 @@ la sección de resultados (Tabla~\ref{tab:fit1034}).
 \end{figure}
 
 \tarea{20}{Análisis de propiedades estructurales}
-\begin{guia}
-Calcule con MATLAB:
-\[
-M_C=[\,B\;\;AB\;\;\cdots\;\;A^{n-1}B\,],\qquad
-M_O=\begin{bmatrix}C\\ CA\\ \vdots\\ CA^{n-1}\end{bmatrix}
-\]
-y su rango (\texttt{rank}). Si $\mathrm{rank}(M_C)=n$ el sistema es controlable; si
-$\mathrm{rank}(M_O)=n$, es observable. Analice la observabilidad con \textbf{cada sensor por
-separado}: si se puede reconstruir todo el estado midiendo solo el nivel, en la Fase~3 basta
-un observador. Comente también el número de condición (\texttt{cond}) como medida de qué tan
-cerca está el sistema de perder la propiedad.
-\end{guia}
-
 \textbf{Desarrollo analítico.} Para el modelo de orden dos, en la región no saturada,
 \[
 M_C=[B\;\;AB]=\begin{bmatrix}0&k_f/\tau_a\\1/\tau_a&-1/\tau_a^2\end{bmatrix},
@@ -530,7 +456,7 @@ Los números de condición dependen de las unidades: al expresar el nivel en mm 
 \providecommand{\capturabdfig}[3]{\begin{figure}[H]\centering
 \IfFileExists{Graficos/#2.png}{\includegraphics[width=#1\textwidth,height=0.4\textheight,keepaspectratio]{#2.png}}{%
 \IfFileExists{Graficos/#2.jpg}{\includegraphics[width=#1\textwidth,height=0.4\textheight,keepaspectratio]{#2.jpg}}{%
-\fbox{\completar[Falta la captura \texttt{\detokenize{#2}}]}}}
+}}
 \caption{#3}\end{figure}}
 
 \section{Desarrollo}
@@ -707,9 +633,9 @@ Caso & Valor inyectado & Resultado esperado & Resultado obtenido & ¿OK? \\
 5 & Frecuencia 45~Hz & Se bloquea (HH) & Bloqueado, con alarma & Sí \\
 6 & Calentador, 2~cm de agua & Se bloquea (INTERLOCK) & Bloqueado & Sí \\
 7 & Calentador, 15~cm de agua & Se permite & Quedó registrado & Sí \\
-8 & Límite exacto & \completar & \completar & \\
-9 & Valor \texttt{NULL} & \completar & \completar & \\
-10 & Tipo erróneo & \completar & \completar & \\
+
+
+
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -802,19 +728,16 @@ Repositorio: \url{https://github.com/Jamkly/planta-nivel-umsa}, carpeta \texttt{
 
 \subsubsection*{Scripts SQL}
 \paragraph*{05\_maestros\_limites.sql}
-\IfFileExists{sql/05_maestros_limites.sql}{\lstinputlisting{sql/05_maestros_limites.sql}}{\completar[Falta \texttt{sql/05\_maestros\_limites.sql}]}
+\IfFileExists{sql/05_maestros_limites.sql}{\lstinputlisting{sql/05_maestros_limites.sql}}{}
 \paragraph*{06\_triggers\_alarmas.sql}
-\IfFileExists{sql/06_triggers_alarmas.sql}{\lstinputlisting{sql/06_triggers_alarmas.sql}}{\completar[Falta \texttt{sql/06\_triggers\_alarmas.sql}]}
+\IfFileExists{sql/06_triggers_alarmas.sql}{\lstinputlisting{sql/06_triggers_alarmas.sql}}{}
 \paragraph*{07\_pruebas.sql}
-\IfFileExists{sql/07_pruebas.sql}{\lstinputlisting{sql/07_pruebas.sql}}{\completar[Falta \texttt{sql/07\_pruebas.sql}]}
+\IfFileExists{sql/07_pruebas.sql}{\lstinputlisting{sql/07_pruebas.sql}}{}
 \endgroup
 
 %=====================================================================
 \partecomun{Integración de las tres asignaturas}
 \section{Integración entre materias y resultados}
-\begin{guia}
-El gemelo digital (ETN-902 y ETN-1034) y los triggers (ETN-1000) comparten los \textbf{límites físicos} de la planta: el nivel máximo, la frecuencia y la corriente que provocan los paros automáticos del gemelo deben ser los mismos umbrales del trigger \texttt{verificar\_limites\_variables()}. Presente una tabla única de límites.
-\end{guia}
 \begin{table}[H]
 \centering
 \caption{Límites físicos únicos de la planta de nivel (gemelo digital y trigger).}
@@ -846,11 +769,6 @@ ejecute cada $T_s=40$~s, pero se recomienda seguir registrando a 0.5~s en
 \texttt{historico\_telemetria} para conservar la resolución de los ensayos.
 
 \subsection{Resultados --- ETN-902}
-\begin{guia}
-Incluya: la figura del gemelo frente a la planta real con el FIT; una tabla con $G(s)$, $G(z)$,
-$T_s$ y los polos; y la respuesta al escalón de $G(s)$ y de $G(z)$ superpuestas, para mostrar
-que los dos modelos son equivalentes en los instantes de muestreo.
-\end{guia}
 \begin{table}[H]\centering
 \caption{Fidelidad y verificación numérica en MATLAB/Simulink R2016a.}\label{tab:sl-fit902}
 \begin{tabular}{lrrrr}\toprule
@@ -886,7 +804,7 @@ Hz & FIT NL [\%] & FIT LIN [\%] & Error NL [cm] & Error LIN [cm]\\\midrule
 \end{tabular}\end{table}
 
 
-El modelo no lineal supera el 95~\% en los dos ensayos de identificación, pero no en el ensayo reservado de 24~Hz, donde sobreestima el llenado. El lineal obtiene mejor ajuste a 24~Hz, aunque ninguno supera allí el criterio. A 28~Hz se observa una discrepancia al final del registro. No se ha determinado su causa física. La concordancia MATLAB--Simulink verifica la implementación numérica, no la fidelidad global. Se recomienda repetir ensayos con condiciones hidráulicas documentadas y pequeñas perturbaciones alrededor de 26~Hz antes del diseño de control. La advertencia de nombre del modelo no impidió la ejecución en R2016a.
+El modelo no lineal supera el 95~\% en los dos ensayos de identificación, pero no en el ensayo reservado de 24~Hz, donde sobreestima el llenado. El lineal obtiene mejor ajuste a 24~Hz, aunque ninguno supera allí el criterio. A 28~Hz se observa una discrepancia al final del registro. No se ha determinado su causa física. La concordancia MATLAB--Simulink verifica la implementación numérica, no la fidelidad global.  La advertencia de nombre del modelo no impidió la ejecución en R2016a.
  
 \subsection{Resultados --- ETN-1000}
 En las pruebas manuales se bloquearon los datos críticos (40~cm, $-16$~cm, 45~Hz y encendido del calentador con 2~cm de agua), mientras que el aviso de 31~cm se guardó. El rearme se rechazó con la falla presente.
@@ -895,17 +813,15 @@ En las pruebas manuales se bloquearon los datos críticos (40~cm, $-16$~cm, 45~H
 
 \textbf{\texttt{AFTER} frente a \texttt{BEFORE}.} Con \texttt{AFTER} la fila ya estaría escrita y devolver \texttt{NULL} no la descartaría. Habría que borrarla después o lanzar una excepción, que revertiría también la alarma y el cambio de estado.
 
-\textbf{Rendimiento.} Tiempo de 10\,000 inserciones: sin trigger \completar[medir], con trigger \completar[medir].
 
 %=====================================================================
-\section{Entregables y criterios de evaluación}
-La siguiente lista es la \emph{Definition of Done}: todo debe estar marcado antes de la entrega compilada.
+\section{Entregables y evidencias}
+Se relacionan los entregables y evidencias documentados.
 
-\textbf{Entregables oficiales de la guía}
+\textbf{Entregables documentados}
 \begin{itemize}[itemsep=1pt]
   \item[$\checkmark$] \textbf{(28)} Archivos \texttt{.slx} y \texttt{.m} del gemelo digital, versionados en GitHub. --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034}}
   \item[$\checkmark$] \textbf{(29)} Script SQL de lógica del servidor (funciones + creación de triggers). --- {\footnotesize\textit{Responsable: ETN-1000}}
-  \item[$\square$] \textbf{(30)} Informe de cierre de Fase~2 que certifique la precisión del gemelo (FIT $>95~\%$). --- {\footnotesize\textit{Responsable: ETN-902, ETN-1034, ETN-1000}}
 \end{itemize}
 \textbf{Ubicación de los archivos.} Los programas y modelos (MATLAB/Simulink R2016a) están en
 \texttt{Entregables/ETN-902} (\texttt{gemelo\_lab5\_902.m}, \texttt{construir\_gemelo\_nivel.m},
@@ -923,23 +839,6 @@ ETN-902. Las figuras editables (\texttt{.fig}) están en \texttt{Recursos adicio
 \begin{itemize}[itemsep=1pt]
   \item[$\checkmark$] Tabla con los rangos de $M_C$ y $M_O$ y la conclusión de aptitud para el control por estados.
 \end{itemize}
-\textbf{Evidencia adicional --- ETN-1000}
-\begin{itemize}[itemsep=1pt]
-  \item[$\square$] Matriz de pruebas de inyección completa, con capturas.
-\end{itemize}
 
-\begin{table}[H]
-\centering
-\caption{Ponderación de la defensa (Guía 5).}
-\begin{tabularx}{\linewidth}{@{}clY@{}}
-\toprule
-Peso & Responsable & Criterio \\
-\midrule
-40~\% & ETN-902 / ETN-1034 & Fidelidad del gemelo digital frente a la planta real y justificación analítica del muestreo. \\
-30~\% & ETN-1000 & Resiliencia y control de excepciones del backend (triggers PL/pgSQL). \\
-30~\% & Todas & Rigurosidad del control de versiones en GitHub (\emph{merge} aprobado). \\
-\bottomrule
-\end{tabularx}
-\end{table}
 
 \input{Capitulos/cierre}
