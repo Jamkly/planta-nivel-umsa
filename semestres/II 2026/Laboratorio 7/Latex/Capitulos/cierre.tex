@@ -1,29 +1,18 @@
 % Secciones finales comunes
-\section{Conclusiones y recomendaciones}
-\begin{guia}
-Escriba una conclusión por cada objetivo del laboratorio. Cada una debe incluir un
-\textbf{dato numérico} que la respalde (por ejemplo: «el modelo alcanza un ajuste del 96.4~\%»
-o «el trigger bloqueó las 20 inserciones inválidas de prueba»). Las recomendaciones deben
-apuntar a problemas concretos que hayan observado: ruido, saturaciones, latencias, etc.
-\end{guia}
+\section{Conclusiones}
 \begin{enumerate}
   \item \textbf{Diseño LQR (ETN-1034):} con $T_s=1$~s, la regla de Bryson (2~cm, 14~Hz, 60~cm$\cdot$s)
         y la acción integral se obtuvo $K=[\,9.810\;\;0.3661\;\;-0.2021\,]$, con polos en
         $|z|=0.455$ y $0.967$ y margen de fase de 87.7°. En la simulación no lineal el nivel se
         establece en 130~s sin sobrepaso apreciable, frente a 200--240~s del PI del Laboratorio~6.
         Sin integrador, un 5~\% de error en la descarga deja hasta 0.2~cm de error en régimen; con
-        el integrador, ninguno. \completar[Resultado en la planta]
-  \item \textbf{Estructuración física e integridad de base de datos (ETN-1000):} Se implementó exitosamente en PostgreSQL~16 el esquema físico \texttt{plantanivel} compuesto por 9 tablas normalizadas en 3FN y 10 restricciones de llave foránea con reglas \texttt{ON DELETE RESTRICT} y \texttt{ON UPDATE CASCADE}. Las pruebas de inyección y verificación confirmaron el 100\% de bloqueo ante intentos de borrado de entidades padre con registros dependientes y la propagación automática ante actualizaciones de clave, asegurando la trazabilidad temporal con precisión de milisegundos (\texttt{TIMESTAMPTZ(3)}) acorde al periodo de muestreo experimental de $0.5\text{ s}$.
+        el integrador, ninguno. 
+  \item \textbf{Estructuración física e integridad de base de datos (ETN-1000):} Como antecedente de los laboratorios anteriores, se implementó en PostgreSQL~16 el esquema físico \texttt{plantanivel} compuesto por 9 tablas normalizadas en 3FN y 10 restricciones de llave foránea con reglas \texttt{ON DELETE RESTRICT} y \texttt{ON UPDATE CASCADE}. Las pruebas de inyección y verificación confirmaron el 100\% de bloqueo ante intentos de borrado de entidades padre con registros dependientes y la propagación automática ante actualizaciones de clave, asegurando la trazabilidad temporal con precisión de milisegundos (\texttt{TIMESTAMPTZ(3)}) acorde al periodo de muestreo experimental de $0.5\text{ s}$.
 \end{enumerate}
 
 \section*{Referencias}
 \addcontentsline{toc}{section}{Referencias}
 \Needspace{8\baselineskip}
-\begin{guia}
-Use un formato uniforme (IEEE o APA). Cite libros de texto (Ogata, Åström y Murray, Elmasri y
-Navathe, etc.), las hojas de datos de los equipos y la documentación oficial del software
-(MATLAB, PostgreSQL, Node-RED). Toda figura o ecuación tomada de otra fuente debe llevar su cita.
-\end{guia}
 \begin{enumerate}[label={[\arabic*]}]
 
 %------------------CONTROL ETN-1034
@@ -51,16 +40,11 @@ Navathe, etc.), las hojas de datos de los equipos y la documentación oficial de
 
 \appendix
 \section{Anexos}
-\begin{guia}
-Incluya aquí el código fuente completo (o el enlace al \emph{commit} de GitHub), las capturas de
-pantalla de ejecución, las hojas de datos y las tablas de datos extensas. En el cuerpo del
-informe deje solo los fragmentos que se explican.
-\end{guia}
-\completar[Anexos]
+
 % CONTROL ETN-1034
 \begin{itemize}
   \item \texttt{Laboratorio 7/\allowbreak Entregables/\allowbreak ETN-1034}: \texttt{disenio\_lqr\_lab7.m},
-        \texttt{construir\_lazo\_lqr.m}, \texttt{lazo\_lqr.slx}, \texttt{ladder\_control\_sti.txt},
+        \texttt{construir\_lazo\_lqr.m}, \texttt{ladder\_control\_sti.txt},
         \texttt{registro\_lazo.py}, \texttt{comparar\_ensayo.m} y las funciones comunes con el
         Laboratorio~6. El orden de ejecución está en su \texttt{LEEME.md}.
 \end{itemize}
