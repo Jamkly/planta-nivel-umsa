@@ -6,9 +6,7 @@ Este semestre se instaló en la planta de nivel un actuador de temperatura: una 
 
 El documento recorre el sistema desde lo más básico hasta el control aplicado: qué es la temperatura y cómo se mide, los dos sensores de la planta, el controlador Allen-Bradley 900-TC16, el cableado del SSR, el enclavamiento por nivel que protege la resistencia, el envío de la señal al PLC y, al final, el control ON/OFF funcionando.
 
-\begin{guia}
-Este informe se arma por etapas. Cada cuadro rojo indica qué fotografía, dato o captura falta. Envíen el material (fotos, notas en Word, capturas de RSLogix) y se incorpora al texto. Antes de entregar, cambien \texttt{\textbackslash guiastrue} por \texttt{\textbackslash guiasfalse} en \texttt{TEMPERATURA.tex}.
-\end{guia}
+
 
 \subsection{Objetivos}
 \begin{itemize}
@@ -72,9 +70,7 @@ Para agua entre temperatura ambiente y 80~°C, la Pt100 es más exacta y estable
 \section{Sensores instalados en la planta}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\begin{guia}
-Fotografiar cada sensor: (1) vista general montado en el tanque, (2) placa o etiqueta con el código completo, (3) cabezal abierto mostrando los bornes y colores de cables. Copiar el código de pedido exacto de la etiqueta (por ejemplo, \texttt{TC12-xxxx}). Subir las fotos a \texttt{Latex/Graficos/} o enviarlas por el chat.
-\end{guia}
+
 
 \subsection{Termopar Endress+Hauser Omnigrad M TC12 (TE-102A)}
 
@@ -85,11 +81,11 @@ Fotografiar cada sensor: (1) vista general montado en el tanque, (2) placa o eti
 \caption{Datos del termopar (completar con la etiqueta).}
 \begin{tabular}{@{}l l@{}}
 \toprule
-Código de pedido & \completar \\
-Tipo de termopar & \completar[K o J] \\
-Unión & \completar[aislada / a tierra] \\
-Longitud de inserción & \completar \\
-Colores de cables (+ / --) & \completar \\
+
+
+
+
+
 \bottomrule
 \end{tabular}
 \end{table}
@@ -103,11 +99,11 @@ Colores de cables (+ / --) & \completar \\
 \caption{Datos de la termorresistencia (completar con la etiqueta).}
 \begin{tabular}{@{}l l@{}}
 \toprule
-Código de pedido & \completar \\
+
 Elemento & Pt100 \\
-Número de hilos & \completar[2 / 3 / 4] \\
-Clase de exactitud & \completar[A / B] \\
-Colores de cables & \completar \\
+
+
+
 \bottomrule
 \end{tabular}
 \end{table}
@@ -118,9 +114,7 @@ Colores de cables & \completar \\
 
 El 900-TC16 es un controlador de temperatura de panel (48 × 48~mm) con una entrada universal (termopar, Pt100 o señal analógica según el modelo), salida de control, alarmas y, según la versión, salida de transferencia (retransmisión de la medición).
 
-\begin{guia}
-Fotografiar el frente del 900-TC16 y la etiqueta lateral con el número de catálogo completo (por ejemplo, \texttt{900-TC16ACGTZ25}). Ese número define qué salidas tiene (relé, tensión para SSR, corriente) y si tiene salida de transferencia o comunicación. También fotografiar la bornera trasera.
-\end{guia}
+
 
 \subirimagen[0.6]{Frente del 900-TC16 y etiqueta con el número de catálogo.}
 
@@ -181,9 +175,7 @@ Termopar J & 8 & $-20{,}0$ a 400,0~°C \\
     \item Volver al grupo de operación y fijar el setpoint (por ejemplo, 40~°C).
 \end{enumerate}
 
-\begin{guia}
-Registrar con fotos cada pantalla que se configure (\texttt{in-t}, \texttt{cntl}, \texttt{hys}, setpoint, alarma) y anotar el valor final. Si algún nombre de parámetro no coincide con lo que muestra el equipo, anotar el que aparece.
-\end{guia}
+
 
 \subsection{Alarma de sobretemperatura}
 
@@ -204,7 +196,7 @@ El SSR conmuta la resistencia sin partes móviles. Su entrada de control es de c
 \toprule
 Modelo SSR & Digimatics SSR-1 DA4840 \\
 Entrada de control & 3--32~VDC (bornes 3 + / 4 --) \\
-Salida & 24--480~VAC (bornes 1 y 2), corriente nominal \completar[según placa] \\
+
 Resistencia & 2~kW, 220~VAC \\
 Corriente de la resistencia & $I = P/V = 2000/220 \approx 9{,}1$~A \\
 \bottomrule
@@ -254,9 +246,7 @@ Las dos entradas del módulo 1762-IF2OF2 ya están ocupadas (LT-101 y PT-101). P
     \item \textbf{Comunicación serie} del 900-TC16 (si tiene la opción RS-485): se lee la temperatura por Modbus, igual que el variador.
 \end{enumerate}
 
-\begin{guia}
-Confirmar con el número de catálogo del 900-TC16 cuál de las dos opciones está disponible. Si se usa la salida de transferencia, configurar su tipo (4--20~mA) y sus límites (por ejemplo, 0~°C = 4~mA y 100~°C = 20~mA) y anotar los parámetros.
-\end{guia}
+
 
 \subsection{Escalado en el PLC}
 
@@ -268,9 +258,7 @@ En el ladder se implementa con la instrucción \texttt{SCP} (entrada mín. 205, 
 
 \subsection{Programa del PLC}
 
-\begin{guia}
-Exportar o capturar cada renglón del ladder en RSLogix 500 y explicar qué hace. Propuesta de renglones:
-\end{guia}
+
 
 \begin{enumerate}
     \item \textbf{Lectura y escalado:} \texttt{SCP} de I:0.4 (IV0) a N7:20 (temperatura en décimas de °C).
@@ -287,9 +275,7 @@ Exportar o capturar cada renglón del ladder en RSLogix 500 y explicar qué hace
 
 En control ON/OFF con histéresis $h$, la resistencia se enciende cuando $T < SP - h/2$ y se apaga cuando $T > SP + h/2$. La temperatura oscila alrededor del setpoint con una amplitud algo mayor que $h$, por la inercia térmica del agua.
 
-\begin{guia}
-Ensayo propuesto: tanque con nivel constante (por encima de LSL-101), setpoint 40~°C, histéresis 1~°C. Registrar la temperatura cada 5~s durante unos 30~min (CSV). Con eso se grafica el calentamiento, el ciclo ON/OFF y se miden la sobreelongación y el periodo de oscilación. Enviar el CSV para generar las gráficas.
-\end{guia}
+
 
 \subirimagen[0.85]{Gráfica temperatura vs. tiempo con el estado de la resistencia (ON/OFF).}
 
@@ -297,7 +283,7 @@ Ensayo propuesto: tanque con nivel constante (por encima de LSL-101), setpoint 4
 \section{Conclusiones}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\completar[Redactar al terminar el ensayo.]
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section*{Referencias}
