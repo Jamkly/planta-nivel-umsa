@@ -6,9 +6,7 @@ El PLC MicroLogix 1100 de la planta se programa y se supervisa por Ethernet (can
 
 Este informe explica por qué ocurre, cómo asignar la IP con la herramienta BOOTP/DHCP de Rockwell desde una laptop con Windows~10 y cómo dejarla fija para que no se vuelva a borrar.
 
-\begin{guia}
-Para completar este informe se necesitan capturas de: la herramienta BOOTP/DHCP Server, la configuración de red de Windows, RSLinx (RSWho) y la ventana Channel Configuration de RSLogix 500. En cada sección se indica cuál. Antes de entregar, cambiar \texttt{\textbackslash guiastrue} por \texttt{\textbackslash guiasfalse} en \texttt{IP\_PLC.tex}.
-\end{guia}
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Conceptos básicos de red}
@@ -85,9 +83,7 @@ Windows 10 no trae un servidor DHCP propio. Para asignar la IP al PLC se usa la 
     \item Con la entrada seleccionada en la Relation List, pulsar \textbf{Disable BOOTP/DHCP}. El PLC deja de pedir IP en cada encendido y guarda la que recibió.
 \end{enumerate}
 
-\begin{guia}
-Capturar: (1) la ventana de configuración inicial de la herramienta, (2) el Request History con la MAC del PLC, (3) la ventana New Entry con la IP, (4) el mensaje de confirmación de \emph{Disable BOOTP/DHCP}. Anotar la MAC del PLC en la Tabla~\ref{tab:ips}.
-\end{guia}
+
 
 \subirimagen[0.75]{Capturas de la herramienta BOOTP/DHCP Server en cada paso.}
 
@@ -118,9 +114,7 @@ Como la configuración del canal 1 viaja dentro del programa, hay que asegurarse
 
 El MicroLogix 1100 tiene una pantalla LCD con menú. Desde ella se puede consultar la configuración Ethernet sin conectar la laptop, lo que sirve para saber rápidamente si el PLC perdió la IP.
 
-\begin{guia}
-Navegar el menú de la pantalla LCD del PLC hasta la información de Ethernet (dirección IP y MAC), fotografiar cada pantalla del recorrido y anotar las teclas presionadas. Con eso se completa esta sección.
-\end{guia}
+
 
 \subirimagen[0.6]{Fotos del menú LCD del PLC mostrando la IP.}
 
@@ -148,7 +142,7 @@ Funciona con cable pero no con el router & La laptop o el PLC están en otra sub
 \section{Conclusiones}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\completar[Redactar después de aplicar el procedimiento en la planta.]
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section*{Referencias}
