@@ -1,16 +1,10 @@
 % Secciones finales comunes
-\section{Conclusiones y recomendaciones}
-\begin{guia}
-Escriba una conclusión por cada objetivo del laboratorio. Cada una debe incluir un
-\textbf{dato numérico} que la respalde (por ejemplo: «el modelo alcanza un ajuste del 96.4~\%»
-o «el trigger bloqueó las 20 inserciones inválidas de prueba»). Las recomendaciones deben
-apuntar a problemas concretos que hayan observado: ruido, saturaciones, latencias, etc.
-\end{guia}
+\section{Conclusiones}
 \begin{enumerate}
   \item \textbf{Escalado y seguridad (ETN-1034):} el nivel se obtiene en el PLC con dos puntos de
         calibración (2798 cuentas a 0~cm y 13\,038 a 33~cm, Ec.~\eqref{eq:hN}). La lógica de
         supervisión de tres lugares lleva a paro desde cualquier estado ante seis condiciones de
-        falla y exige rearme manual, también al energizar. \completar[Resultado de las tablas de calibración y de transiciones]
+        falla y exige rearme manual, también al energizar. 
   \item \textbf{Diseño del PI (ETN-1034):} con el modelo linealizado del Laboratorio~4
         ($K=3.27$~cm/Hz, $\tau=387$~s) y la regla SIMC, el actuador y el ruido fijan
         $\tau_c=50$~s, de donde $K_c=2.29$~Hz/cm y $T_i=388$~s. En la simulación no lineal el
@@ -18,20 +12,15 @@ apuntar a problemas concretos que hayan observado: ruido, saturaciones, latencia
         márgenes de 86.9° y 35~dB. Las constantes ajustadas antes por prueba ($K_c=2.42$~Hz/cm,
         $T_i=180$~s) equivalen a SIMC orientado a perturbaciones y dan $\approx6$~\% de sobrepaso
         y 7--8~min de establecimiento, lo que explica la lentitud observada con el bloque PID.
-  \item \textbf{Implementación (ETN-1034):} el PI corre en una STI de 1~s en forma posicional,
+  \item \textbf{Propuesta de implementación (ETN-1034):} el diseño propone ejecutar el PI en una STI de 1~s en forma posicional,
         con integración condicionada, arranque desde $u_{eq}(r)$ y saturación de 0--40~Hz; la
-        consigna llega al variador por Modbus con resolución de 0.1~Hz. \completar[Resultado del lazo flotante, del periodo medido y del ensayo en lazo cerrado frente a la simulación]
+        consigna se transmitiría al variador por Modbus con resolución de 0.1~Hz. 
   \item \textbf{Estructuración física e integridad de base de datos (ETN-1000):} Se implementó exitosamente en PostgreSQL~16 el esquema físico \texttt{plantanivel} compuesto por 9 tablas normalizadas en 3FN y 10 restricciones de llave foránea con reglas \texttt{ON DELETE RESTRICT} y \texttt{ON UPDATE CASCADE}. Las pruebas de inyección y verificación confirmaron el 100\% de bloqueo ante intentos de borrado de entidades padre con registros dependientes y la propagación automática ante actualizaciones de clave, asegurando la trazabilidad temporal con precisión de milisegundos (\texttt{TIMESTAMPTZ(3)}) acorde al periodo de muestreo experimental de $0.5\text{ s}$.
 \end{enumerate}
 
 \section*{Referencias}
 \addcontentsline{toc}{section}{Referencias}
 \Needspace{8\baselineskip}
-\begin{guia}
-Use un formato uniforme (IEEE o APA). Cite libros de texto (Ogata, Åström y Murray, Elmasri y
-Navathe, etc.), las hojas de datos de los equipos y la documentación oficial del software
-(MATLAB, PostgreSQL, Node-RED). Toda figura o ecuación tomada de otra fuente debe llevar su cita.
-\end{guia}
 \begin{enumerate}[label={[\arabic*]}]
 
 %------------------CONTROL ETN-1034
@@ -57,12 +46,7 @@ Navathe, etc.), las hojas de datos de los equipos y la documentación oficial de
 
 \appendix
 \section{Anexos}
-\begin{guia}
-Incluya aquí el código fuente completo (o el enlace al \emph{commit} de GitHub), las capturas de
-pantalla de ejecución, las hojas de datos y las tablas de datos extensas. En el cuerpo del
-informe deje solo los fragmentos que se explican.
-\end{guia}
-\completar[Anexos]
+
 % CONTROL ETN-1034
 \begin{itemize}
   \item \texttt{Laboratorio 6/\allowbreak Entregables/\allowbreak ETN-1034}: \texttt{parametros\_planta.m},
