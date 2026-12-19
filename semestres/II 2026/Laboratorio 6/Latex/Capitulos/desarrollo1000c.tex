@@ -27,7 +27,7 @@ N.º & Consulta & Qué verifica y resultado esperado \\
 \end{table}
 Las consultas 9 y 10 (índice de apoyo e índice único contra duplicados) quedan comentadas porque
 modifican el esquema compartido. Los resultados sobre una corrida larga están pendientes:
-\completar[Resultado de las consultas 1 a 6 y 11 sobre la corrida de 1 hora]
+
 
 \tarea{41}{Estabilidad del canal TCP y latencia}
 La Tabla~\ref{tab:bd_ping} reúne las dos pruebas de \texttt{ping} al PLC. La primera, por WiFi, perdió
@@ -49,20 +49,4 @@ Al terminar, el middleware imprime un resumen y lo guarda en \texttt{resumen\_\a
 (ciclos, filas guardadas, bloqueadas por el trigger, errores de base, fallos del PLC y latencia media,
 percentil 95 y máxima del PLC y de la base). Con él se completa la Tabla~\ref{tab:bd_estab} tras una corrida
 de 1~hora.
-\begin{table}[H]
-\centering
-\caption{Estabilidad del canal en una corrida de 1~hora a $T=1$~s.}
-\label{tab:bd_estab}
-\begin{tabular}{@{}lc@{}}
-\toprule
-Magnitud & Valor \\
-\midrule
-Lecturas esperadas (3\,600 ciclos) & \completar \\
-Lecturas recibidas & \completar \\
-Lecturas fallidas & \completar \\
-Tasa de pérdida [\%] & \completar \\
-Latencia media del PLC [ms] & \completar \\
-Latencia media de escritura en la base [ms] & \completar \\
-\bottomrule
-\end{tabular}
-\end{table}
+
