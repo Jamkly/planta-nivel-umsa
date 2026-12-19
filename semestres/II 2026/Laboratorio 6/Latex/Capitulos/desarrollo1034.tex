@@ -41,21 +41,7 @@ escribe por Modbus RTU en el registro 8193 del PowerFlex~4M en unidades de Hz$\t
 \texttt{MODBUS\_VFD} la limita a 0--400 antes de enviarla. La resolución de la consigna es, por
 tanto, 0.1~Hz; cerca de 20~cm equivale a $3.27\times0.1\approx0.33$~cm de nivel en régimen.
 
-\begin{table}[H]
-\centering
-\caption{Calibración del canal de nivel (cuentas $\rightarrow$ cm). Medir con regla al menos
-tres niveles con la bomba detenida y leer \texttt{I:1.0} y \texttt{F13:0} en línea.}
-\label{tab:calib1034}
-\begin{tabular}{@{}lcccc@{}}
-\toprule
-Punto & $N$ [cuentas] & Regla [cm] & Ec.~\eqref{eq:hN} [cm] & Error [cm] \\
-\midrule
-Tanque vacío & \completar & 0.0 & \completar & \completar \\
-Nivel medio  & \completar & \completar & \completar & \completar \\
-Nivel alto   & \completar & \completar & \completar & \completar \\
-\bottomrule
-\end{tabular}
-\end{table}
+
 
 %---------------------------------------------------------------------
 \tarea{35}{Lógica del evento discreto}
@@ -129,27 +115,10 @@ XIC S:4/12 XIC B3:0/2 OTE O:0/3
 XIC B3:0/8 OTE O:0/4
 \end{lstlisting}
 
-\begin{table}[H]
-\centering
-\caption{Pruebas de transiciones de la lógica de seguridad.}
-\label{tab:transiciones1034}
-\begin{tabularx}{\linewidth}{@{}llXc@{}}
-\toprule
-Estado inicial & Evento & Estado final esperado y acción sobre el actuador & ¿OK? \\
-\midrule
-Energizar PLC & --- & $P_3$, roja encendida, variador en paro & \completar \\
-$P_3$ & \texttt{I:0/3} a OFF & $P_1$, roja apagada & \completar \\
-$P_1$ & \texttt{I:0/3} a ON & $P_2$, verde intermitente, \texttt{N10:10}$=18$ & \completar \\
-$P_2$ & \texttt{I:0/3} a OFF & $P_1$, \texttt{N10:10}$=1$, \texttt{N10:12}$=0$ & \completar \\
-$P_2$ & Desconectar RS-485 & $P_3$ a los 3~s, motor detenido & \completar \\
-$P_3$ & Reconectar con \texttt{I:0/3} en ON & Sigue en $P_3$ (no arranca solo) & \completar \\
-$P_2$ & \texttt{N12:5}$\,=40$ & $P_3$ (referencia fuera de rango) & \completar \\
-\bottomrule
-\end{tabularx}
-\end{table}
+
 
 %---------------------------------------------------------------------
-\section{Controlador PI discreto en la interrupción STI}
+\section{Diseño del controlador PI discreto para STI}
 \subsection{Ensayo preliminar con la instrucción PID}
 Antes de este diseño se probó el lazo con la instrucción \texttt{PID} del MicroLogix
 (\texttt{PD9:0}) para verificar la cadena completa: sensor, PLC, Modbus y variador. Las constantes
@@ -177,14 +146,7 @@ se linealiza en $\bar u=26$~Hz, $\bar h=20.455$~cm:
 En lazo abierto el nivel tarda 851~s en subir del 10 al 90~\% y 1516~s en establecerse al 2~\%;
 la constante del variador (1.77~s) es 219 veces más rápida que la del tanque. La
 Figura~\ref{fig:pi_la} compara el modelo con el escalón de 0 a 26~Hz del 12/11/2026.
-\begin{figure}[H]
-\centering
-\figura[width=0.85\textwidth]{pi_lazo_abierto.png}
-\caption{Lazo abierto: escalón 0$\rightarrow$26~Hz medido y modelo no lineal. Se genera con
-\texttt{disenio\_pi\_lab6.m} (sección 1), que lee el CSV de
-\texttt{Laboratorio 4/\allowbreak Entregables/\allowbreak ETN-902/\allowbreak Telemetria}.}
-\label{fig:pi_la}
-\end{figure}
+
 
 \subsection{Periodo de muestreo}
 Se busca un lazo cerrado con $\tau_c\approx50$~s (subsección siguiente), es decir,
@@ -266,18 +228,7 @@ $\tau_c$ buscada), $z=0.9974$ (cancelado por el cero del PI) y $z=0.5839$ (modo 
 ganancia 56 (35~dB). Ogata considera satisfactorio un margen de fase de 30° a 60° y uno de
 ganancia mayor que 6~dB \cite{ogata_moderna}: el lazo es muy robusto, porque $\tau_c$ quedó
 limitado por el actuador y el ruido, no por la estabilidad.
-\begin{figure}[H]
-\centering
-\begin{subfigure}{0.49\textwidth}\centering
-\figura[width=\textwidth]{pi_lugar_raices.png}
-\caption{Lugar de las raíces en $z$.}\label{fig:pi_rl}
-\end{subfigure}\hfill
-\begin{subfigure}{0.49\textwidth}\centering
-\figura[width=\textwidth]{pi_bode_margenes.png}
-\caption{Diagrama de Bode y márgenes.}\label{fig:pi_bode}
-\end{subfigure}
-\caption{Análisis del lazo PI (\texttt{disenio\_pi\_lab6.m}, sección 4).}
-\end{figure}
+
 
 \subsection{Simulación con la planta no lineal}
 \texttt{sim\_lazo\_nivel.m} integra el modelo no lineal y ejecuta cada segundo el mismo algoritmo
@@ -306,46 +257,19 @@ la cola del sobrepaso. Ninguno satura en esta secuencia. Arrancando con el tanqu
 referencia de 15~cm, el PI diseñado llega al 90~\% en 110~s y sube hasta 15.47~cm
 (Figura~\ref{fig:pi_arr}). Con ruido de 0.03~cm en el nivel, la consigna varía con una desviación
 estándar de 0.07~Hz, menor que la resolución del variador.
-\begin{figure}[H]
-\centering
-\figura[width=0.9\textwidth]{pi_respuesta_escalones.png}
-\caption{Secuencia de escalones simulada (\texttt{disenio\_pi\_lab6.m}, sección 5).}
-\label{fig:pi_esc}
-\end{figure}
-\begin{figure}[H]
-\centering
-\figura[width=0.8\textwidth]{pi_arranque_vacio.png}
-\caption{Arranque con el tanque vacío (\texttt{disenio\_pi\_lab6.m}, sección 5).}
-\label{fig:pi_arr}
-\end{figure}
+
+
 
 \subsection{Modelo en Simulink}
 \texttt{construir\_lazo\_pi.m} arma \texttt{lazo\_pi.slx} con bloques estándar: la planta no lineal
 (el mismo subsistema del gemelo del Laboratorio~5, con salida de frecuencia), retenedores de
 $T_s$, el PI discreto en forma posicional con integración condicionada, la saturación de
-0--40~Hz, el cuantizador de 0.1~Hz y el retardo de transporte de Modbus. El script simula la
-misma secuencia y compara con \texttt{sim\_lazo\_nivel.m}; la diferencia máxima es de
-\completar~cm (solo cambia el integrador numérico).
-\begin{figure}[H]
-\centering
-\figura[width=\textwidth]{diagrama_lazo_pi.png}
-\caption{Lazo de control en Simulink (\texttt{lazo\_pi.slx}).}
-\label{fig:pi_slx}
-\end{figure}
-\begin{figure}[H]
-\centering
-\figura[width=\textwidth]{diagrama_pi_discreto.png}
-\caption{Subsistema del PI discreto: el mismo cálculo que la STI del PLC.}
-\label{fig:pi_slx_pi}
-\end{figure}
-\begin{figure}[H]
-\centering
-\figura[width=0.9\textwidth]{lazo_pi_escalones.png}
-\caption{Simulación de \texttt{lazo\_pi.slx} con la secuencia de referencias (\texttt{construir\_lazo\_pi.m}).}
-\label{fig:pi_slx_sim}
-\end{figure}
+0--40~Hz, el cuantizador de 0.1~Hz y el retardo de transporte de Modbus. El script permite comparar la simulación con el modelo numérico.
 
-\subsection{Implementación en el PLC}
+
+
+
+\subsection{Propuesta de implementación en el PLC}
 \textbf{Archivos de datos.} Se crean \texttt{F13} (40 reales, \emph{CONTROL}) y \texttt{N13}
 (5 enteros, \emph{DIAG}). Las constantes se cargan en el primer barrido y se pueden modificar en
 línea:
@@ -430,10 +354,4 @@ Laboratorio~7. R19 es la condición de \emph{anti-windup}. Las líneas que empie
 son comentarios y no se pegan. Para pegar conviene copiar desde \texttt{ladder\_control\_sti.txt},
 porque en el PDF los renglones largos aparecen partidos en varias líneas.
 
-\begin{entregable}
-\begin{itemize}[itemsep=1pt]
-  \item Captura de \emph{Function Files} $\rightarrow$ STI con PFN, SPM y AS: \completar
-  \item Captura del archivo \texttt{CONTROL\_STI} en línea: \completar
-  \item Programa \texttt{.RSS} guardado en \texttt{Laboratorio 6/\allowbreak Entregables/\allowbreak ETN-1034}: \completar
-\end{itemize}
-\end{entregable}
+
