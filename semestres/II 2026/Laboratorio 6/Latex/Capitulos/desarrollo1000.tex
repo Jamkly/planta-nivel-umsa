@@ -35,12 +35,7 @@ con un cable Ethernet (Figura~\ref{fig:bd_red}).
 \label{fig:bd_arq}
 \end{figure}
 
-\begin{figure}[H]
-\centering
-\figura[width=0.6\textwidth]{bd_conexion_red.png}
-\caption{Conexión física: PC, router y PLC MicroLogix~1100 (fotografía del montaje).}
-\label{fig:bd_red}
-\end{figure}
+
 
 Se verificó la comunicación con \texttt{ping 192.168.1.30} (Figura~\ref{fig:bd_ping}). La primera
 prueba perdió 3 de 4 paquetes (75~\%), efecto del salto por WiFi; en una prueba posterior no hubo
@@ -89,7 +84,7 @@ Variable & Dirección & Conversión & Tag & \texttt{tipo\_\allowbreak valor} & \
 \midrule
 \texttt{nivel\_cm} & \texttt{I:0.6} (\texttt{I:1.0}) & cuentas $\rightarrow$ mA $\rightarrow$ cm, Ec.~\eqref{eq:bd_cal} & LT-101 & PV & 1 \\
 \texttt{consigna\_cm} & \texttt{N7:2} & igual que el nivel & LT-101 & SP & 1 \\
-\texttt{frecuencia\_\allowbreak cmd\_Hz} & \texttt{N10:11} (antes \texttt{N7:5}) & décimas de Hz $\div10$ & SC-101 & MV & \completar[id de SC-101] \\
+\texttt{frecuencia\_\allowbreak cmd\_Hz} & \texttt{N10:11} (antes \texttt{N7:5}) & décimas de Hz $\div10$ & SC-101 & MV & --- \\
 \texttt{altura\_plc\_cm} & \texttt{N7:0} & mm $\div10$ & LT-101 & PV & solo JSON \\
 \bottomrule
 \end{tabularx}
@@ -194,12 +189,7 @@ SELECT id_disp, 0, 0 FROM dispositivos_campo WHERE tag_isa = 'SC-101';
         \texttt{dispositivos\_\allowbreak campo} para ver las lecturas de ambos dispositivos (Anexos).
 \end{enumerate}
 
-\begin{figure}[H]
-\centering
-\figura[width=0.6\textwidth]{bd_variador_pantalla.png}
-\caption{Pantalla del PowerFlex~4M mostrando la frecuencia (fotografía).}
-\label{fig:bd_pantalla}
-\end{figure}
+
 \begin{figure}[H]
 \centering
 \figura[width=0.85\textwidth]{bd_error_rango.png}
