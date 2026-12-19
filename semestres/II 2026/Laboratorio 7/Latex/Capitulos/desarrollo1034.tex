@@ -57,13 +57,7 @@ $|z|=0.9668\,\angle{\pm0.016}$~rad (29.7~s), dentro del círculo unitario
 (Figura~\ref{fig:lqr_polos}). Con el lazo abierto en la entrada de la planta, el margen de fase es
 87.7° a 0.083~rad/s y el de ganancia 9.8.
 
-\begin{figure}[H]
-\centering
-\figura[width=0.55\textwidth]{lqr_polos.png}
-\caption{Polos del sistema aumentado en lazo abierto ($\times$) y cerrado ($\circ$)
-(\texttt{disenio\_lqr\_lab7.m}, sección 6).}
-\label{fig:lqr_polos}
-\end{figure}
+
 
 \textbf{Sensibilidad a los pesos.} Los máximos de la Tabla~\ref{tab:bryson} no son únicos; para
 justificar la elección se simuló la secuencia de referencias del Laboratorio~6 con otros valores de
@@ -99,13 +93,7 @@ descarga real es 5~\% mayor que la del modelo ($c\times1.05$), el error queda en
 $-0.20$~cm en los cuatro escalones; con el integrador es cero (Figura~\ref{fig:lqr_sinint}). El
 mapa de equilibrios del Laboratorio~4 mostró diferencias de hasta 1.4~cm entre el modelo y la
 planta, de modo que la acción integral es necesaria.
-\begin{figure}[H]
-\centering
-\figura[width=0.85\textwidth]{lqr_sin_integrador.png}
-\caption{Planta con 5~\% más de descarga: $u=-Kx+K_rr$ frente al LQR con integrador
-(\texttt{disenio\_lqr\_lab7.m}, sección 5).}
-\label{fig:lqr_sinint}
-\end{figure}
+
 
 \subsection*{Simulación no lineal y comparación con el PI}
 \begin{table}[H]
@@ -129,45 +117,19 @@ Escalón & $t_s$ [s] & $M_p$ [\%] & $u$ [Hz] & $t_s$ [s] & $M_p$ [\%] & $u$ [Hz]
 El LQR establece el nivel en 130~s, 40~\% antes que el PI, con picos de consigna menores, porque
 realimenta también la frecuencia del motor y no solo el nivel. Arrancando con el tanque vacío llega
 al 90~\% en 89~s y sube hasta 15.33~cm (PI: 110~s y 15.47~cm).
-\begin{figure}[H]
-\centering
-\figura[width=0.9\textwidth]{lqr_respuesta_escalones.png}
-\caption{Secuencia de escalones: LQR con integrador y PI (\texttt{disenio\_lqr\_lab7.m}, sección 6).}
-\label{fig:lqr_esc}
-\end{figure}
-\begin{figure}[H]
-\centering
-\figura[width=0.8\textwidth]{lqr_arranque_vacio.png}
-\caption{Arranque con el tanque vacío (\texttt{disenio\_lqr\_lab7.m}, sección 6).}
-\label{fig:lqr_arr}
-\end{figure}
+
+
 
 \subsection*{Modelo en Simulink}
 \texttt{construir\_lazo\_lqr.m} arma \texttt{lazo\_lqr.slx}: la misma planta no lineal, la lectura
 de la frecuencia cuantizada a 0.1~Hz (Modbus), el integrador $v$ con integración condicionada y la
-ley de la Ec.~\eqref{eq:leylqr}. La diferencia máxima con \texttt{sim\_lazo\_nivel.m} es de
-\completar~cm.
-\begin{figure}[H]
-\centering
-\figura[width=\textwidth]{diagrama_lazo_lqr.png}
-\caption{Lazo con el LQR en Simulink (\texttt{lazo\_lqr.slx}).}
-\label{fig:lqr_slx}
-\end{figure}
-\begin{figure}[H]
-\centering
-\figura[width=\textwidth]{diagrama_lqr_integrador.png}
-\caption{Subsistema del LQR con integrador: el mismo cálculo que la STI.}
-\label{fig:lqr_slx_ctrl}
-\end{figure}
-\begin{figure}[H]
-\centering
-\figura[width=0.9\textwidth]{lazo_lqr_escalones.png}
-\caption{Simulación de \texttt{lazo\_lqr.slx} (\texttt{construir\_lazo\_lqr.m}).}
-\label{fig:lqr_slx_sim}
-\end{figure}
+ley de la Ec.~\eqref{eq:leylqr}.
+
+
+
 
 %---------------------------------------------------------------------
-\tarea{47}{Programación de la ley de control matricial}
+\subsection*{Propuesta de programación matricial}
 \textbf{Vector de estados.} $x_1=h$ se mide con el sensor ultrasónico escalado en la STI
 (\texttt{F13:0}, Laboratorio~6, tarea~34). $x_2=f$ es la frecuencia de salida que informa el
 variador por Modbus (\texttt{N10:3}, Hz$\times10$), convertida a Hz en \texttt{F13:1}; se lee cada
@@ -188,7 +150,7 @@ mismo lado, $v$ no se actualiza (\texttt{B3:0/13}). Al entrar en marcha, $v$ se 
 $u$ empiece en la frecuencia de equilibrio de la referencia:
 $v_0=\bigl[\bar u-u_{eq}(r)-K_1(r-\bar h)-K_2(u_{eq}(r)-\bar u)\bigr]/K_3$.
 
-\textbf{Implementación.} Está en la misma STI del Laboratorio~6 (\texttt{ladder\_control\_sti.txt}).
+\textbf{Propuesta Ladder.} Se plantea utilizar la misma STI del Laboratorio~6 (\texttt{ladder\_control\_sti.txt}).
 Con \texttt{B3:0/9}$\,=1$ se ejecutan los renglones del LQR:
 \begin{lstlisting}
 % R13: inicializacion de v (primera STI en marcha)
@@ -201,41 +163,8 @@ BST GRT F13:7 F13:23 GRT F13:3 0.0 NXB LES F13:7 F13:24 LES F13:3 0.0 BND OTE B3
 XIC B3:0/2 XIC B3:0/9 XIO B3:0/13 MOV F13:10 F13:6
 \end{lstlisting}
 Las ganancias $K_1$, $K_2$ y $K_3$ se cargan en \texttt{F13:28}--\texttt{F13:30} en el primer
-barrido. Para cambiar de PI a LQR: \texttt{I:0/3} en OFF, \texttt{B3:0/9}$\,=1$, \texttt{I:0/3} en
-ON. Los renglones largos conviene copiarlos desde \texttt{ladder\_control\_sti.txt}.
+barrido. El archivo de texto conserva la lógica propuesta; no constituye evidencia de ejecución física.
 
-\begin{entregable}
-\begin{itemize}[itemsep=1pt]
-  \item Captura del archivo \texttt{CONTROL\_STI} en línea con \texttt{B3:0/9}$\,=1$: \completar
-  \item Captura de \texttt{F13} durante el ensayo: \completar
-\end{itemize}
-\end{entregable}
+
 
 %---------------------------------------------------------------------
-\tarea{48}{Sintonización de la robustez en vivo}
-Las ganancias están en la tabla \texttt{F13} y se pueden escribir en línea desde RSLogix (o desde
-la HMI si se publican esas direcciones). Para no desestabilizar el lazo:
-\begin{enumerate}[itemsep=1pt]
-  \item Solo se cargan juegos de la Tabla~\ref{tab:sens_lqr}, que se simularon antes; todos tienen
-        polos dentro del círculo unitario.
-  \item El cambio se hace con el nivel en régimen. Al cambiar $K_1$ o $K_2$ con $h\approx r$, el
-        salto de $u$ es pequeño porque $h-\bar h$ y $f-\bar u$ son las mismas; si se cambia $K_3$, $u$
-        salta en $\Delta K_3\cdot v$.
-  \item Como perturbación de carga se cierra a medio recorrido la válvula manual de descarga
-        durante 5~min, o se cambia la referencia en 2~cm.
-\end{enumerate}
-\begin{table}[H]
-\centering
-\caption{Sintonización en caliente (registrar con \texttt{registro\_lazo.py} y evaluar con
-\texttt{comparar\_ensayo.m}).}
-\label{tab:sint_vivo}
-\begin{tabular}{@{}cccccc@{}}
-\toprule
-$K_1$ & $K_2$ & $K_3$ & Perturbación & IAE [cm$\cdot$s] & $M_p$ [\%] \\
-\midrule
-9.810 & 0.3661 & $-0.2021$ & \completar & \completar & \completar \\
-16.369 & 0.4307 & $-0.3958$ & \completar & \completar & \completar \\
-7.999 & 0.3483 & $-0.1016$ & \completar & \completar & \completar \\
-\bottomrule
-\end{tabular}
-\end{table}
