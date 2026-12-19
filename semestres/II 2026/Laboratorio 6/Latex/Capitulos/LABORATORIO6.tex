@@ -55,13 +55,13 @@ registros del PLC de la \planta{} y los inserta como JSON en PostgreSQL.
 \parteasignatura{ETN-902}{Sistemas de Control II}
 \section{Desarrollo}
 \tarea{31}{Conversión a ecuaciones de diferencias}
-\begin{ejemplo}
+
 Un PI discreto (aproximación hacia atrás) tiene
 $D(z)=\dfrac{q_0+q_1z^{-1}}{1-z^{-1}}$, con $q_0=K_p+K_iT_s$ y $q_1=-K_p$. Por tanto $a_1=-1$,
 $a_2=0$, $b_0=q_0$, $b_1=q_1$, y el algoritmo es $u(k)=u(k-1)+q_0e(k)+q_1e(k-1)$. Para la planta
 de nivel, la acción $u$ es la consigna de frecuencia al variador. Debe limitarse a
 $[\,0,\;f_{max}\,]$~Hz y, mientras esté saturada, no debe seguir integrando (\emph{anti-windup}).
-\end{ejemplo}
+
 
 
 El diseño de la rutina STI se conserva como propuesta en la sección de ETN-1034.
@@ -69,6 +69,10 @@ El diseño de la rutina STI se conserva como propuesta en la sección de ETN-103
 \parteasignatura{ETN-1034}{Aplicación de Técnicas de Control}
 \section{Desarrollo}
 \input{Capitulos/desarrollo1034}
+
+\subsection{Programa Ladder con PID nativo}
+El reporte RSLogix 500 del 17 de diciembre de 2026 documenta las rutinas PID\_NIVEL, MODBUS\_VFD y PROTECCION. El bloque PD9:0 recibe la PV en N12:0 y entrega la CV en N12:1; la referencia de frecuencia se escala a 0--400 décimas de Hz. Este programa es distinto de la propuesta STI.
+
 
 %=====================================================================
 \parteasignatura{ETN-1000}{Bases de Datos}
