@@ -1,18 +1,6 @@
 % Descripción de la planta y de la telemetría (común a todas las materias)
 \section{Descripción de la planta y del sistema de adquisición}
 
-\begin{guia}
-Describa la planta \textbf{con sus propias palabras y fotografías}. Como mínimo, incluya:
-\begin{itemize}[itemsep=1pt]
-  \item Un diagrama P\&ID (norma ISA 5.1) con tanque, bomba, válvulas, sensores y actuador,
-        con sus etiquetas (LT, PT, M, FV, etc.).
-  \item Una tabla de instrumentos: modelo, rango, tipo de señal (4--20~mA, 0--10~V) y entrada o
-        salida del PLC a la que está conectado cada uno.
-  \item La variable controlada $y(t)$, la manipulada $u(t)$ y las perturbaciones principales.
-  \item La arquitectura de adquisición: PLC $\rightarrow$ PC industrial $\rightarrow$ archivo CSV o base de datos.
-\end{itemize}
-\end{guia}
-
 \begin{ejemplo}
 \textbf{Planta de nivel L4.} Es un tanque abierto que se llena con una bomba centrífuga.
 La bomba la mueve un motor de inducción alimentado por un variador de frecuencia en modo
@@ -30,19 +18,7 @@ Variables: $u=f_{ref}$ [Hz] (manipulada), $y=h$ [cm] (controlada). Perturbacione
 apertura de la válvula de descarga y las variaciones de caudal de la bomba.
 \end{ejemplo}
 
-\begin{table}[H]
-\centering
-\caption{Instrumentación de la planta.}
-\begin{tabularx}{\linewidth}{@{}lXlll@{}}
-\toprule
-Etiqueta & Instrumento / modelo & Rango & Señal & Canal PLC \\
-\midrule
-LT-01 & \completar & \completar & \completar & \completar \\
-PT-01 & \completar & \completar & \completar & \completar \\
-M-01  & \completar & \completar & \completar & \completar \\
-\bottomrule
-\end{tabularx}
-\end{table}
+
 %=====================================================================
 
 
