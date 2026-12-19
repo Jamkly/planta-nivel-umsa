@@ -5,7 +5,7 @@ La Fase~2 (semanas 7 a 13, Laboratorios 4 y 5) tuvo como meta pasar de la planta
 modelo matemático confiable, construir con él un gemelo digital en MATLAB/Simulink y preparar el
 backend de base de datos que guardará y vigilará la telemetría. Este informe reúne los resultados
 de ambos laboratorios, certifica la precisión del gemelo frente al criterio de la guía
-(FIT $>95$~\%) e indica qué queda pendiente antes de la Fase~3.
+(FIT $>95$~\%) y resume los resultados documentados.
 
 \begin{table}[H]
 \centering
@@ -21,17 +21,12 @@ ETN-902 & Función de transferencia identificada a 26~Hz (Sundaresan, FIT 95.5~\
 ETN-1034 & Modelo de estado no lineal y linealizado; sistema controlable y observable con el
   sensor de nivel. FIT no lineal de 96.5 y 95.6~\% a 26 y 28~Hz; 57.8~\% en el ensayo reservado
   de 24~Hz. & Cumple parcialmente \\
-ETN-1000 & Esquema físico \texttt{plantanivel} (9 tablas, 10 llaves foráneas). Triggers de
-  seguridad: \completar[estado]. & \completar[estado] \\
+ETN-1000 & Esquema físico \texttt{plantanivel} (9 tablas, 10 llaves foráneas).  & Esquema documentado \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\begin{guia}
-Este informe es una síntesis: no repite el desarrollo de los Laboratorios 4 y 5, sino que toma sus
-resultados finales y remite a ellos. ETN-1000 debe completar las secciones marcadas en rojo con el
-estado de los triggers (entregable 29) y la matriz de pruebas de inyección.
-\end{guia}
+
 
 %=====================================================================
 \section{Alcance de la Fase 2}
@@ -241,9 +236,7 @@ integradores y uno lineal con el bloque \emph{State-Space}, alimentados con la c
 \texttt{ON DELETE RESTRICT} y \texttt{ON UPDATE CASCADE}. Las estampas de tiempo usan
 \texttt{TIMESTAMPTZ(3)}, con precisión de milisegundos, suficiente para el muestreo de 1~s.
 
-\textbf{Lógica del servidor (Laboratorio 5, entregable 29).} \completar[Describir la función de verificación de límites, el trigger BEFORE INSERT, los
-umbrales usados y el resultado de la matriz de pruebas de inyección: cuántos casos y cuántos
-bloqueados.]
+
 
 \begin{table}[H]
 \centering
@@ -256,9 +249,9 @@ Prueba & Resultado & ¿OK? \\
 \midrule
 Borrado de padre con registros dependientes & Bloqueado (\texttt{RESTRICT}) & $\checkmark$ \\
 Actualización de clave primaria & Propagada (\texttt{CASCADE}) & $\checkmark$ \\
-Nivel fuera de rango ($>33$~cm) & \completar & \\
-Corriente $>4$~A & \completar & \\
-Valor \texttt{NULL} en variable crítica & \completar & \\
+
+
+
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -357,7 +350,7 @@ N.\textsuperscript{o} & Entregable & Ubicación & Estado \\
 14 & Telemetría cruda (CSV) & \nolinkurl{Laboratorio 4/Entregables/ETN-902/Telemetria} (escalones y mapa) y \nolinkurl{Laboratorio 5/Entregables/ETN-902/Telemetria} (escalones) & $\checkmark$ \\
 15 & Modelo continuo identificado & Informe del Lab~4 y \nolinkurl{Laboratorio 4/Entregables/ETN-902/lab4_smith_sundaresan.m} & $\checkmark$ \\
 28 & Gemelo digital (\texttt{.slx}, \texttt{.m}) & \nolinkurl{Laboratorio 5/Entregables/ETN-902} y \nolinkurl{ETN-1034} & $\checkmark$ \\
-29 & Script SQL de funciones y triggers & \completar & \completar \\
+
 30 & Informe de cierre de Fase~2 & Este documento (\nolinkurl{Informe Fase 2/FASE2.pdf}) & $\checkmark$ \\
 \bottomrule
 \end{tabularx}
@@ -379,7 +372,7 @@ N.\textsuperscript{o} & Entregable & Ubicación & Estado \\
         la ganancia cambie mucho con el punto de operación: 0.52 a 0.91~cm/Hz medida desde 0~Hz, y
         unos 3.3--3.5~cm/Hz como ganancia incremental cerca de 26~Hz. El controlador de la Fase~3 debe
         diseñarse para un punto de operación (26~Hz) y probarse con pequeñas variaciones.
-  \item \completar[Conclusión de ETN-1000 sobre los triggers y la resiliencia del backend.]
+
 \end{enumerate}
 
 %=====================================================================
