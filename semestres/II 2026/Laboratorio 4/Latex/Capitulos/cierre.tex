@@ -1,11 +1,5 @@
 % Secciones finales comunes
-\section{Conclusiones y recomendaciones}
-\begin{guia}
-Escriba una conclusión por cada objetivo del laboratorio. Cada una debe incluir un
-\textbf{dato numérico} que la respalde (por ejemplo: «el modelo alcanza un ajuste del 96.4~\%»
-o «el trigger bloqueó las 20 inserciones inválidas de prueba»). Las recomendaciones deben
-apuntar a problemas concretos que hayan observado: ruido, saturaciones, latencias, etc.
-\end{guia}
+\section{Conclusiones}
 \begin{enumerate}
   
   \item \textbf{Identificación experimental (ETN-902):}
@@ -19,9 +13,7 @@ apuntar a problemas concretos que hayan observado: ruido, saturaciones, latencia
   de operación, con una ganancia de 0.735~cm/Hz, una constante de tiempo de 331.7~s y un tiempo
   muerto de 2.4~s. El modelo presentó un RMSE de 0.22~cm y un FIT de 95.5~\%.
 
-  Se recomienda prolongar el ensayo de 28~Hz hasta el régimen permanente, porque los métodos
-  gráficos subestiman su ganancia cuando el registro se corta antes, y evitar la región por
-  encima de 28~Hz, donde el nivel no supera 24--25~cm.
+  
 
   \item \textbf{Modelado fenomenológico y representación
   	en espacio de estados (ETN-1034):}
@@ -51,11 +43,7 @@ apuntar a problemas concretos que hayan observado: ruido, saturaciones, latencia
   387 y 1.77~s, respectivamente. La linealización tiene un error menor que el 3~\% para
   variaciones de $\pm1$~Hz.
 
-  Se recomienda realizar ensayos con perturbaciones
-  de frecuencia de $\pm1$~Hz alrededor del punto
-  de operación de 26~Hz para verificar experimentalmente
-  la linealización, e incorporar el techo de nivel en futuras versiones
-  del modelo.
+  
 
   \item \textbf{Estructuración física e integridad de base de datos (ETN-1000):} Se implementó exitosamente en PostgreSQL~16 el esquema físico \texttt{plantanivel} compuesto por 9 tablas normalizadas en 3FN y 10 restricciones de llave foránea con reglas \texttt{ON DELETE RESTRICT} y \texttt{ON UPDATE CASCADE}. Las pruebas de inyección y verificación confirmaron el 100\% de bloqueo ante intentos de borrado de entidades padre con registros dependientes y la propagación automática ante actualizaciones de clave, asegurando la trazabilidad temporal con precisión de milisegundos (\texttt{TIMESTAMPTZ(3)}) acorde al periodo de muestreo experimental de $\approx1\text{ s}$.
 \end{enumerate}
@@ -63,11 +51,6 @@ apuntar a problemas concretos que hayan observado: ruido, saturaciones, latencia
 \section*{Referencias}
 \addcontentsline{toc}{section}{Referencias}
 \Needspace{8\baselineskip}
-\begin{guia}
-Use un formato uniforme (IEEE o APA). Cite libros de texto (Ogata, Åström y Murray, Elmasri y
-Navathe, etc.), las hojas de datos de los equipos y la documentación oficial del software
-(MATLAB, PostgreSQL, Node-RED). Toda figura o ecuación tomada de otra fuente debe llevar su cita.
-\end{guia}
 \begin{enumerate}[label={[\arabic*]}]
 
 %------------------ ETN-902
@@ -110,12 +93,6 @@ MathWorks, \textit{Control System Toolbox Documentation}.
 
 \appendix
 \section{Anexos}
-\begin{guia}
-Incluya aquí el código fuente completo (o el enlace al \emph{commit} de GitHub), las capturas de
-pantalla de ejecución, las hojas de datos y las tablas de datos extensas. En el cuerpo del
-informe deje solo los fragmentos que se explican.
-\end{guia}
-
 \paragraph{Registros experimentales (ETN-902).}
 
 Los archivos CSV usados para la identificación experimental, en
